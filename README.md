@@ -5,6 +5,7 @@ Plan the week's dinners, take stock, shop and sort out what's missing. Web first
 - Spec: `docs/design/spec.md`. Prototype: `docs/design/meal-planner-design.dc.html`.
 - Analytics: `docs/analytics.md`.
 - Milestone demos: `docs/demo/`.
+- Hosted web version and iPhone setup: `docs/deploy.md`.
 
 ## Develop
 

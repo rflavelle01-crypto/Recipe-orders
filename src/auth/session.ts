@@ -20,7 +20,11 @@ type SessionState = {
   refreshHousehold(): Promise<void>;
 };
 
-export const redirectTo = () => Linking.createURL('/auth/callback');
+/** Where the magic link sends you back to: the public web address when set. */
+export const redirectTo = () => {
+  const base = process.env.EXPO_PUBLIC_APP_URL;
+  return base ? `${base.replace(/\/$/, '')}/auth/callback` : Linking.createURL('/auth/callback');
+};
 
 export const useSession = create<SessionState>((set, get) => {
   async function onSession(session: Session | null) {

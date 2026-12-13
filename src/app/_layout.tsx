@@ -41,6 +41,7 @@ export default function RootLayout() {
             <Stack.Screen name="sign-in" />
           </Stack.Protected>
           <Stack.Screen name="auth/callback" />
+          <Stack.Screen name="join/[token]" />
         </Stack>
       )}
     </SafeAreaProvider>

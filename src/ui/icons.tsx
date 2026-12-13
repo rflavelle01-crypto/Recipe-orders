@@ -40,3 +40,9 @@ export const ArrowIcon = ({ size = 18, color, strokeWidth = 2.2 }: P) => (
 export const CloseIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Path d="M6 6l12 12M18 6L6 18" /></Svg>
 );
+export const ChevronIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M9 6l6 6-6 6" /></Svg>
+);
+export const PeopleIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Circle cx="9" cy="8" r="3.5" /><Path d="M2.5 20a6.5 6.5 0 0113 0" /><Path d="M16 4.6a3.5 3.5 0 010 6.8" /><Path d="M18.5 14.2a6.5 6.5 0 013 5.8" /></Svg>
+);

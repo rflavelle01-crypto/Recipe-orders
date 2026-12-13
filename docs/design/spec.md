@@ -214,7 +214,29 @@ Two tiles side by side (definitions in section 6):
 - A **read-only** view of the standard week: 7 rows of day, meal, and "time · for N".
 - Used by "Load usual week". No editing in v1.
 
-### 4.7 Shared components
+### 4.7 Shared planner (agreed addition beyond the prototype)
+
+Two logins share one planner. It follows the familiar two-person music-plan pattern: the owner shares a link, the other person opens it, signs in and joins. Same look as the rest of the app; no third-party branding.
+
+- **Home → HOUSEHOLD** (after the other sections): one row in the Kitchen row's style, with a people icon and a chevron.
+  - On your own: "Invite someone to plan with you" · "Share this planner with one other person". Opens the invite sheet.
+  - Shared: "Shared with <email>" · "2 people share this planner". Opens the shared-planner sheet.
+- **Invite sheet** ("Invite to your planner"):
+  - "Send this link to the one person you want to plan with. They'll see and change the same recipes, plans and shopping list."
+  - The link, then "The link works once and expires on Sunday 20 Dec."
+  - **Copy link** (primary) → toast "Link copied". **Share link** (outline; native share sheet, or the browser's where it has one). **Reset link** (text) → new link, toast "New link made. The old one no longer works."
+- **Join page** (`/join/<token>`), eyebrow "Meal planner":
+  - Valid: "You're invited" · "Join to share one meal planner: the week's dinners, recipes, stock take and shopping list. You'll both see and change the same plan." Primary: "Sign in to join" (signed out) or "Join planner".
+  - If you already have a planner of your own, an amber note: "You'll leave the planner you use now. Its recipes and plans will be deleted."
+  - Someone signing in from the link joins straight away, without getting a starter planner first. Sign-in says "Sign in to join the planner you were invited to…".
+  - After joining: Home, toast "You've joined the planner".
+  - Other states: "Link expired", "Link already used", "Planner is full" (two people already), "Link doesn't work", "You're already in". Each explains what to do; signed in, the primary is "Go to Home".
+- **Shared-planner sheet**: both emails ("You · Owner", "Joined by link"), "Two people can share a planner."
+  - The owner can **Remove from planner** → "Remove <email>?" · "They'll lose access to this planner straight away. You can invite someone again afterwards." → Remove / Keep sharing.
+  - The other person can **Leave planner** → "Leave this planner?" · "You'll stop seeing these plans and recipes, and start again with a planner of your own." → Leave planner / Stay.
+- **Rules**: at most two people per planner. One live link at a time; it works once and lasts 7 days. Only the owner makes or resets links; the owner can't leave. Joining deletes the joiner's own planner if they're its only member; someone already sharing a planner must leave it first.
+
+### 4.8 Shared components
 
 | Component | Notes |
 |---|---|
@@ -351,6 +373,7 @@ A proposal; the agreed migration is in `supabase/migrations/`.
 | `gap_resolutions` | week_id, weekday, choice (`swapped`, `later`, `without`) |
 | `carry_over` | from_week_id, ingredient_id |
 | `missed_items` | week_id, ingredient_id, topped_up_at |
+| `household_invites` | household_id, token, created_by, expires_at (7 days), used_by, used_at, revoked_at; reached only through functions |
 
 - Row-level security on every table, by household.
 - Seed the development database with the prototype's catalogue, its 8 recipes with their steps, the usual week and the regulars.

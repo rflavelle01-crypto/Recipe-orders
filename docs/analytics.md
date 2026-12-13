@@ -46,9 +46,18 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `recipe_discarded` | `is_new` |
 | | `unsaved_prompt_shown` | |
 | Undo | `undo_used` | |
+| Sharing | `invite_opened` | |
+| | `invite_link_copied` | `method`: copy, share |
+| | `invite_link_reset` | |
+| | `join_page_viewed` | `status`: valid, expired, used, full, invalid, member |
+| | `invite_accepted` | `had_own_planner` |
+| | `invite_accept_failed` | `reason`: invite_invalid, invite_used, invite_expired, planner_full, already_shared, unknown |
+| | `member_removed` | |
+| | `member_left` | |
 
 Properties beyond the brief (`weekday`, counts on `plan_finished`, `recipe_saved` and import events, `open_count`, `have`/`gone`, `replaced`, `ticked`, `on`) are IDs and counts only.
 
-## Funnel
+## Funnels
 
-`stock_take_started → week_confirmed → shop_started → shop_finished → plan_finished`
+- Weekly loop: `stock_take_started → week_confirmed → shop_started → shop_finished → plan_finished`
+- Sharing: `invite_opened → invite_link_copied → join_page_viewed → invite_accepted`

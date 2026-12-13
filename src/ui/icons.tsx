@@ -1,0 +1,42 @@
+// Stroke icons, copied from the prototype's inline SVGs.
+import { Platform } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+type P = { size?: number; color: string; strokeWidth?: number };
+
+// Icons are decorative: the control around them carries the label.
+const hidden =
+  Platform.OS === 'web'
+    ? ({ 'aria-hidden': true } as const)
+    : ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
+
+const base = (size: number, color: string, sw: number) =>
+  ({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: color, strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round', ...hidden }) as const;
+
+export const HomeIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M3 11l9-7 9 7" /><Path d="M5 10v10h14V10" /><Path d="M10 20v-6h4v6" /></Svg>
+);
+export const TonightIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Circle cx="12" cy="13" r="6" /><Path d="M3 4v6a2 2 0 002 2V20" /><Path d="M5 4v4" /><Path d="M21 4c-1.5 1-2 3-2 5s1 3 2 3v8" /></Svg>
+);
+export const PlanIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Rect x="3" y="5" width="18" height="16" rx="3" /><Path d="M3 10h18M8 3v4M16 3v4" /></Svg>
+);
+export const RecipesIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z" /><Path d="M4 21V5" /><Path d="M8 7h7M8 11h5" /></Svg>
+);
+export const UsualIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M17 2l4 4-4 4" /><Path d="M3 11V9a3 3 0 013-3h15" /><Path d="M7 22l-4-4 4-4" /><Path d="M21 13v2a3 3 0 01-3 3H3" /></Svg>
+);
+export const BackIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M15 18l-6-6 6-6" /></Svg>
+);
+export const PlusIcon = ({ size = 16, color, strokeWidth = 2.4 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M12 5v14M5 12h14" /></Svg>
+);
+export const ArrowIcon = ({ size = 18, color, strokeWidth = 2.2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M5 12h14M13 6l6 6-6 6" /></Svg>
+);
+export const CloseIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M6 6l12 12M18 6L6 18" /></Svg>
+);

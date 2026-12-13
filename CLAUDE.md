@@ -13,3 +13,9 @@ Non-negotiables:
 - Accessible as built: 44 px targets, labelled real controls, `aria-label`/`accessibilityLabel` on icon buttons, 4.5:1 contrast, toasts as live regions.
 - Every feature is measurable: a feature isn't done until its analytics events fire.
 - British English in all copy ("favourites", "Tuesday 10 Nov"). Copy matches the prototype word for word unless agreed.
+
+## Stack
+
+- Expo (Router, TypeScript strict) for web first, then iOS. Supabase (Postgres + RLS, Auth magic link, Storage, Edge Functions). PostHog EU for analytics, via `src/analytics` only.
+- Domain rules are pure TypeScript in `src/domain`, unit-tested with Jest.
+- Commands: `npm test`, `npm run typecheck`, `npm run lint`, `npm run web`.

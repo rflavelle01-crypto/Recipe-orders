@@ -1,0 +1,61 @@
+/**
+ * Every analytics event and its properties. The single source of truth:
+ * docs/analytics.md mirrors this file.
+ *
+ * Properties are numbers, booleans or fixed string values only. No recipe
+ * text, free-text names, URLs or other personal data, ever.
+ */
+export type TabId = 'home' | 'tonight' | 'plan' | 'recipes' | 'usual';
+export type NextShopStatus = 'not_started' | 'in_progress' | 'ready' | 'completed';
+export type MealSource = 'plan' | 'tonight' | 'gap';
+export type ShopMode = 'store' | 'online';
+export type GapChoice = 'swapped' | 'later' | 'without';
+export type ImportMethod = 'link' | 'photo' | 'manual';
+export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'unknown';
+
+type None = Record<string, never>;
+
+export type EventMap = {
+  // Navigation
+  tab_viewed: { tab: TabId };
+  // Home
+  home_tonight_opened: None;
+  topup_item_ticked: { ticked: boolean };
+  next_shop_cta_tapped: { status: NextShopStatus };
+  // Stock take
+  stock_take_started: None;
+  stock_item_marked: { value: 'have' | 'gone' };
+  stock_item_added: None;
+  stock_take_saved: { open_count: number };
+  stock_take_completed: { have: number; gone: number };
+  // Planning
+  usual_week_loaded: { replaced: boolean };
+  day_meal_set: { source: MealSource; weekday: number };
+  no_meal_set: { source: MealSource; weekday: number };
+  serves_changed: { serves: number };
+  regular_toggled: { on: boolean };
+  unused_stock_warning_shown: { count: number };
+  week_confirmed: { dinners: number; items: number };
+  // Shop
+  shop_started: { mode: ShopMode };
+  shop_item_ticked: { ticked: boolean };
+  online_coming_soon_tapped: None;
+  shop_finished: { got: number; not_got: number };
+  // Gaps and finishing
+  gap_resolved: { choice: GapChoice };
+  plan_finished: { dinners: number; missed: number; carried: number };
+  // Recipes
+  recipe_import_started: { method: ImportMethod };
+  recipe_import_succeeded: { method: ImportMethod; ingredients: number; unmatched: number };
+  recipe_import_failed: { method: ImportMethod; reason: ImportFailure };
+  recipe_saved: { is_new: boolean; ingredients: number; steps: number };
+  recipe_discarded: { is_new: boolean };
+  unsaved_prompt_shown: None;
+  // Undo
+  undo_used: None;
+};
+
+export type EventName = keyof EventMap;
+
+/** Funnel: stock_take_started → week_confirmed → shop_started → shop_finished → plan_finished */
+export const FUNNEL: EventName[] = ['stock_take_started', 'week_confirmed', 'shop_started', 'shop_finished', 'plan_finished'];

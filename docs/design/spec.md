@@ -27,7 +27,7 @@ When this spec and the prototype disagree on behaviour, the prototype wins, and 
 ## 2. The model: two weeks at once
 
 - **Current week:** the week being lived now, planned and shopped the week before. It drives the **Home** and **Tonight** tabs.
-- **Plan week:** the following week, planned in the **Plan** tab. Finishing the plan ("Done · set this week") makes it the current week from its Monday, and a fresh empty plan for the week after starts.
+- **Plan week:** the following week, planned in the **Plan** tab. Finishing the plan ("Done · set this week") makes it the current week straight away (as the prototype does), and a fresh empty plan for the week after starts.
 - Weeks run Monday to Sunday.
 - "Today" comes from the device date in the household's timezone (Europe/London by default).
 - Everything is shared per **household**. Two adults use the same data, protected by Supabase row-level security per household.
@@ -36,7 +36,7 @@ When this spec and the prototype disagree on behaviour, the prototype wins, and 
 
 - A bottom tab bar has 5 tabs, each with an icon and a label: **Home · Tonight · Plan · Recipes · Usual**.
 - Switching tabs never loses state: the plan keeps its step, and recipe drafts keep their edits.
-- The **Plan** tab shows a small dot when a plan is in progress and you're on another tab.
+- The **Plan** tab shows a small dot when the plan is past the stock take (step 2 or later) and you're on another tab.
 - The **Recipes** tab shows a dot when a recipe has unsaved changes.
 - The screen header has:
   - a small uppercase eyebrow line (12 px, letter-spaced, grey);
@@ -56,7 +56,7 @@ A dark Tonight card, then three sections, each with a small uppercase heading.
 - Adds a highlighted tag such as "1 ingredient missed in shop" when relevant.
 - The bottom bar reads "Ingredients and method →" and opens the Tonight tab.
 - If nothing is planned, the bottom bar reads "Choose tonight's dinner" and opens the meal picker for today in the current week.
-- "No meal needed" days show that text in place of the dinner name.
+- "No meal needed" days show that text in place of the dinner name. The bottom bar reads "Choose tonight's dinner", but tapping opens the Tonight tab (prototype behaviour).
 
 #### SHOPPING
 
@@ -141,7 +141,7 @@ Two tiles side by side (definitions in section 6):
   - A people stepper (−, person icon + number, +) runs from 1 to 8.
   - An empty day has a dashed border and reads "Nothing planned · Tap to add a dinner".
   - A "No meal needed" day has an amber card and reads "Nothing to buy".
-- **Unused stock warning**, shown before the shop once at least one day is planned: "Not used by any dinner yet: Halloumi. Swap in a meal that uses it before it goes to waste."
+- **Unused stock warning**, shown before the shop once at least one day has a dinner or "No meal needed": "Not used by any dinner yet: Halloumi. Swap in a meal that uses it before it goes to waste."
 - **REGULARS**: "Everyday things. Ticked ones go on this week's shop."
   - Square checkbox rows with name and pack size.
   - Defaults: milk, bread and eggs ticked; toilet roll, washing-up liquid and bin bags unticked.
@@ -276,7 +276,7 @@ The amount for a day is `ingredient.q × day.serves / recipe.base`.
 2. Subtract stock marked **Have**.
 3. If the remainder is zero or less, leave the item off the list.
 4. Otherwise round up to whole packs: `packs = ceil(remainder / pack)`.
-5. Add one pack of each item carried over from last week.
+5. Carried-over items are merged into the demand before stock is subtracted: each adds a token amount, so the item ends up as at least one pack, unless it's covered by stock marked Have (prototype behaviour). Its source line reads "carried over".
 6. Add one of each ticked regular.
 
 ### After the shop
@@ -311,6 +311,23 @@ The amount for a day is `ingredient.q × day.serves / recipe.base`.
 ### Test fixture
 
 The prototype's usual week with every leftover marked Have and default regulars gives a **22-item list** (19 ingredients + 3 regulars).
+
+### Agreed details from the prototype
+
+- Picking a recipe for a day sets serves to 4 if the recipe makes 4 or more, otherwise 2. "No meal needed" keeps 2.
+- An ingredient added in the editor starts at `min(pack, 200)` g for weights, otherwise 1. Steppers never go below one step.
+- Saving with no ingredients shows the toast "Add at least one ingredient to save".
+- A recipe saved from the picker's "+ Add a new recipe" lands on that day with the toast "Saved and put on Tuesday"; on the Gaps step, that day counts as swapped.
+- Other save toasts: "Saved" (existing) and "Saved to your recipes" (new).
+- Swapped gap cards stay listed, reading "Swapped in. Nothing missing now."
+- Finishing shows the toast "Week of 16 Nov is set. Home now shows it." and goes to Home.
+- Picker toast: "Tuesday: Chicken fajitas" (or "Tuesday: no meal needed"), with Undo. Undo restores both weeks and the gap choices.
+- Load usual week toast: "Usual week loaded" (with Undo only if something was planned).
+- Toasts last 2.8 s, or 5 s with Undo.
+- The picker hides the day's current meal. "No meal needed" is hidden when it's already set.
+- The Usual screen's eyebrow is "Your standards"; its title "Usual week". Recipes eyebrow is "N recipes"; Home eyebrow is today's date, title "Home".
+- Editor eyebrow: "New recipe", "Unsaved changes" or "Recipe"; title is the name or "Untitled recipe".
+- Ticks on the top-up list can be undone by tapping again.
 
 ## 7. Data model (Supabase)
 

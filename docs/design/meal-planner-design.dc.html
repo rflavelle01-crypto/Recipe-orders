@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Meal planner – weekly loop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B93A12}a:hover{color:#8F2C0D}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #1F5FBF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F4F5F1; color: #1B1F1D; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+
+  <!-- HEADER -->
+  <header style="padding: 18px 20px 8px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <sc-if value="{{ showBack }}" hint-placeholder-val="{{ false }}">
+        <button type="button" aria-label="{{ backLabel }}" onClick="{{ goBack }}" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; border: 1px solid #DADDD5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #1B1F1D">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+        <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5B635F">{{ eyebrow }}</div>
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 28px; line-height: 1.1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ title }}</h1>
+      </div>
+      <sc-if value="{{ showNewBtn }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ openAdd }}" style="min-height: 44px; flex-shrink: 0; padding: 0 16px; border-radius: 22px; border: none; background: #B93A12; color: #FFFFFF; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          New
+        </button>
+      </sc-if>
+    </div>
+    <sc-if value="{{ showSteps }}" hint-placeholder-val="{{ true }}">
+      <nav aria-label="Weekly steps">
+        <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{ steps }}" as="st" hint-placeholder-count="5">
+            <li>
+              <button type="button" onClick="{{ st.go }}" aria-current="{{ st.current }}" aria-label="{{ st.aria }}" style="width: 100%; min-height: 44px; border: none; background: none; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; text-align: left; color: #1B1F1D; {{ st.cursor }}">
+                <span style="height: 4px; width: 100%; border-radius: 2px; {{ st.barStyle }}"></span>
+                <span style="font-size: 12px; white-space: nowrap; {{ st.labelStyle }}">{{ st.label }}</span>
+              </button>
+            </li>
+          </sc-for>
+        </ol>
+      </nav>
+    </sc-if>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 4px 20px 24px">
+
+
+    <!-- HOME -->
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 24px; padding-top: 4px">
+
+        <!-- Tonight -->
+        <button type="button" onClick="{{ goTonight }}" aria-label="{{ tnAria }}" style="width: 100%; text-align: left; background: #1B1F1D; color: #FFFFFF; border: none; border-radius: 20px; padding: 0; overflow: hidden; display: flex; flex-direction: column; cursor: pointer">
+          <span style="padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #C9CDC5">Tonight</span>
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 28px; font-weight: 700; line-height: 1.1">{{ tnName }}</span>
+            <span style="display: flex; gap: 6px; flex-wrap: wrap">
+              <sc-for list="{{ tnChips }}" as="ch" hint-placeholder-count="2">
+                <span style="font-size: 13px; padding: 4px 10px; border-radius: 12px; background: #2E3431; color: #E2E4DE">{{ ch.t }}</span>
+              </sc-for>
+              <sc-if value="{{ tnHasMissing }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #F7C1AB; color: #4A1503">{{ tnMissedChip }}</span>
+              </sc-if>
+            </span>
+          </span>
+          <span style="border-top: 1px solid #2E3431; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600">
+            {{ tnLink }}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          </span>
+        </button>
+
+        <!-- Shopping -->
+        <section aria-labelledby="h-shopping" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 id="h-shopping" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">Shopping</h2>
+          <sc-if value="{{ hasTopUp }}" hint-placeholder-val="{{ true }}">
+            <div style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; overflow: hidden">
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #EEF0EB">
+                <h3 style="margin: 0; font-size: 16px; font-weight: 600">Top-up list</h3>
+                <span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px; {{ topUpPillStyle }}">{{ topUpCount }}</span>
+              </div>
+              <sc-for list="{{ topUp }}" as="tu" hint-placeholder-count="2">
+                <button type="button" role="checkbox" aria-checked="{{ tu.aria }}" onClick="{{ tu.toggle }}" style="width: 100%; min-height: 56px; text-align: left; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border: none; border-bottom: 1px solid #EEF0EB; cursor: pointer; color: #1B1F1D; {{ tu.rowStyle }}">
+                  <span style="width: 26px; height: 26px; border-radius: 13px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; {{ tu.boxStyle }}">
+                    <sc-if value="{{ tu.on }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+                  </span>
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                    <span style="font-weight: 500; {{ tu.nameStyle }}">{{ tu.name }}</span>
+                    <span style="font-size: 12px; color: #5B635F">{{ tu.sub }}</span>
+                  </span>
+                  <span style="font-size: 13px; font-weight: 600; color: #5B635F; white-space: nowrap">{{ tu.pack }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <div style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px">
+              <span style="display: flex; flex-direction: column; gap: 2px">
+                <h3 style="margin: 0; font-size: 16px; font-weight: 600">Next week’s shop</h3>
+                <span style="font-size: 13px; color: #5B635F">{{ nextRange }}</span>
+              </span>
+              <span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px; white-space: nowrap; {{ nextPillStyle }}">{{ nextStatus }}</span>
+            </div>
+            <ol aria-label="Progress" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+              <sc-for list="{{ nextSegs }}" as="sg" hint-placeholder-count="4">
+                <li style="display: flex; flex-direction: column; gap: 4px">
+                  <span style="height: 4px; border-radius: 2px; {{ sg.bar }}"></span>
+                  <span style="font-size: 12px; {{ sg.labelStyle }}">{{ sg.label }}</span>
+                </li>
+              </sc-for>
+            </ol>
+            <span style="font-size: 14px; color: #1B1F1D">{{ nextSub }}</span>
+            <button type="button" onClick="{{ nextAction }}" style="min-height: 44px; border-radius: 22px; border: none; background: #B93A12; color: #FFFFFF; font-weight: 600; font-size: 15px; cursor: pointer">{{ nextBtn }}</button>
+          </div>
+        </section>
+
+        <!-- Kitchen -->
+        <section aria-labelledby="h-kitchen" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 id="h-kitchen" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">Kitchen</h2>
+          <button type="button" onClick="{{ goStock }}" style="width: 100%; min-height: 64px; text-align: left; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; color: #1B1F1D">
+            <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 12px; background: #F4F5F1; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B1F1D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"></path><path d="M4 7l8 4 8-4M12 11v10"></path></svg>
+            </span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-weight: 600">Update stock take</span>
+              <span style="font-size: 13px; color: #5B635F">{{ stockSub }}</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B635F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </section>
+
+        <!-- This week -->
+        <section aria-labelledby="h-sofar" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 id="h-sofar" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">This week so far</h2>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+            <sc-for list="{{ stats }}" as="sx" hint-placeholder-count="2">
+              <div style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+                <span style="display: flex; align-items: baseline; gap: 4px">
+                  <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 28px; font-weight: 700; line-height: 1">{{ sx.value }}</span>
+                  <span style="font-size: 14px; color: #5B635F">/ {{ sx.total }}</span>
+                </span>
+                <span style="font-size: 13px; color: #5B635F">{{ sx.label }}</span>
+                <span style="height: 6px; border-radius: 3px; background: #E2E4DE; overflow: hidden; display: flex"><span style="height: 6px; border-radius: 3px; background: #2E6A4E; {{ sx.bar }}"></span></span>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <!-- TONIGHT -->
+    <sc-if value="{{ isTonight }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{ tnIsMeal }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <span style="font-size: 13px; padding: 6px 10px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E2E4DE">{{ tnTime }}</span>
+              <span style="font-size: 13px; padding: 6px 10px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E2E4DE">For {{ tnServes }}</span>
+            </div>
+            <sc-if value="{{ tnHasMissing }}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="background: #FBE4DA; color: #6E1E07; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45">{{ tnMissingLine }}</div>
+            </sc-if>
+            <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">Ingredients</h2>
+            <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; overflow: hidden">
+              <sc-for list="{{ tnIngs }}" as="i" hint-placeholder-count="6">
+                <li style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #EEF0EB">
+                  <span style="flex: 1; min-width: 0; font-weight: 500">{{ i.name }}</span>
+                  <sc-if value="{{ i.missing }}" hint-placeholder-val="{{ false }}">
+                    <span style="font-size: 12px; font-weight: 600; color: #A32D0C; background: #FBE4DA; padding: 3px 8px; border-radius: 10px; white-space: nowrap">Missed in shop</span>
+                  </sc-if>
+                  <span style="font-size: 14px; font-weight: 600; white-space: nowrap">{{ i.qty }}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <h2 style="margin: 4px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">Method</h2>
+            <sc-if value="{{ tnHasSteps }}" hint-placeholder-val="{{ true }}">
+              <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+                <sc-for list="{{ tnSteps }}" as="st" hint-placeholder-count="4">
+                  <li style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start">
+                    <span aria-hidden="true" style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 14px; background: #1B1F1D; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">{{ st.n }}</span>
+                    <span style="flex: 1; font-size: 15px; line-height: 1.5">{{ st.text }}</span>
+                  </li>
+                </sc-for>
+              </ol>
+            </sc-if>
+            <sc-if value="{{ tnNoSteps }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 14px; color: #5B635F">No method saved for this recipe yet.</span>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ tnIsNoMeal }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FDF0D2; border: 1px solid #F0DCA8; color: #4A3304; border-radius: 16px; padding: 18px; font-size: 15px; line-height: 1.45">No meal needed tonight.</div>
+        </sc-if>
+        <sc-if value="{{ tnIsEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFFFFF; border: 1.5px dashed #A9AFA9; border-radius: 16px; padding: 18px; font-size: 15px; color: #5B635F">Nothing planned for tonight.</div>
+        </sc-if>
+        <button type="button" onClick="{{ swapTonight }}" style="min-height: 48px; border-radius: 24px; border: 1.5px solid #1B1F1D; background: #FFFFFF; color: #1B1F1D; font-weight: 600; font-size: 15px; cursor: pointer">{{ swapTonightLabel }}</button>
+      </div>
+    </sc-if>
+
+    <!-- STEP 1: STOCK TAKE -->
+    <sc-if value="{{ isStock }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 18px">
+        <p style="margin: 0; font-size: 14px; color: #5B635F; line-height: 1.45">Check what's left from this week, and add anything else in the cupboard. What you have comes off next week's list.</p>
+        <section aria-labelledby="h-left" style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between">
+            <h2 id="h-left" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">At home</h2>
+            <span style="font-size: 12px; font-weight: 600; {{ leftCountStyle }}">{{ leftCount }}</span>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; overflow: hidden">
+            <sc-for list="{{ stockRows }}" as="l" hint-placeholder-count="5">
+              <li style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-bottom: 1px solid #EEF0EB">
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-weight: 500; {{ l.nameStyle }}">{{ l.name }}</span>
+                  <span style="font-size: 12px; color: #5B635F">{{ l.sub }}</span>
+                </span>
+                <div role="group" aria-label="{{ l.groupLabel }}" style="display: flex; gap: 6px; flex-shrink: 0">
+                  <button type="button" aria-pressed="{{ l.aPressed }}" onClick="{{ l.setA }}" style="min-height: 44px; min-width: 58px; padding: 0 10px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; {{ l.aStyle }}">Have</button>
+                  <button type="button" aria-pressed="{{ l.bPressed }}" onClick="{{ l.setB }}" style="min-height: 44px; min-width: 58px; padding: 0 10px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; {{ l.bStyle }}">Gone</button>
+                </div>
+              </li>
+            </sc-for>
+          </ul>
+          <button type="button" onClick="{{ addStockItem }}" style="min-height: 48px; border-radius: 14px; border: 1.5px dashed #B93A12; background: none; color: #B93A12; font-weight: 600; cursor: pointer">+ Add something else you have</button>
+        </section>
+        <sc-if value="{{ hasCarry }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FDF0D2; border: 1px solid #F0DCA8; color: #4A3304; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45">{{ carryLine }}</div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- STEP 2: CONFIRM WEEK -->
+    <sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="flex: 1; font-size: 14px; color: #5B635F; line-height: 1.4">{{ planHint }}</span>
+          <button type="button" onClick="{{ loadUsual }}" style="min-height: 44px; flex-shrink: 0; padding: 0 14px; border-radius: 22px; border: 1px solid #DADDD5; background: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; color: #1B1F1D">Load usual week</button>
+        </div>
+        <sc-if value="{{ hasUnused }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="background: #FDF0D2; border: 1px solid #F0DCA8; color: #4A3304; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45">{{ unusedLine }}</div>
+        </sc-if>
+        <ul aria-label="Dinners this week" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{ planDays }}" as="d" hint-placeholder-count="7">
+            <li style="border-radius: 16px; padding: 8px 6px 8px 12px; display: flex; align-items: center; gap: 10px; {{ d.cardStyle }}">
+              <div style="width: 40px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center">
+                <div style="font-size: 12px; font-weight: 600; color: #5B635F; text-transform: uppercase">{{ d.day }}</div>
+                <div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px; font-weight: 700">{{ d.date }}</div>
+              </div>
+              <button type="button" onClick="{{ d.pick }}" aria-label="{{ d.pickLabel }}" style="flex: 1; min-width: 0; min-height: 52px; text-align: left; border: none; background: none; padding: 0; cursor: pointer; color: #1B1F1D; display: flex; align-items: center; gap: 6px">
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-weight: 600; line-height: 1.25">{{ d.name }}</span>
+                  <span style="font-size: 13px; color: #5B635F">{{ d.sub }}</span>
+                  <sc-if value="{{ d.hasHome }}" hint-placeholder-val="{{ false }}">
+                    <span style="font-size: 12px; font-weight: 600; color: #1F4A36">{{ d.homeLine }}</span>
+                  </sc-if>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B635F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6"></path></svg>
+              </button>
+              <sc-if value="{{ d.isMeal }}" hint-placeholder-val="{{ true }}">
+                <div role="group" aria-label="{{ d.groupLabel }}" style="display: flex; align-items: center; flex-shrink: 0; background: #F4F5F1; border-radius: 22px">
+                  <button type="button" aria-label="One fewer person" onClick="{{ d.less }}" style="width: 44px; height: 44px; border: none; background: none; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #1B1F1D"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; {{ d.lessStyle }}">−</span></button>
+                  <span style="display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; min-width: 30px; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>{{ d.serves }}</span>
+                  <button type="button" aria-label="One more person" onClick="{{ d.more }}" style="width: 44px; height: 44px; border: none; background: none; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #1B1F1D"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; {{ d.moreStyle }}">+</span></button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ d.isTakeaway }}" hint-placeholder-val="{{ false }}">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6B4A06" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right: 10px"><path d="M5 8h14l-1.5 12h-11z"></path><path d="M9 8V6a3 3 0 016 0v2"></path></svg>
+              </sc-if>
+            </li>
+          </sc-for>
+        </ul>
+        <section aria-labelledby="h-regulars" style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+          <h2 id="h-regulars" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">Regulars</h2>
+          <span style="font-size: 13px; color: #5B635F">Everyday things. Ticked ones go on this week’s shop.</span>
+          <div style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; overflow: hidden">
+            <sc-for list="{{ regRows }}" as="r" hint-placeholder-count="6">
+              <button type="button" role="checkbox" aria-checked="{{ r.aria }}" onClick="{{ r.toggle }}" style="width: 100%; min-height: 52px; text-align: left; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: none; border-bottom: 1px solid #EEF0EB; background: #FFFFFF; cursor: pointer; color: #1B1F1D">
+                <span style="width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; {{ r.boxStyle }}">
+                  <sc-if value="{{ r.on }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+                </span>
+                <span style="flex: 1; min-width: 0; font-weight: 500">{{ r.name }}</span>
+                <span style="font-size: 13px; color: #5B635F; white-space: nowrap">{{ r.pack }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <!-- STEP 3: SHOP -->
+    <sc-if value="{{ isShop }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div role="group" aria-label="How are you shopping?" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+          <sc-for list="{{ modes }}" as="mo" hint-placeholder-count="2">
+            <button type="button" aria-pressed="{{ mo.pressed }}" aria-disabled="{{ mo.disabled }}" onClick="{{ mo.pick }}" style="min-height: 60px; border-radius: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; {{ mo.style }}">
+              <span style="font-weight: 600; font-size: 15px">{{ mo.label }}</span>
+              <span style="font-size: 12px; {{ mo.subStyle }}">{{ mo.sub }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+          <div role="status" aria-live="polite" style="font-size: 14px; font-weight: 600">{{ tickLabel }}</div>
+          <div style="height: 8px; border-radius: 4px; background: #E2E4DE; overflow: hidden"><div style="height: 8px; border-radius: 4px; background: #2E6A4E; {{ tickBar }}"></div></div>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #5B635F; line-height: 1.45">{{ shopHint }}</p>
+        <sc-for list="{{ tickGroups }}" as="g" hint-placeholder-count="4">
+          <section style="display: flex; flex-direction: column; gap: 8px">
+            <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">{{ g.aisle }}</h2>
+            <div style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; overflow: hidden">
+              <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="3">
+                <button type="button" role="checkbox" aria-checked="{{ it.aria }}" onClick="{{ it.toggle }}" style="width: 100%; min-height: 60px; text-align: left; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: none; border-bottom: 1px solid #EEF0EB; cursor: pointer; color: #1B1F1D; {{ it.rowStyle }}">
+                  <span style="width: 30px; height: 30px; border-radius: 15px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; {{ it.boxStyle }}">
+                    <sc-if value="{{ it.on }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+                  </span>
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                    <span style="font-weight: 500; {{ it.nameStyle }}">{{ it.name }}</span>
+                    <span style="font-size: 12px; color: #5B635F">{{ it.sub }}</span>
+                  </span>
+                  <span style="font-size: 13px; font-weight: 600; color: #5B635F; white-space: nowrap">{{ it.pack }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+        <sc-if value="{{ listEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 14px; color: #5B635F; background: #FFFFFF; border: 1px dashed #A9AFA9; border-radius: 14px; padding: 14px">Nothing to buy. Everything this week needs is already at home.</div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- STEP 4: GAPS -->
+    <sc-if value="{{ isGaps }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{ noGaps }}" hint-placeholder-val="{{ false }}">
+          <div style="background: #E7F0EA; color: #1F4A36; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px; font-weight: 700">Every recipe is covered</div>
+            <div style="font-size: 14px; line-height: 1.45">You got everything this week's dinners need.</div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ hasGaps }}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0; font-size: 14px; color: #5B635F; line-height: 1.45">These dinners are missing something you didn't get. Choose what to do with each one.</p>
+        </sc-if>
+        <sc-for list="{{ gaps }}" as="gp" hint-placeholder-count="2">
+          <section style="background: #FFFFFF; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; {{ gp.cardStyle }}">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">{{ gp.day }}</span>
+              <h2 style="margin: 0; font-size: 17px; font-weight: 600">{{ gp.name }}</h2>
+              <span style="font-size: 14px; color: #A32D0C; font-weight: 500">{{ gp.missing }}</span>
+            </div>
+            <div role="group" aria-label="{{ gp.groupLabel }}" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+              <button type="button" onClick="{{ gp.swap }}" style="min-height: 44px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; background: #FFFFFF; color: #1B1F1D; border: 1.5px solid #C9CDC5">Swap meal</button>
+              <button type="button" aria-pressed="{{ gp.laterPressed }}" onClick="{{ gp.later }}" style="min-height: 44px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; {{ gp.laterStyle }}">Buy later</button>
+              <button type="button" aria-pressed="{{ gp.withoutPressed }}" onClick="{{ gp.without }}" style="min-height: 44px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; {{ gp.withoutStyle }}">Cook without</button>
+            </div>
+            <sc-if value="{{ gp.resolved }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 13px; color: #1F4A36; font-weight: 600; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>{{ gp.status }}</span>
+            </sc-if>
+          </section>
+        </sc-for>
+        <div style="background: #FFFFFF; border: 1px dashed #A9AFA9; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B635F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7"></path><path d="M21 4v5h-5"></path></svg>
+          <span style="font-size: 14px; color: #1B1F1D; line-height: 1.4">{{ repeatLine }}</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- RECIPES LIST -->
+    <sc-if value="{{ isRecipes }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <sc-if value="{{ hasDraftBanner }}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{ resumeDraft }}" style="min-height: 56px; text-align: left; background: #FDF0D2; border: 1px solid #F0DCA8; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: #4A3304">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Unsaved changes</span><span style="font-size: 13px">{{ draftBannerLine }}</span></span>
+            <span style="font-weight: 600; font-size: 14px">Resume</span>
+          </button>
+        </sc-if>
+        <div style="position: relative; display: flex; align-items: center">
+          <label for="recipe-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Search recipes</label>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B635F" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input id="recipe-search" type="search" value="{{ rQuery }}" onInput="{{ onRQuery }}" onChange="{{ onRQuery }}" placeholder="Search recipes" autocomplete="off" style="width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #C9CDC5; background: #FFFFFF; padding: 0 14px 0 42px; font-size: 15px; font-family: inherit; color: #1B1F1D">
+        </div>
+        <ul aria-label="Your recipes" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{ recipeRows }}" as="r" hint-placeholder-count="8">
+            <li>
+              <button type="button" onClick="{{ r.open }}" style="width: 100%; min-height: 64px; text-align: left; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 14px; padding: 10px 12px 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: #1B1F1D">
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-weight: 600">{{ r.name }}</span>
+                  <span style="font-size: 13px; color: #5B635F">{{ r.sub }}</span>
+                </span>
+                <sc-if value="{{ r.thisWeek }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size: 12px; font-weight: 600; color: #1F4A36; background: #E7F0EA; padding: 4px 8px; border-radius: 10px; white-space: nowrap">{{ r.weekTag }}</span>
+                </sc-if>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B635F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{ noRecipeMatch }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 14px; color: #5B635F; padding: 6px 2px">No recipes match “{{ rQuery }}”. Use New to add it.</div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- RECIPE EDITOR -->
+    <sc-if value="{{ isEditor }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{ hasDraftNote }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="background: #FDF0D2; border: 1px solid #F0DCA8; color: #4A3304; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45">{{ draftNote }}</div>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="recipe-name" style="font-size: 13px; font-weight: 600">Recipe name</label>
+          <input id="recipe-name" type="text" value="{{ draftName }}" onInput="{{ onName }}" onChange="{{ onName }}" placeholder="e.g. Nan's beef stew" aria-invalid="{{ nameInvalid }}" aria-describedby="name-err" style="min-height: 48px; border-radius: 14px; background: #FFFFFF; padding: 0 14px; font-size: 16px; font-family: inherit; color: #1B1F1D; {{ nameBorder }}">
+          <div id="name-err" style="font-size: 13px; font-weight: 600; color: #A32D0C">{{ nameErr }}</div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 14px; padding: 6px 6px 6px 14px; display: flex; align-items: center; gap: 10px">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Recipe makes</span><span style="font-size: 13px; color: #5B635F">We scale it to who's eating each night</span></span>
+          <div role="group" aria-label="{{ baseLabel }}" style="display: flex; align-items: center; background: #F4F5F1; border-radius: 22px">
+            <button type="button" aria-label="Fewer servings" onClick="{{ baseLess }}" style="width: 44px; height: 44px; border: none; background: none; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #1B1F1D"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px">−</span></button>
+            <span style="min-width: 24px; text-align: center; font-weight: 600">{{ draftBase }}</span>
+            <button type="button" aria-label="More servings" onClick="{{ baseMore }}" style="width: 44px; height: 44px; border: none; background: none; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #1B1F1D"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px">+</span></button>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5B635F">Ingredients</h2>
+          <span style="font-size: 12px; color: #5B635F">{{ ingCount }}</span>
+        </div>
+        <sc-if value="{{ noIngs }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 14px; color: #5B635F; background: #FFFFFF; border: 1px dashed #A9AFA9; border-radius: 14px; padding: 14px">No ingredients yet. Add them so they land on your shopping list.</div>
+        </sc-if>
+        <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 16px; overflow: hidden">
+          <sc-for list="{{ draftIngs }}" as="i" hint-placeholder-count="5">
+            <li style="display: flex; align-items: center; gap: 4px; padding: 8px 6px 8px 12px; border-bottom: 1px solid #EEF0EB">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{ i.name }}</span><span style="font-size: 13px; color: #5B635F">{{ i.qty }}</span></span>
+              <button type="button" aria-label="{{ i.lessLabel }}" onClick="{{ i.minus }}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #DADDD5; background: #FFFFFF; font-size: 18px; cursor: pointer; color: #1B1F1D">−</button>
+              <button type="button" aria-label="{{ i.moreLabel }}" onClick="{{ i.plus }}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #DADDD5; background: #FFFFFF; font-size: 18px; cursor: pointer; color: #1B1F1D">+</button>
+              <button type="button" aria-label="{{ i.removeLabel }}" onClick="{{ i.remove }}" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: none; cursor: pointer; color: #5B635F; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M10 11v6M14 11v6"></path><path d="M6 7l1 13h10l1-13"></path><path d="M9 7V4h6v3"></path></svg></button>
+            </li>
+          </sc-for>
+        </ul>
+        <button type="button" onClick="{{ openIngSheet }}" style="min-height: 52px; border-radius: 14px; border: 1.5px dashed #B93A12; background: none; color: #B93A12; font-weight: 600; cursor: pointer">+ Add ingredient</button>
+      </div>
+    </sc-if>
+
+    <!-- USUAL WEEK -->
+    <sc-if value="{{ isUsual }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 14px; color: #5B635F; line-height: 1.45">Your standard dinners. Load them into a week from the Week step.</span>
+        <ul aria-label="Usual week" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{ usualDays }}" as="d" hint-placeholder-count="7">
+            <li style="border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; {{ d.cardStyle }}">
+              <span style="width: 40px; flex-shrink: 0; font-size: 12px; font-weight: 600; color: #5B635F; text-transform: uppercase">{{ d.day }}</span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-weight: 600">{{ d.name }}</span>
+                <span style="font-size: 13px; color: #5B635F">{{ d.sub }}</span>
+              </span>
+            </li>
+          </sc-for>
+        </ul>
+      </div>
+    </sc-if>
+  </main>
+
+  <!-- TOAST -->
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" aria-live="polite" style="position: absolute; left: 16px; right: 16px; z-index: 5; background: #1B1F1D; color: #FFFFFF; border-radius: 14px; padding: 4px 6px 4px 16px; min-height: 52px; box-sizing: border-box; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; {{ toastPos }}">
+      <span style="flex: 1; padding: 10px 0">{{ toast }}</span>
+      <sc-if value="{{ hasUndo }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ undo }}" style="min-height: 44px; padding: 0 12px; border: none; background: none; color: #F7C1AB; font-weight: 700; font-size: 14px; cursor: pointer">Undo</button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- ACTION BAR: one primary action per screen -->
+  <sc-if value="{{ showCta }}" hint-placeholder-val="{{ true }}">
+    <div style="flex-shrink: 0; padding: 10px 20px; background: #FFFFFF; border-top: 1px solid #E2E4DE; display: flex; gap: 8px">
+      <sc-if value="{{ hasSecondary }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ secondaryAction }}" style="min-height: 52px; padding: 0 16px; border-radius: 26px; border: 1.5px solid #C9CDC5; background: #FFFFFF; color: #1B1F1D; font-weight: 600; font-size: 15px; cursor: pointer">{{ secondaryLabel }}</button>
+      </sc-if>
+      <button type="button" onClick="{{ ctaAction }}" aria-disabled="{{ ctaDisabled }}" style="flex: 1; min-height: 52px; border-radius: 26px; border: none; font-weight: 600; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; {{ ctaStyle }}">
+        {{ ctaLabel }}
+        <sc-if value="{{ ctaArrow }}" hint-placeholder-val="{{ true }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+        </sc-if>
+      </button>
+    </div>
+  </sc-if>
+
+  <!-- TAB BAR -->
+  <nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E2E4DE; padding: 4px 4px 14px">
+    <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="3">
+      <button type="button" onClick="{{ tb.go }}" aria-current="{{ tb.current }}" style="min-height: 56px; border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; position: relative; {{ tb.style }}">
+        <span style="position: relative; display: flex">
+          <sc-if value="{{ tb.isHome }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg></sc-if>
+          <sc-if value="{{ tb.isTonight }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="6"></circle><path d="M3 4v6a2 2 0 002 2V20"></path><path d="M5 4v4"></path><path d="M21 4c-1.5 1-2 3-2 5s1 3 2 3v8"></path></svg></sc-if>
+          <sc-if value="{{ tb.isWeek }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></sc-if>
+          <sc-if value="{{ tb.isRecipes }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"></path><path d="M4 21V5"></path><path d="M8 7h7M8 11h5"></path></svg></sc-if>
+          <sc-if value="{{ tb.isUsual }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"></path><path d="M3 11V9a3 3 0 013-3h15"></path><path d="M7 22l-4-4 4-4"></path><path d="M21 13v2a3 3 0 01-3 3H3"></path></svg></sc-if>
+          <sc-if value="{{ tb.dot }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; top: -2px; right: -6px; width: 10px; height: 10px; border-radius: 5px; background: #B93A12; border: 2px solid #FFFFFF"></span></sc-if>
+        </span>
+        <span style="font-size: 12px; font-weight: 600">{{ tb.label }}</span>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">{{ tb.srNote }}</span>
+      </button>
+    </sc-for>
+  </nav>
+
+  <!-- SHEETS -->
+  <sc-if value="{{ showSheet }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 10; background: rgba(27,31,29,0.45); display: flex; flex-direction: column; justify-content: flex-end">
+      <button type="button" aria-label="Close" tabindex="-1" onClick="{{ closeSheet }}" style="flex: 1; min-height: 60px; border: none; background: none; cursor: pointer"></button>
+      <div role="dialog" aria-modal="true" aria-label="{{ sheetTitle }}" style="background: #F4F5F1; border-radius: 24px 24px 0 0; padding: 8px 20px 26px; max-height: 720px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px">
+        <span aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9CDC5"></span>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <h2 style="margin: 0; flex: 1; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px">{{ sheetTitle }}</h2>
+          <button type="button" aria-label="Close" onClick="{{ closeSheet }}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #DADDD5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #1B1F1D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+
+        <!-- pick a meal for a day -->
+        <sc-if value="{{ isPickSheet }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <sc-if value="{{ pickFixNote }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 14px; color: #5B635F">Meals that need nothing you're missing are listed first.</span>
+            </sc-if>
+            <div style="position: relative; display: flex; align-items: center">
+              <label for="meal-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Search your recipes</label>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B635F" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+              <input id="meal-search" type="search" value="{{ pQuery }}" onInput="{{ onPQuery }}" onChange="{{ onPQuery }}" placeholder="Search your recipes" autocomplete="off" style="width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #C9CDC5; background: #FFFFFF; padding: 0 14px 0 42px; font-size: 15px; font-family: inherit; color: #1B1F1D">
+            </div>
+            <sc-if value="{{ showTakeawayOpt }}" hint-placeholder-val="{{ true }}">
+              <button type="button" onClick="{{ pickTakeaway }}" style="min-height: 56px; text-align: left; background: #FDF0D2; border: 1px solid #F0DCA8; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: #1B1F1D">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B4A06" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.5 12h-11z"></path><path d="M9 8V6a3 3 0 016 0v2"></path></svg>
+                <span style="font-weight: 600; flex: 1">No meal needed</span>
+                <span style="font-size: 12px; color: #6B4A06">eating out, away…</span>
+              </button>
+            </sc-if>
+            <sc-for list="{{ pickList }}" as="o" hint-placeholder-count="6">
+              <button type="button" onClick="{{ o.pick }}" style="min-height: 56px; text-align: left; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; color: #1B1F1D">
+                <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-weight: 600">{{ o.name }}</span>
+                  <span style="font-size: 12px; {{ o.noteStyle }}">{{ o.note }}</span>
+                </span>
+                <span style="font-size: 13px; color: #5B635F; white-space: nowrap">{{ o.time }}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{ noPickMatch }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 14px; color: #5B635F; padding: 4px 2px">No recipes match “{{ pQuery }}”.</span>
+            </sc-if>
+            <button type="button" onClick="{{ newFromPicker }}" style="min-height: 52px; border-radius: 14px; border: 1.5px dashed #B93A12; background: none; color: #B93A12; font-weight: 600; cursor: pointer">+ Add a new recipe for {{ pickDayName }}</button>
+          </div>
+        </sc-if>
+
+        <!-- add recipe: choose a way -->
+        <sc-if value="{{ isAddSheet }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{ addOptions }}" as="ao" hint-placeholder-count="3">
+              <button type="button" onClick="{{ ao.go }}" style="min-height: 64px; text-align: left; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; color: #1B1F1D">
+                <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 20px; background: #FBE4DA; color: #B93A12; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 700">{{ ao.mark }}</span>
+                <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ ao.title }}</span><span style="font-size: 13px; color: #5B635F">{{ ao.sub }}</span></span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- import from link -->
+        <sc-if value="{{ isLinkSheet }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 14px; color: #5B635F; line-height: 1.45">We'll pull out the ingredients. You check them before saving.</span>
+            <label for="url" style="font-size: 13px; font-weight: 600">Recipe link</label>
+            <input id="url" type="url" inputmode="url" autocomplete="off" value="{{ importUrl }}" onInput="{{ onUrl }}" onChange="{{ onUrl }}" placeholder="https://…" aria-invalid="{{ urlInvalid }}" aria-describedby="url-help" style="min-height: 48px; border-radius: 14px; background: #FFFFFF; padding: 0 14px; font-size: 15px; font-family: inherit; color: #1B1F1D; {{ urlBorder }}">
+            <div id="url-help" style="font-size: 13px; line-height: 1.4; {{ urlHelpStyle }}">{{ urlHelp }}</div>
+            <button type="button" onClick="{{ doLink }}" aria-disabled="{{ busyAria }}" style="min-height: 52px; border-radius: 26px; border: none; font-weight: 600; font-size: 16px; cursor: pointer; {{ busyBtnStyle }}">{{ linkBtn }}</button>
+          </div>
+        </sc-if>
+
+        <!-- import from cookbook photo -->
+        <sc-if value="{{ isPhotoSheet }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 14px; color: #5B635F; line-height: 1.45">Photograph the recipe page in your cookbook. Lay the page flat in good light. We'll read it and you check the amounts.</span>
+            <div aria-hidden="true" style="height: 140px; border-radius: 16px; border: 1.5px dashed #A9AFA9; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #5B635F">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+            </div>
+            <button type="button" onClick="{{ doPhoto }}" aria-disabled="{{ busyAria }}" style="min-height: 52px; border-radius: 26px; border: none; font-weight: 600; font-size: 16px; cursor: pointer; {{ busyBtnStyle }}">{{ photoBtn }}</button>
+          </div>
+        </sc-if>
+
+        <!-- add ingredient -->
+        <sc-if value="{{ isIngSheet }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="position: relative; display: flex; align-items: center">
+              <label for="ing-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Search ingredients</label>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B635F" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+              <input id="ing-search" type="search" value="{{ iQuery }}" onInput="{{ onIQuery }}" onChange="{{ onIQuery }}" placeholder="Search ingredients" autocomplete="off" style="width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #C9CDC5; background: #FFFFFF; padding: 0 14px 0 42px; font-size: 15px; font-family: inherit; color: #1B1F1D">
+            </div>
+            <sc-for list="{{ ingOptions }}" as="io" hint-placeholder-count="8">
+              <button type="button" onClick="{{ io.add }}" style="min-height: 52px; text-align: left; background: #FFFFFF; border: 1px solid #E2E4DE; border-radius: 14px; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; color: #1B1F1D">
+                <span style="font-weight: 500">{{ io.name }}</span>
+                <span style="font-size: 12px; color: #5B635F">{{ io.aisle }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- unsaved changes -->
+        <sc-if value="{{ isUnsavedSheet }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 14px; color: #5B635F; line-height: 1.45">{{ unsavedLine }}</span>
+            <button type="button" onClick="{{ unsavedSave }}" style="min-height: 52px; border-radius: 26px; border: none; background: #B93A12; color: #FFFFFF; font-weight: 600; font-size: 16px; cursor: pointer">Save changes</button>
+            <button type="button" onClick="{{ unsavedDiscard }}" style="min-height: 52px; border-radius: 26px; border: 1.5px solid #A32D0C; background: #FFFFFF; color: #A32D0C; font-weight: 600; font-size: 16px; cursor: pointer">Discard changes</button>
+            <button type="button" onClick="{{ closeSheet }}" style="min-height: 48px; border-radius: 24px; border: none; background: none; color: #1B1F1D; font-weight: 600; font-size: 15px; cursor: pointer">Keep editing</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+var CAT = {
+  chicken: { label: 'Chicken thighs, boneless', unit: 'g', aisle: 'Meat & fish', pack: 500, packLabel: '500g' },
+  mince: { label: 'Beef mince 5% fat', unit: 'g', aisle: 'Meat & fish', pack: 500, packLabel: '500g' },
+  lamb: { label: 'Lamb mince', unit: 'g', aisle: 'Meat & fish', pack: 500, packLabel: '500g' },
+  salmon: { label: 'Salmon fillets', unit: 'fillets', aisle: 'Meat & fish', pack: 2, packLabel: '2 fillets' },
+  chorizo: { label: 'Chorizo ring', unit: 'g', aisle: 'Meat & fish', pack: 225, packLabel: '225g' },
+  onion: { label: 'Brown onions', unit: '', aisle: 'Fruit & veg', pack: 3, packLabel: '3 pack' },
+  pepper: { label: 'Mixed peppers', unit: '', aisle: 'Fruit & veg', pack: 3, packLabel: '3 pack' },
+  garlic: { label: 'Garlic', unit: 'cloves', aisle: 'Fruit & veg', pack: 10, packLabel: 'bulb' },
+  carrots: { label: 'Carrots', unit: 'g', aisle: 'Fruit & veg', pack: 1000, packLabel: '1kg' },
+  leek: { label: 'Leeks', unit: '', aisle: 'Fruit & veg', pack: 2, packLabel: '2 pack' },
+  spinach: { label: 'Baby spinach', unit: 'g', aisle: 'Fruit & veg', pack: 200, packLabel: '200g' },
+  potatoes: { label: 'Baby potatoes', unit: 'g', aisle: 'Fruit & veg', pack: 1000, packLabel: '1kg' },
+  mash: { label: 'Maris Piper potatoes', unit: 'g', aisle: 'Fruit & veg', pack: 2000, packLabel: '2kg' },
+  broccoli: { label: 'Tenderstem broccoli', unit: 'g', aisle: 'Fruit & veg', pack: 200, packLabel: '200g' },
+  lime: { label: 'Limes', unit: '', aisle: 'Fruit & veg', pack: 1, packLabel: 'loose' },
+  tortillas: { label: 'Tortilla wraps', unit: '', aisle: 'Bakery', pack: 8, packLabel: '8 pack' },
+  sourcream: { label: 'Soured cream', unit: 'g', aisle: 'Dairy & eggs', pack: 300, packLabel: '300g' },
+  cremefraiche: { label: 'Crème fraîche', unit: 'g', aisle: 'Dairy & eggs', pack: 200, packLabel: '200g' },
+  cheese: { label: 'Mature cheddar', unit: 'g', aisle: 'Dairy & eggs', pack: 400, packLabel: '400g' },
+  halloumi: { label: 'Halloumi', unit: 'g', aisle: 'Dairy & eggs', pack: 225, packLabel: '225g' },
+  pastry: { label: 'Ready-rolled puff pastry', unit: 'sheets', aisle: 'Dairy & eggs', pack: 1, packLabel: '320g sheet' },
+  tomatoes: { label: 'Chopped tomatoes', unit: 'tins', aisle: 'Cupboard', pack: 1, packLabel: '400g tin' },
+  beans: { label: 'Kidney beans', unit: 'tins', aisle: 'Cupboard', pack: 1, packLabel: '400g tin' },
+  coconut: { label: 'Coconut milk', unit: 'tins', aisle: 'Cupboard', pack: 1, packLabel: '400ml tin' },
+  pasta: { label: 'Spaghetti', unit: 'g', aisle: 'Cupboard', pack: 500, packLabel: '500g' },
+  penne: { label: 'Penne', unit: 'g', aisle: 'Cupboard', pack: 500, packLabel: '500g' },
+  rice: { label: 'Basmati rice', unit: 'g', aisle: 'Cupboard', pack: 1000, packLabel: '1kg' },
+  paste: { label: 'Thai green curry paste', unit: 'jars', aisle: 'Cupboard', pack: 1, packLabel: 'jar' },
+  panko: { label: 'Panko breadcrumbs', unit: 'g', aisle: 'Cupboard', pack: 200, packLabel: '200g' },
+  katsu: { label: 'Katsu curry sauce', unit: 'jars', aisle: 'Cupboard', pack: 1, packLabel: 'jar' },
+  stock: { label: 'Chicken stock pots', unit: 'pots', aisle: 'Cupboard', pack: 4, packLabel: '4 pack' }
+};
+var AISLES = ['Fruit & veg', 'Meat & fish', 'Bakery', 'Dairy & eggs', 'Cupboard', 'Regulars'];
+var MEALS = [
+  { id: 'fajitas', name: 'Chicken fajitas', time: '25 min', base: 2, src: 'House recipe', ings: [ { k: 'chicken', q: 400 }, { k: 'pepper', q: 2 }, { k: 'onion', q: 1 }, { k: 'tortillas', q: 6 }, { k: 'sourcream', q: 150 }, { k: 'lime', q: 1 } ],
+    steps: ['Slice the chicken, peppers and onion into strips.', 'Fry the chicken in a hot pan for 6–8 minutes until cooked through.', 'Add the peppers and onion and cook for 5 minutes more.', 'Squeeze over the lime and warm the wraps.', 'Serve with soured cream.'] },
+  { id: 'thai', name: 'Thai green curry', time: '30 min', base: 2, src: 'House recipe', ings: [ { k: 'chicken', q: 350 }, { k: 'coconut', q: 1 }, { k: 'paste', q: 0.5 }, { k: 'rice', q: 150 }, { k: 'pepper', q: 1 }, { k: 'lime', q: 1 } ],
+    steps: ['Slice the chicken and pepper.', 'Fry the curry paste for 1 minute, add the chicken and cook for 5 minutes.', 'Pour in the coconut milk, add the pepper and simmer for 15 minutes.', 'Cook the rice while it simmers.', 'Finish with a squeeze of lime.'] },
+  { id: 'salmon', name: 'Salmon & potato traybake', time: '35 min', base: 2, src: 'House recipe', ings: [ { k: 'salmon', q: 2 }, { k: 'potatoes', q: 400 }, { k: 'broccoli', q: 200 }, { k: 'lime', q: 1 } ],
+    steps: ['Heat the oven to 200°C (180°C fan).', 'Halve the potatoes, toss in oil and roast for 20 minutes.', 'Add the salmon and broccoli and roast for 12–15 minutes more.', 'Squeeze over the lime to serve.'] },
+  { id: 'bolognese', name: 'Spaghetti bolognese', time: '40 min', base: 2, src: 'House recipe', ings: [ { k: 'mince', q: 500 }, { k: 'onion', q: 1 }, { k: 'garlic', q: 2 }, { k: 'tomatoes', q: 2 }, { k: 'carrots', q: 150 }, { k: 'pasta', q: 200 } ],
+    steps: ['Finely chop the onion, carrot and garlic and soften for 8 minutes.', 'Add the mince and brown it all over.', 'Add the tomatoes and simmer for 25 minutes.', 'Cook the spaghetti and serve with the sauce.'] },
+  { id: 'chilli', name: 'Veggie bean chilli', time: '35 min', base: 2, src: 'Imported', ings: [ { k: 'beans', q: 2 }, { k: 'tomatoes', q: 2 }, { k: 'onion', q: 1 }, { k: 'pepper', q: 2 }, { k: 'garlic', q: 3 }, { k: 'rice', q: 150 }, { k: 'sourcream', q: 100 } ],
+    steps: ['Soften the onion, pepper and garlic for 8 minutes.', 'Add the tomatoes and drained beans and simmer for 20 minutes.', 'Cook the rice.', 'Serve with a spoon of soured cream.'] },
+  { id: 'chorizo', name: 'Chicken & chorizo pasta', time: '25 min', base: 2, src: 'Imported', ings: [ { k: 'chicken', q: 300 }, { k: 'chorizo', q: 100 }, { k: 'penne', q: 200 }, { k: 'tomatoes', q: 1 }, { k: 'spinach', q: 100 }, { k: 'garlic', q: 2 } ],
+    steps: ['Slice the chorizo and chicken and fry for 8 minutes.', 'Add the garlic and tomatoes and simmer for 10 minutes.', 'Cook the penne.', 'Stir the pasta and spinach into the sauce until the spinach wilts.'] },
+  { id: 'halloumi', name: 'Halloumi wraps', time: '15 min', base: 2, src: 'House recipe', ings: [ { k: 'halloumi', q: 225 }, { k: 'pepper', q: 1 }, { k: 'tortillas', q: 4 }, { k: 'spinach', q: 50 }, { k: 'lime', q: 1 } ],
+    steps: ['Slice the halloumi and pepper.', 'Griddle them for about 3 minutes each side.', 'Fill the wraps with spinach, halloumi and pepper, and squeeze over lime.'] },
+  { id: 'shepherds', name: "Shepherd's pie", time: '1 hr 15', base: 4, src: 'Cookbook', ings: [ { k: 'lamb', q: 500 }, { k: 'onion', q: 1 }, { k: 'carrots', q: 200 }, { k: 'mash', q: 1000 }, { k: 'cheese', q: 60 } ],
+    steps: ['Boil the potatoes for 15 minutes, then mash with the cheese.', 'Soften the onion and carrot, then brown the lamb.', 'Simmer for 15 minutes and spoon into a dish.', 'Top with the mash and bake at 200°C for 25–30 minutes.'] }
+];
+var LINK_RECIPE = { name: 'Chicken katsu curry', time: '40 min', base: 2, src: 'Imported', ings: [ { k: 'chicken', q: 300 }, { k: 'panko', q: 80 }, { k: 'katsu', q: 1 }, { k: 'rice', q: 150 }, { k: 'carrots', q: 100 }, { k: 'onion', q: 1 } ],
+  steps: ['Coat the chicken in panko and bake at 200°C for 20 minutes.', 'Soften the onion and carrot, add the katsu sauce and simmer.', 'Cook the rice.', 'Slice the chicken and serve with the sauce.'] };
+var PHOTO_RECIPE = { name: 'Chicken & leek pie', time: '1 hr', base: 4, src: 'Cookbook', ings: [ { k: 'chicken', q: 600 }, { k: 'leek', q: 2 }, { k: 'cremefraiche', q: 200 }, { k: 'stock', q: 1 }, { k: 'pastry', q: 1 } ],
+  steps: ['Brown the chicken and soften the leeks.', 'Add the stock and crème fraîche and simmer for 10 minutes.', 'Pour into a dish and top with the pastry.', 'Bake at 200°C for 25 minutes until golden.'] };
+var USUAL = [ { meal: 'fajitas', serves: 2 }, { meal: 'thai', serves: 2 }, { meal: 'salmon', serves: 2 }, { meal: 'bolognese', serves: 2 }, { meal: 'none', serves: 2 }, { meal: 'chorizo', serves: 2 }, { meal: 'shepherds', serves: 4 } ];
+var LEFTOVERS = [
+  { k: 'chorizo', q: 225, note: 'Unopened · pasta was skipped' },
+  { k: 'penne', q: 500, note: 'Unopened · pasta was skipped' },
+  { k: 'spinach', q: 200, note: 'Use by Tuesday' },
+  { k: 'sourcream', q: 150, note: 'Opened · use within 3 days' },
+  { k: 'tortillas', q: 2, note: 'Left in the pack' }
+];
+var STEP_NAMES = ['Stock', 'Week', 'Shop', 'Gaps'];
+var STEP_TITLES = ["What's at home?", 'Plan the week', 'Shop', 'Anything missing?'];
+var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+var FULLDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var MAXSERVES = 8;
+var REGULARS = [
+  { k: 'milk', label: 'Semi-skimmed milk', packLabel: '4 pints', on: true },
+  { k: 'bread', label: 'Wholemeal bread', packLabel: '800g', on: true },
+  { k: 'eggs', label: 'Free-range eggs', packLabel: '12 pack', on: true },
+  { k: 'loo', label: 'Toilet roll', packLabel: '9 pack', on: false },
+  { k: 'washup', label: 'Washing-up liquid', packLabel: '450ml', on: false },
+  { k: 'bins', label: 'Bin bags', packLabel: '20 pack', on: false }
+];
+function defaultRegs() { var o = {}; REGULARS.forEach(function (r) { o[r.k] = r.on; }); return o; }
+var TODAY = 1; // demo: today is Tuesday of the current week
+var EMPTY_WEEK = function () { return DAYS.map(function () { return { meal: null, serves: 2 }; }); };
+
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+function nice(n) {
+  var r = Math.round(n * 10) / 10;
+  var w = Math.floor(r);
+  if (Math.abs(r - w - 0.5) < 0.01) return (w ? w : '') + '½';
+  return String(r);
+}
+function fmtQ(q, unit) {
+  if (unit === 'g') return q >= 1000 ? nice(q / 1000) + 'kg' : Math.round(q) + 'g';
+  var s = nice(q);
+  if (!unit) return s;
+  return s + ' ' + (q <= 1 ? unit.replace(/s$/, '') : unit);
+}
+function stepFor(unit) { return unit === 'g' ? 50 : unit === 'jars' ? 0.5 : 1; }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function listJoin(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+function weekDates(n) {
+  var out = [];
+  for (var i = 0; i < 7; i++) { var d = new Date(2026, 10, 9 + 7 * n + i); out.push({ d: String(d.getDate()), m: MONTHS[d.getMonth()] }); }
+  return out;
+}
+
+var ON_BOX = 'background: #2E6A4E; border: 2px solid #2E6A4E;';
+var OFF_BOX = 'background: #FFFFFF; border: 2px solid #858C87;';
+var PRIMARY = 'background: #B93A12; color: #FFFFFF;';
+var MUTED = 'background: #E2E4DE; color: #5B635F; cursor: default;';
+var SEG_OFF = 'background: #FFFFFF; color: #1B1F1D; border: 1.5px solid #C9CDC5;';
+var SEG_GREEN = 'background: #2E6A4E; color: #FFFFFF; border: 1.5px solid #2E6A4E;';
+var SEG_DARK = 'background: #1B1F1D; color: #FFFFFF; border: 1.5px solid #1B1F1D;';
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tab: 'home',
+      // the week being lived now (planned the week before) — drives Home and Tonight
+      curNo: 0, cur: { week: clone(USUAL), missed: { coconut: true }, topped: {} },
+      // the week being planned in the Week tab
+      step: 0, stepMax: 0, week: EMPTY_WEEK(),
+      meals: clone(MEALS), nextId: 1, usual: clone(USUAL),
+      left: {}, extra: [], carry: {}, regs: defaultRegs(),
+      ticked: {}, fix: {},
+      editId: null, draft: null, draftOrig: '', draftNote: '', nameErr: '',
+      returnTo: null, pending: null,
+      sheet: null, pickCtx: 'plan', pickDay: null, pickFix: false, ingCtx: 'draft',
+      rQuery: '', pQuery: '', iQuery: '', importUrl: '', urlErr: '', busy: false,
+      toast: '', toastUndo: false
+    };
+  }
+  componentWillUnmount() { if (this.toastT) clearTimeout(this.toastT); if (this.busyT) clearTimeout(this.busyT); }
+  showToast(t, snap) {
+    var self = this;
+    if (this.toastT) clearTimeout(this.toastT);
+    this.snap = snap || null;
+    this.setState({ toast: t, toastUndo: !!snap });
+    this.toastT = setTimeout(function () { self.snap = null; self.setState({ toast: '', toastUndo: false }); }, snap ? 5000 : 2800);
+  }
+
+  renderVals() {
+    var self = this;
+    var s = this.state;
+    var byId = {};
+    s.meals.forEach(function (m) { byId[m.id] = m; });
+    var planNo = s.curNo + 1;
+    var dates = weekDates(planNo), curDates = weekDates(s.curNo);
+    var set = function (o) { self.setState(o); };
+    var goStep = function (n) { self.setState({ step: n, stepMax: Math.max(self.state.stepMax, n) }); };
+    var snapshot = function () { return { week: self.state.week, cur: self.state.cur, fix: self.state.fix }; };
+    var isDinner = function (d) { return d.meal && d.meal !== 'none' && byId[d.meal]; };
+
+    // ---------- stock take (leftovers + anything added) ----------
+    var stockItems = LEFTOVERS.concat(s.extra.filter(function (e) { return !LEFTOVERS.some(function (l) { return l.k === e.k; }); }));
+    var pantry = {};
+    stockItems.forEach(function (l) { if (s.left[l.k] === 'have') pantry[l.k] = l.q; });
+    var stockRows = stockItems.map(function (l) {
+      var c = CAT[l.k], cur = s.left[l.k];
+      var pick = function (v) { var o = Object.assign({}, self.state.left); o[l.k] = o[l.k] === v ? undefined : v; set({ left: o }); };
+      return {
+        name: c.label, sub: fmtQ(l.q, c.unit) + ' · ' + l.note,
+        nameStyle: cur === 'gone' ? 'color: #5B635F; text-decoration: line-through;' : '',
+        groupLabel: 'Do you have the ' + c.label.toLowerCase() + '?',
+        aPressed: cur === 'have' ? 'true' : 'false', bPressed: cur === 'gone' ? 'true' : 'false',
+        aStyle: cur === 'have' ? SEG_GREEN : SEG_OFF, bStyle: cur === 'gone' ? SEG_DARK : SEG_OFF,
+        setA: function () { pick('have'); }, setB: function () { pick('gone'); }
+      };
+    });
+    var nOpen = stockItems.filter(function (l) { return !s.left[l.k]; }).length;
+    var carryKeys = Object.keys(s.carry);
+
+    // ---------- shopping list for the planned week ----------
+    var agg = {};
+    var dinnerCount = 0;
+    s.week.forEach(function (d) {
+      if (!isDinner(d)) return;
+      var m = byId[d.meal];
+      dinnerCount++;
+      var f = d.serves / m.base;
+      m.ings.forEach(function (ing) {
+        if (!agg[ing.k]) agg[ing.k] = { q: 0, from: [] };
+        agg[ing.k].q += ing.q * f;
+        if (agg[ing.k].from.indexOf(m.name) < 0) agg[ing.k].from.push(m.name);
+      });
+    });
+    var usedByPlan = Object.assign({}, agg);
+    carryKeys.forEach(function (k) {
+      if (!agg[k]) agg[k] = { q: 0, from: [] };
+      agg[k].q += CAT[k].pack * 0.001;
+      agg[k].from.push('carried over');
+    });
+    var basket = [];
+    Object.keys(agg).forEach(function (k) {
+      var c = CAT[k], q = agg[k].q;
+      var got = pantry[k] || 0, short = Math.max(0, q - got);
+      if (short <= 1e-9) return;
+      var packs = Math.max(1, Math.ceil(short / c.pack - 1e-9));
+      var from = agg[k].from.slice(0, 2).join(', ') + (agg[k].from.length > 2 ? ' +' + (agg[k].from.length - 2) : '');
+      basket.push({ key: k, aisle: c.aisle, name: c.label, packs: packs, packLabel: c.packLabel,
+        sub: (q >= 0.01 * c.pack ? 'Need ' + fmtQ(q, c.unit) + ' · ' : '') + (got ? fmtQ(got, c.unit) + ' at home · ' : '') + from });
+    });
+    REGULARS.forEach(function (r) { if (s.regs[r.k]) basket.push({ key: 'rg_' + r.k, aisle: 'Regulars', name: r.label, packs: 1, packLabel: r.packLabel, sub: 'Regular' }); });
+    var basketCount = basket.length;
+    var nTicked = basket.filter(function (b) { return s.ticked[b.key]; }).length;
+    var tickGroups = AISLES.map(function (a) {
+      var items = basket.filter(function (b) { return b.aisle === a; }).map(function (b) {
+        var on = !!s.ticked[b.key];
+        return {
+          name: b.name, sub: b.sub, pack: b.packs + ' × ' + b.packLabel, on: on, aria: on ? 'true' : 'false',
+          boxStyle: on ? 'background: #2E6A4E; border: 2px solid #2E6A4E;' : 'background: #FFFFFF; border: 2px solid #858C87;',
+          rowStyle: on ? 'background: #F6F8F5;' : 'background: #FFFFFF;',
+          nameStyle: on ? 'color: #5B635F; text-decoration: line-through;' : '',
+          toggle: function () { var t = Object.assign({}, self.state.ticked); t[b.key] = !t[b.key]; set({ ticked: t }); }
+        };
+      });
+      return { aisle: a, items: items };
+    }).filter(function (g) { return g.items.length; });
+
+    // stock that no planned dinner uses (flagged before the shop)
+    var unused = stockItems.filter(function (l) { return pantry[l.k] && !usedByPlan[l.k]; }).map(function (l) { return CAT[l.k].label; });
+
+    // ---------- gaps after the shop ----------
+    var missing = {};
+    basket.forEach(function (b) { if (!s.ticked[b.key] && b.key.indexOf('rg_') !== 0) missing[b.key] = true; });
+    var gotKeys = Object.assign({}, pantry);
+    basket.forEach(function (b) { if (s.ticked[b.key]) gotKeys[b.key] = true; });
+    var gapList = [];
+    s.week.forEach(function (d, i) {
+      if (!isDinner(d)) return;
+      var m = byId[d.meal];
+      var miss = m.ings.filter(function (ing) { return missing[ing.k]; }).map(function (ing) { return CAT[ing.k].label; });
+      if (s.fix[i] === 'swapped' || miss.length) gapList.push({ i: i, m: m, miss: miss });
+    });
+    var unresolved = gapList.filter(function (g) { return !s.fix[g.i]; }).length;
+    var gaps = gapList.map(function (g) {
+      var fx = s.fix[g.i];
+      var setFix = function (v) { var o = Object.assign({}, self.state.fix); o[g.i] = o[g.i] === v ? undefined : v; set({ fix: o }); };
+      return {
+        day: FULLDAYS[g.i] + ' ' + dates[g.i].d + ' ' + dates[g.i].m, name: g.m.name,
+        missing: fx === 'swapped' ? 'Swapped in. Nothing missing now.' : 'Missing: ' + listJoin(g.miss),
+        groupLabel: 'What to do about ' + g.m.name,
+        cardStyle: fx ? 'border: 1px solid #E2E4DE;' : 'border: 1.5px solid #E2A48E;',
+        laterPressed: fx === 'later' ? 'true' : 'false', withoutPressed: fx === 'without' ? 'true' : 'false',
+        laterStyle: fx === 'later' ? SEG_DARK : SEG_OFF, withoutStyle: fx === 'without' ? SEG_DARK : SEG_OFF,
+        resolved: !!fx,
+        status: fx === 'later' ? 'Added to the following week’s list' : fx === 'without' ? 'Cooking without it' : 'Swapped',
+        swap: function () { set({ sheet: 'pick', pickCtx: 'plan', pickDay: g.i, pickFix: true, pQuery: '' }); },
+        later: function () { setFix('later'); }, without: function () { setFix('without'); }
+      };
+    });
+
+    // ---------- plan days ----------
+    var planned = s.week.filter(function (d) { return !!d.meal; }).length;
+    var planDays = s.week.map(function (d, i) {
+      var none = d.meal === 'none', empty = !d.meal;
+      var m = isDinner(d) ? byId[d.meal] : null;
+      var homeUse = !m ? [] : m.ings.filter(function (ing) { return pantry[ing.k]; }).map(function (ing) { return CAT[ing.k].label.split(',')[0].toLowerCase(); });
+      var name = empty ? 'Nothing planned' : none ? 'No meal needed' : m.name;
+      var change = function (patch) { var w = self.state.week.map(function (x, j) { return j === i ? Object.assign({}, x, patch) : x; }); set({ week: w }); };
+      return {
+        day: DAYS[i], date: dates[i].d, name: name,
+        sub: empty ? 'Tap to add a dinner' : none ? 'Nothing to buy' : m.time,
+        hasHome: homeUse.length > 0, homeLine: 'Uses ' + listJoin(homeUse) + ' from home',
+        isMeal: !!m, isTakeaway: none, serves: d.serves,
+        lessStyle: d.serves <= 1 ? 'opacity: 0.35;' : '', moreStyle: d.serves >= MAXSERVES ? 'opacity: 0.35;' : '',
+        cardStyle: empty ? 'background: transparent; border: 1.5px dashed #A9AFA9;' : none ? 'background: #FDF0D2; border: 1px solid #F0DCA8;' : 'background: #FFFFFF; border: 1px solid #E2E4DE;',
+        pickLabel: empty ? 'Add a dinner for ' + FULLDAYS[i] : FULLDAYS[i] + ': ' + name + '. Change',
+        groupLabel: 'Cooking for ' + plural(d.serves, 'person', 'people') + ' on ' + FULLDAYS[i],
+        pick: function () { set({ sheet: 'pick', pickCtx: 'plan', pickDay: i, pickFix: false, pQuery: '' }); },
+        less: function () { if (d.serves > 1) change({ serves: d.serves - 1 }); },
+        more: function () { if (d.serves < MAXSERVES) change({ serves: d.serves + 1 }); }
+      };
+    });
+    var usualDays = s.usual.map(function (d, i) {
+      var none = d.meal === 'none', m = none ? null : byId[d.meal];
+      return { day: DAYS[i], name: none ? 'No meal needed' : m.name, sub: none ? 'Nothing to buy' : m.time + ' · for ' + d.serves,
+        cardStyle: none ? 'background: #FDF0D2; border: 1px solid #F0DCA8;' : 'background: #FFFFFF; border: 1px solid #E2E4DE;' };
+    });
+
+    // ---------- tonight & home (the current week) ----------
+    var tn = s.cur.week[TODAY];
+    var tnMeal = isDinner(tn) ? byId[tn.meal] : null;
+    var tnIngs = tnMeal ? tnMeal.ings.map(function (ing) {
+      var c = CAT[ing.k];
+      return { name: c.label, qty: fmtQ(ing.q * tn.serves / tnMeal.base, c.unit), missing: !!s.cur.missed[ing.k] && !s.cur.topped[ing.k] };
+    }) : [];
+    var tnMissing = tnIngs.filter(function (i) { return i.missing; }).map(function (i) { return i.name; });
+    var todayLabel = FULLDAYS[TODAY] + ' ' + curDates[TODAY].d + ' ' + curDates[TODAY].m;
+    var lastUse = {}, cooked = 0, curDinners = 0;
+    s.cur.week.forEach(function (d, i) {
+      if (!isDinner(d)) return;
+      curDinners++;
+      if (i < TODAY) cooked++;
+      byId[d.meal].ings.forEach(function (ing) { lastUse[ing.k] = Math.max(lastUse[ing.k] == null ? -1 : lastUse[ing.k], i); });
+    });
+    var curKeys = Object.keys(lastUse);
+    // top-up list: missed in the shop, for dinners from today on
+    var topUpKeys = Object.keys(s.cur.missed).filter(function (k) { return lastUse[k] != null && lastUse[k] >= TODAY; });
+    var topUp = topUpKeys.map(function (k) {
+      var c = CAT[k], on = !!s.cur.topped[k];
+      var forDays = [];
+      s.cur.week.forEach(function (d, i) { if (i >= TODAY && isDinner(d) && byId[d.meal].ings.some(function (x) { return x.k === k; })) forDays.push(i === TODAY ? 'tonight' : DAYS[i]); });
+      return {
+        name: c.label, pack: c.packLabel, on: on, aria: on ? 'true' : 'false',
+        sub: 'For ' + listJoin(forDays) + (on ? ' · got it' : ''),
+        boxStyle: on ? 'background: #2E6A4E; border: 2px solid #2E6A4E;' : 'background: #FFFFFF; border: 2px solid #858C87;',
+        rowStyle: on ? 'background: #F6F8F5;' : 'background: #FFFFFF;',
+        nameStyle: on ? 'color: #5B635F; text-decoration: line-through;' : '',
+        toggle: function () { var t = Object.assign({}, self.state.cur.topped); t[k] = !t[k]; set({ cur: Object.assign({}, self.state.cur, { topped: t }) }); }
+      };
+    });
+    var topUpLeft = topUp.filter(function (t) { return !t.on; }).length;
+    var usedUp = curKeys.filter(function (k) { return lastUse[k] < TODAY; }).length;
+
+    // ---------- recipes ----------
+    var draft = s.draft;
+    var draftDirty = !!draft && JSON.stringify(draft) !== s.draftOrig;
+    var openNow = function (id) { var d = clone(byId[id]); set({ draft: d, draftOrig: JSON.stringify(d), editId: id, draftNote: '', nameErr: '', sheet: null }); };
+    var startDraft = function (d, note) {
+      var id = 'r' + self.state.nextId; d.id = id; if (!d.steps) d.steps = [];
+      set({ draft: d, draftOrig: '', editId: id, draftNote: note || '', nameErr: '', sheet: null, busy: false, importUrl: '', nextId: self.state.nextId + 1, tab: 'recipes' });
+    };
+    var guard = function (pending) {
+      if (self.state.draft && JSON.stringify(self.state.draft) !== self.state.draftOrig) { set({ sheet: 'unsaved', pending: pending, tab: 'recipes' }); return false; }
+      return true;
+    };
+    var runPending = function (p) {
+      if (!p) return;
+      if (p.type === 'open') openNow(p.id);
+      else if (p.type === 'add') set({ sheet: 'add', tab: 'recipes' });
+    };
+    var weekUse = {};
+    s.week.forEach(function (d, i) { if (isDinner(d)) { if (!weekUse[d.meal]) weekUse[d.meal] = []; weekUse[d.meal].push(DAYS[i]); } });
+    var rq = s.rQuery.trim().toLowerCase();
+    var recipeRows = s.meals.filter(function (m) { return !rq || m.name.toLowerCase().indexOf(rq) >= 0; }).map(function (m) {
+      var used = weekUse[m.id];
+      return {
+        name: m.name, sub: m.time + ' · makes ' + m.base + ' · ' + plural(m.ings.length, 'ingredient', 'ingredients'),
+        thisWeek: !!used, weekTag: used ? used.join(', ') : '',
+        open: function () { if (self.state.editId === m.id && self.state.draft) { set({ editId: m.id }); return; } if (guard({ type: 'open', id: m.id })) openNow(m.id); }
+      };
+    });
+    var putMeal = function (ctx, day, mealId, serves) {
+      if (ctx === 'cur') { var cw = self.state.cur.week.map(function (x, j) { return j === day ? { meal: mealId, serves: serves } : x; }); return { cur: Object.assign({}, self.state.cur, { week: cw }) }; }
+      return { week: self.state.week.map(function (x, j) { return j === day ? { meal: mealId, serves: serves } : x; }) };
+    };
+    var saveDraft = function () {
+      var d = self.state.draft;
+      if (!d.name || !d.name.trim()) { set({ nameErr: 'Give the recipe a name to save it.', sheet: null }); return false; }
+      if (!d.ings.length) { set({ sheet: null }); self.showToast('Add at least one ingredient to save'); return false; }
+      var exists = self.state.meals.some(function (m) { return m.id === d.id; });
+      var meals = exists ? self.state.meals.map(function (m) { return m.id === d.id ? clone(d) : m; }) : self.state.meals.concat([clone(d)]);
+      var rt = self.state.returnTo;
+      var patch = { meals: meals, draft: null, draftOrig: '', editId: null, draftNote: '', nameErr: '', returnTo: null };
+      if (rt) {
+        Object.assign(patch, putMeal(rt.ctx, rt.day, d.id, d.base >= 4 ? 4 : 2));
+        patch.tab = rt.ctx === 'cur' ? 'tonight' : 'week';
+        if (rt.ctx === 'plan' && self.state.step === 3) { var fx = Object.assign({}, self.state.fix); fx[rt.day] = 'swapped'; patch.fix = fx; }
+        set(patch);
+        self.showToast('Saved and put on ' + FULLDAYS[rt.day]);
+      } else { set(patch); self.showToast(exists ? 'Saved' : 'Saved to your recipes'); }
+      return true;
+    };
+    var discardDraft = function () { set({ draft: null, draftOrig: '', editId: null, draftNote: '', nameErr: '', returnTo: null }); };
+    var draftIngs = draft ? draft.ings.map(function (ing, idx) {
+      var c = CAT[ing.k], st = stepFor(c.unit);
+      var upd = function (q) { var d = clone(self.state.draft); d.ings[idx].q = Math.max(st, q); set({ draft: d }); };
+      return {
+        name: c.label, qty: fmtQ(ing.q, c.unit),
+        lessLabel: 'Less ' + c.label, moreLabel: 'More ' + c.label, removeLabel: 'Remove ' + c.label,
+        minus: function () { upd(ing.q - st); }, plus: function () { upd(ing.q + st); },
+        remove: function () { var d = clone(self.state.draft); d.ings.splice(idx, 1); set({ draft: d }); }
+      };
+    }) : [];
+
+    // ---------- ingredient sheet (recipe draft or stock take) ----------
+    var iq = s.iQuery.trim().toLowerCase();
+    var taken = {};
+    if (s.ingCtx === 'stock') stockItems.forEach(function (x) { taken[x.k] = true; });
+    else if (draft) draft.ings.forEach(function (x) { taken[x.k] = true; });
+    var ingOptions = Object.keys(CAT).filter(function (k) { return !taken[k] && (!iq || CAT[k].label.toLowerCase().indexOf(iq) >= 0); })
+      .sort(function (a, b) { return CAT[a].label < CAT[b].label ? -1 : 1; })
+      .map(function (k) {
+        return { name: CAT[k].label, aisle: CAT[k].aisle, add: function () {
+          var c = CAT[k];
+          if (self.state.ingCtx === 'stock') {
+            var lf = Object.assign({}, self.state.left); lf[k] = 'have';
+            set({ extra: self.state.extra.concat([{ k: k, q: c.pack, note: 'Added by you' }]), left: lf, sheet: null, iQuery: '' });
+          } else {
+            var d = clone(self.state.draft);
+            d.ings.push({ k: k, q: c.unit === 'g' ? Math.min(c.pack, 200) : 1 });
+            set({ draft: d, sheet: null, iQuery: '' });
+          }
+        } };
+      });
+
+    // ---------- picker (plan week, or tonight in the current week) ----------
+    var pd = s.pickDay;
+    var pickWeek = s.pickCtx === 'cur' ? s.cur.week : s.week;
+    var pdMeal = pd !== null ? pickWeek[pd].meal : null;
+    var pickDates = s.pickCtx === 'cur' ? curDates : dates;
+    var pq = s.pQuery.trim().toLowerCase();
+    var applyPick = function (mealId, label) {
+      var snap = snapshot();
+      var serves = mealId === 'none' ? 2 : (byId[mealId].base >= 4 ? 4 : 2);
+      var patch = Object.assign({ sheet: null }, putMeal(s.pickCtx, pd, mealId, serves));
+      if (s.pickFix) { var fx = Object.assign({}, s.fix); fx[pd] = 'swapped'; patch.fix = fx; }
+      set(patch);
+      self.showToast(FULLDAYS[pd] + ': ' + label, snap);
+    };
+    var unusedKeys = {};
+    stockItems.forEach(function (l) { if (pantry[l.k] && !usedByPlan[l.k]) unusedKeys[l.k] = true; });
+    var pickList = s.meals.filter(function (m) { return m.id !== pdMeal && (!pq || m.name.toLowerCase().indexOf(pq) >= 0); }).map(function (m) {
+      var note = m.time, noteStyle = 'color: #5B635F;', sortKey = 0;
+      if (s.pickFix) {
+        var miss = m.ings.filter(function (ing) { return !gotKeys[ing.k]; }).length;
+        sortKey = miss;
+        note = miss ? 'Needs ' + plural(miss, 'thing', 'things') + ' you didn’t buy' : 'Uses only what you’ve got';
+        noteStyle = miss ? 'color: #A32D0C;' : 'color: #1F4A36; font-weight: 600;';
+      } else if (s.pickCtx === 'plan') {
+        var uses = m.ings.filter(function (ing) { return unusedKeys[ing.k]; }).map(function (ing) { return CAT[ing.k].label.split(',')[0].toLowerCase(); });
+        if (uses.length) { note = 'Uses ' + listJoin(uses) + ' from home'; noteStyle = 'color: #1F4A36; font-weight: 600;'; sortKey = -uses.length; }
+      }
+      return { sortKey: sortKey, name: m.name, time: m.time, note: note, noteStyle: noteStyle, pick: function () { applyPick(m.id, m.name); } };
+    });
+    pickList.sort(function (a, b) { return a.sortKey - b.sortKey; });
+    var showNoMealOpt = pdMeal !== 'none' && (!pq || 'no meal needed'.indexOf(pq) >= 0);
+
+    // ---------- shop mode (online is coming soon) ----------
+    var modes = [ { id: 'store', label: 'In store', sub: 'Tick as you shop' }, { id: 'online', label: 'Online', sub: 'Coming soon' } ].map(function (mo) {
+      var sel = mo.id === 'store', soon = mo.id === 'online';
+      return { label: mo.label, sub: mo.sub, pressed: sel ? 'true' : 'false', disabled: soon ? 'true' : 'false',
+        style: sel ? 'background: #1B1F1D; color: #FFFFFF; border: 2px solid #1B1F1D;' : 'background: #EEF0EB; color: #5B635F; border: 2px dashed #C9CDC5; cursor: default;',
+        subStyle: sel ? 'color: #E2E4DE;' : 'color: #5B635F; font-weight: 600;',
+        pick: function () { if (soon) self.showToast('Online ordering is coming soon'); } };
+    });
+
+    // ---------- finish the plan: it becomes the current week ----------
+    var finishPlan = function () {
+      var carry = {};
+      gapList.forEach(function (g) { if (s.fix[g.i] === 'later') g.m.ings.forEach(function (ing) { if (missing[ing.k]) carry[ing.k] = true; }); });
+      var missed = {};
+      gapList.forEach(function (g) { if (s.fix[g.i] === 'without' || s.fix[g.i] === 'later') g.m.ings.forEach(function (ing) { if (missing[ing.k]) missed[ing.k] = true; }); });
+      set({ curNo: planNo, cur: { week: clone(s.week), missed: missed, topped: {} },
+        step: 0, stepMax: 0, week: EMPTY_WEEK(), left: {}, extra: [], carry: carry, regs: defaultRegs(), ticked: {}, fix: {}, tab: 'home' });
+      self.showToast('Week of ' + dates[0].d + ' ' + dates[0].m + ' is set. Home now shows it.');
+    };
+
+    // ---------- steps ----------
+    var steps = STEP_NAMES.map(function (l, i) {
+      var reach = i <= s.stepMax, cur = i === s.step;
+      return {
+        label: l, current: cur ? 'step' : 'false',
+        aria: 'Step ' + (i + 1) + ' of 4: ' + l + (cur ? ', current' : reach ? ', done' : ', not started yet'),
+        cursor: reach && !cur ? 'cursor: pointer;' : 'cursor: default;',
+        barStyle: i <= s.step ? 'background: #B93A12;' : reach ? 'background: #E2A48E;' : 'background: #DADDD5;',
+        labelStyle: cur ? 'color: #1B1F1D; font-weight: 700;' : 'color: #5B635F; font-weight: 600;',
+        go: function () { if (reach && !cur) set({ step: i }); }
+      };
+    });
+
+    // ---------- screens & CTA ----------
+    var tab = s.tab;
+    var onWeek = tab === 'week', onRecipes = tab === 'recipes', onUsual = tab === 'usual', onHome = tab === 'home', onTonight = tab === 'tonight';
+    var editing = onRecipes && !!draft && s.editId !== null;
+    var cta = null, secondary = null;
+    if (onWeek) {
+      if (s.step === 0) {
+        cta = nOpen ? { label: 'Next · ' + nOpen + ' to check', disabled: true } : { label: 'Next: plan the week', action: function () { goStep(1); } };
+        secondary = { label: 'Save', action: function () { set({ tab: 'home' }); self.showToast('Stock take saved'); } };
+      }
+      else if (s.step === 1) cta = dinnerCount ? { label: 'Confirm week · ' + plural(basketCount, 'item', 'items'), action: function () { goStep(2); } } : { label: 'Add a dinner first', disabled: true };
+      else if (s.step === 2) { var notGot = basketCount - nTicked; cta = { label: notGot ? 'Finish shop · ' + notGot + ' not got' : 'Finish shop', action: function () { goStep(3); } }; }
+      else cta = unresolved ? { label: 'Sort ' + plural(unresolved, 'dinner', 'dinners') + ' to finish', disabled: true } : { label: 'Done · set this week', action: finishPlan };
+    } else if (editing) {
+      cta = draftDirty ? { label: 'Save recipe', action: saveDraft, noArrow: true } : { label: 'No changes', disabled: true, noArrow: true };
+      if (draftDirty) secondary = { label: 'Discard', action: discardDraft };
+    }
+
+    // next week's shop status for Home
+    var anyStock = Object.keys(s.left).some(function (k) { return !!s.left[k]; });
+    var nextState, nextSub, nextBtn, nextGo;
+    if (s.stepMax >= 3) { nextState = 'done'; nextSub = unresolved ? plural(unresolved, 'dinner', 'dinners') + ' missing something' : 'Shopped · ' + plural(nTicked, 'item', 'items') + ' got'; nextBtn = unresolved ? 'Sort gaps' : 'Finish'; nextGo = 3; }
+    else if (s.stepMax >= 2) { nextState = 'ready'; nextSub = nTicked ? nTicked + ' of ' + basketCount + ' got so far' : plural(basketCount, 'item', 'items') + ' on the list'; nextBtn = nTicked ? 'Continue' : 'Go shopping'; nextGo = 2; }
+    else if (s.stepMax >= 1 || anyStock || planned) { nextState = 'progress'; nextSub = s.step === 0 ? 'Stock take started' : planned + ' of 7 days planned'; nextBtn = 'Continue'; nextGo = s.step; }
+    else { nextState = 'none'; nextSub = 'Starts with a stock take'; nextBtn = 'Start'; nextGo = 0; }
+    var NEXT = {
+      none: ['Not started', 'background: #EEF0EB; color: #3F4641;'],
+      progress: ['In progress', 'background: #FDF0D2; color: #4A3304;'],
+      ready: ['Ready to shop', 'background: #DCE8F7; color: #183B66;'],
+      done: ['Completed', 'background: #E7F0EA; color: #1F4A36;']
+    };
+    var eyebrow = '', title = '';
+    if (onWeek) { eyebrow = 'Planning ' + dates[0].d + ' ' + dates[0].m + ' · step ' + (s.step + 1) + ' of 4'; title = STEP_TITLES[s.step]; }
+    else if (editing) { eyebrow = !s.draftOrig ? 'New recipe' : draftDirty ? 'Unsaved changes' : 'Recipe'; title = (draft.name && draft.name.trim()) || 'Untitled recipe'; }
+    else if (onRecipes) { eyebrow = plural(s.meals.length, 'recipe', 'recipes'); title = 'Recipes'; }
+    else if (onHome) { eyebrow = todayLabel; title = 'Home'; }
+    else if (onTonight) { eyebrow = 'Tonight · ' + todayLabel; title = tnMeal ? tnMeal.name : tn.meal === 'none' ? 'No meal needed' : 'Nothing planned'; }
+    else { eyebrow = 'Your standards'; title = 'Usual week'; }
+
+    var tabs = [ { id: 'home', label: 'Home' }, { id: 'tonight', label: 'Tonight' }, { id: 'week', label: 'Plan' }, { id: 'recipes', label: 'Recipes' }, { id: 'usual', label: 'Usual' } ].map(function (t) {
+      var cur = tab === t.id;
+      var dot = (t.id === 'recipes' && draftDirty) || (t.id === 'week' && s.step > 0 && !cur);
+      return {
+        label: t.label, isHome: t.id === 'home', isTonight: t.id === 'tonight', isWeek: t.id === 'week', isRecipes: t.id === 'recipes', isUsual: t.id === 'usual',
+        current: cur ? 'page' : 'false', dot: dot,
+        srNote: t.id === 'recipes' && draftDirty ? 'has unsaved changes' : t.id === 'week' && dot ? 'in progress: ' + STEP_NAMES[s.step] : '',
+        style: cur ? 'color: #B93A12;' : 'color: #5B635F;',
+        go: function () { set({ tab: t.id, sheet: null }); }
+      };
+    });
+
+    var sheetTitles = {
+      pick: pd !== null ? (s.pickCtx === 'cur' ? 'Tonight · ' : '') + FULLDAYS[pd] + ' ' + pickDates[pd].d + ' ' + pickDates[pd].m : '',
+      add: 'Add a recipe', link: 'Import from a link', photo: 'From a cookbook', ing: s.ingCtx === 'stock' ? 'Add to stock take' : 'Add ingredient',
+      unsaved: 'Save changes to ' + ((draft && draft.name) || 'this recipe') + '?'
+    };
+    var urlOk = function (u) { return /^https?:\/\/[^\s.]+\.[^\s]+/i.test(u); };
+    var openTonightPicker = function () { set({ sheet: 'pick', pickCtx: 'cur', pickDay: TODAY, pickFix: false, pQuery: '' }); };
+
+    return {
+      eyebrow: eyebrow, title: title,
+      showBack: editing, backLabel: 'Back to recipes',
+      goBack: function () { if (draftDirty) set({ sheet: 'unsaved', pending: { type: 'list' } }); else discardDraft(); },
+      showNewBtn: onRecipes && !editing,
+      openAdd: function () { if (guard({ type: 'add' })) set({ sheet: 'add' }); },
+      showSteps: onWeek, steps: steps,
+
+      isStock: onWeek && s.step === 0, isPlan: onWeek && s.step === 1, isShop: onWeek && s.step === 2, isGaps: onWeek && s.step === 3,
+      isRecipes: onRecipes && !editing, isEditor: editing, isUsual: onUsual, isHome: onHome, isTonight: onTonight,
+
+      // home
+      tnName: tnMeal ? tnMeal.name : tn.meal === 'none' ? 'No meal needed' : 'Nothing planned',
+      tnLink: tnMeal ? 'Ingredients and method' : 'Choose tonight\u2019s dinner',
+      tnLinkStyle: tnMissing.length ? 'color: #F7C1AB;' : 'color: #E2E4DE;',
+      goTonight: function () { if (tn.meal) set({ tab: 'tonight' }); else openTonightPicker(); },
+      goStock: function () { set({ tab: 'week', step: 0 }); },
+      hasTopUp: topUp.length > 0, topUp: topUp,
+      topUpCount: topUpLeft ? topUpLeft + ' to get' : 'All got',
+      topUpCountStyle: topUpLeft ? 'color: #A32D0C;' : 'color: #2E6A4E;',
+      nextRange: dates[0].d + (dates[0].m !== dates[6].m ? ' ' + dates[0].m : '') + '–' + dates[6].d + ' ' + dates[6].m,
+      nextSegs: STEP_NAMES.map(function (l, i) {
+        var done = i < s.stepMax || (i === 3 && s.stepMax >= 3 && !unresolved);
+        var here = !done && i === s.stepMax && nextState !== 'none';
+        return { label: l, bar: done ? 'background: #2E6A4E;' : here ? 'background: #B93A12;' : 'background: #DADDD5;',
+          labelStyle: here ? 'color: #1B1F1D; font-weight: 700;' : 'color: #5B635F; font-weight: 600;' };
+      }),
+      tnAria: 'Tonight: ' + (tnMeal ? tnMeal.name : 'nothing planned') + '. Open ingredients and method',
+      tnChips: tnMeal ? [ { t: tnMeal.time }, { t: 'For ' + tn.serves } ] : [],
+      tnMissedChip: plural(tnMissing.length, 'ingredient', 'ingredients') + ' missed in shop',
+      stockSub: (function () { var h = stockItems.filter(function (l) { return s.left[l.k] === 'have'; }).length; return h ? plural(h, 'item', 'items') + ' at home' + (nOpen ? ' · ' + nOpen + ' to check' : '') : plural(nOpen, 'item', 'items') + ' to check'; })(),
+      stats: [
+        { value: String(usedUp), total: String(curKeys.length), label: 'items used', bar: 'width: ' + (curKeys.length ? Math.round(usedUp / curKeys.length * 100) : 0) + '%;' },
+        { value: String(cooked), total: String(curDinners), label: 'dinners cooked', bar: 'width: ' + (curDinners ? Math.round(cooked / curDinners * 100) : 0) + '%;' }
+      ],
+      topUpPillStyle: topUpLeft ? 'background: #FBE4DA; color: #6E1E07;' : 'background: #E7F0EA; color: #1F4A36;',
+      nextStatus: NEXT[nextState][0], nextPillStyle: NEXT[nextState][1], nextSub: nextSub, nextBtn: nextBtn,
+      nextAction: function () { set({ tab: 'week', step: nextGo }); },
+      usedCount: usedUp, usedTotal: curKeys.length,
+      usedBar: 'width: ' + (curKeys.length ? Math.round(usedUp / curKeys.length * 100) : 0) + '%;',
+      dinnersLine: plural(cooked, 'dinner', 'dinners') + ' cooked of ' + curDinners + ' planned',
+
+      // tonight
+      tnIsMeal: !!tnMeal, tnIsNoMeal: tn.meal === 'none', tnIsEmpty: !tn.meal,
+      tnTime: tnMeal ? tnMeal.time : '', tnServes: plural(tn.serves, 'person', 'people'), tnIngs: tnIngs,
+      tnHasMissing: tnMissing.length > 0,
+      tnMissingLine: 'Not captured in the shop: ' + listJoin(tnMissing) + '. Cook without it or swap tonight’s dinner.',
+      tnSteps: tnMeal && tnMeal.steps ? tnMeal.steps.map(function (t, i) { return { n: String(i + 1), text: t }; }) : [],
+      tnHasSteps: !!(tnMeal && tnMeal.steps && tnMeal.steps.length), tnNoSteps: !!tnMeal && !(tnMeal.steps && tnMeal.steps.length),
+      swapTonight: openTonightPicker, swapTonightLabel: tn.meal ? 'Swap tonight’s dinner' : 'Choose tonight’s dinner',
+
+      // stock
+      stockRows: stockRows,
+      leftCount: nOpen ? nOpen + ' to check' : 'All checked', leftCountStyle: nOpen ? 'color: #B93A12;' : 'color: #2E6A4E;',
+      addStockItem: function () { set({ sheet: 'ing', ingCtx: 'stock', iQuery: '' }); },
+      hasCarry: carryKeys.length > 0, carryLine: 'Carried over: ' + listJoin(carryKeys.map(function (k) { return CAT[k].label; })) + '. Already on the list.',
+
+      // plan
+      planDays: planDays,
+      planHint: planned ? 'Tap a day to change it.' : 'Tap a day to add a dinner, or start from your usual week.',
+      loadUsual: function () { var snap = snapshot(); set({ week: clone(s.usual) }); self.showToast('Usual week loaded', planned ? snap : null); },
+      hasUnused: planned > 0 && unused.length > 0,
+      unusedLine: 'Not used by any dinner yet: ' + listJoin(unused) + '. Swap in a meal that uses it before it goes to waste.',
+      regRows: REGULARS.map(function (r) {
+        var on = !!s.regs[r.k];
+        return { name: r.label, pack: r.packLabel, on: on, aria: on ? 'true' : 'false', boxStyle: on ? ON_BOX : OFF_BOX,
+          toggle: function () { var o = Object.assign({}, self.state.regs); o[r.k] = !o[r.k]; set({ regs: o }); } };
+      }),
+
+      // shop
+      modes: modes, basketCount: basketCount,
+      tickGroups: tickGroups, listEmpty: basketCount === 0,
+      tickLabel: nTicked + ' of ' + basketCount + ' got',
+      tickBar: 'width: ' + (basketCount ? Math.round(nTicked / basketCount * 100) : 0) + '%;',
+      shopHint: 'Tick each item as it goes in the trolley. Leave anything you can’t get.',
+
+      // gaps
+      gaps: gaps, hasGaps: gapList.length > 0, noGaps: gapList.length === 0,
+      repeatLine: 'Once you’re done, Home shows this week from ' + DAYS[0] + ' ' + dates[0].d + ' ' + dates[0].m + '.',
+
+      // recipes
+      hasDraftBanner: onRecipes && !editing && draftDirty,
+      draftBannerLine: draft ? ((draft.name && draft.name.trim()) || 'Untitled recipe') + ' isn’t saved yet' : '',
+      resumeDraft: function () { set({ editId: draft.id }); },
+      rQuery: s.rQuery, onRQuery: function (e) { set({ rQuery: e.target.value }); },
+      recipeRows: recipeRows, noRecipeMatch: !!rq && !recipeRows.length,
+      hasDraftNote: !!s.draftNote, draftNote: s.draftNote,
+      draftName: draft ? draft.name : '',
+      onName: function (e) { var d = clone(self.state.draft); d.name = e.target.value; set({ draft: d, nameErr: '' }); },
+      nameErr: s.nameErr, nameInvalid: s.nameErr ? 'true' : 'false',
+      nameBorder: s.nameErr ? 'border: 2px solid #A32D0C;' : 'border: 1px solid #858C87;',
+      draftBase: draft ? draft.base : '', baseLabel: draft ? 'Recipe makes ' + plural(draft.base, 'serving', 'servings') : '',
+      baseLess: function () { var d = clone(self.state.draft); if (d.base > 1) { d.base--; set({ draft: d }); } },
+      baseMore: function () { var d = clone(self.state.draft); if (d.base < 12) { d.base++; set({ draft: d }); } },
+      ingCount: draft ? plural(draft.ings.length, 'item', 'items') : '', noIngs: !!draft && !draft.ings.length,
+      draftIngs: draftIngs,
+      openIngSheet: function () { set({ sheet: 'ing', ingCtx: 'draft', iQuery: '' }); },
+
+      usualDays: usualDays,
+
+      hasToast: !!s.toast, toast: s.toast, hasUndo: !!s.toastUndo,
+      toastPos: cta ? 'bottom: 152px;' : 'bottom: 88px;',
+      undo: function () {
+        if (!self.snap) return;
+        var sn = self.snap; self.snap = null;
+        if (self.toastT) clearTimeout(self.toastT);
+        set({ week: sn.week, cur: sn.cur, fix: sn.fix, toast: '', toastUndo: false });
+      },
+
+      showCta: !!cta, ctaLabel: cta ? cta.label : '',
+      ctaAction: cta && cta.action ? cta.action : function () {},
+      ctaDisabled: cta && cta.disabled ? 'true' : 'false',
+      ctaStyle: cta && cta.disabled ? MUTED : (editing ? 'background: #1B1F1D; color: #FFFFFF;' : PRIMARY),
+      ctaArrow: !!cta && !cta.disabled && !cta.noArrow,
+      hasSecondary: !!secondary, secondaryLabel: secondary ? secondary.label : '', secondaryAction: secondary ? secondary.action : function () {},
+
+      tabs: tabs,
+
+      showSheet: !!s.sheet, sheetTitle: s.sheet ? sheetTitles[s.sheet] : '',
+      closeSheet: function () { if (self.busyT) clearTimeout(self.busyT); set({ sheet: null, busy: false, pending: null, urlErr: '' }); },
+      isPickSheet: s.sheet === 'pick', isAddSheet: s.sheet === 'add', isLinkSheet: s.sheet === 'link',
+      isPhotoSheet: s.sheet === 'photo', isIngSheet: s.sheet === 'ing', isUnsavedSheet: s.sheet === 'unsaved',
+
+      pickFixNote: s.pickFix, pQuery: s.pQuery, onPQuery: function (e) { set({ pQuery: e.target.value }); },
+      showTakeawayOpt: showNoMealOpt,
+      pickTakeaway: function () { applyPick('none', 'no meal needed'); },
+      pickList: pickList, noPickMatch: !!pq && !pickList.length && !showNoMealOpt,
+      pickDayName: pd !== null ? FULLDAYS[pd] : '',
+      newFromPicker: function () {
+        var rt = { ctx: s.pickCtx, day: pd };
+        if (!guard({ type: 'add' })) { set({ returnTo: rt }); return; }
+        set({ returnTo: rt, tab: 'recipes', sheet: 'add' });
+      },
+
+      addOptions: [
+        { mark: 'URL', title: 'Paste a link', sub: 'From any recipe website', go: function () { set({ sheet: 'link', importUrl: '', urlErr: '' }); } },
+        { mark: 'IMG', title: 'Photo of a cookbook page', sub: 'We read the ingredients and method', go: function () { set({ sheet: 'photo' }); } },
+        { mark: 'Aa', title: 'Write your own', sub: 'Family recipes and favourites', go: function () { startDraft({ name: '', time: '', base: 2, src: 'House recipe', ings: [], steps: [] }, ''); } }
+      ],
+      importUrl: s.importUrl, onUrl: function (e) { set({ importUrl: e.target.value, urlErr: '' }); },
+      urlInvalid: s.urlErr ? 'true' : 'false', urlBorder: s.urlErr ? 'border: 2px solid #A32D0C;' : 'border: 1px solid #858C87;',
+      urlHelp: s.urlErr || 'Works with most recipe sites, e.g. BBC Good Food.',
+      urlHelpStyle: s.urlErr ? 'color: #A32D0C; font-weight: 600;' : 'color: #5B635F;',
+      busyAria: s.busy ? 'true' : 'false', busyBtnStyle: s.busy ? MUTED : PRIMARY,
+      linkBtn: s.busy ? 'Importing…' : 'Import recipe',
+      doLink: function () {
+        if (s.busy) return;
+        var u = (s.importUrl || '').trim();
+        if (!u) { set({ urlErr: 'Paste a recipe link first.' }); return; }
+        if (!urlOk(u)) { set({ urlErr: 'That doesn’t look like a link. It should start with https://' }); return; }
+        set({ busy: true });
+        self.busyT = setTimeout(function () { startDraft(clone(LINK_RECIPE), 'Imported from the link. Check the amounts, then save.'); }, 900);
+      },
+      photoBtn: s.busy ? 'Reading the page…' : 'Take or choose a photo',
+      doPhoto: function () {
+        if (s.busy) return;
+        set({ busy: true });
+        self.busyT = setTimeout(function () { startDraft(clone(PHOTO_RECIPE), 'Read from your photo. Check every amount before saving.'); }, 1300);
+      },
+      iQuery: s.iQuery, onIQuery: function (e) { set({ iQuery: e.target.value }); }, ingOptions: ingOptions,
+      unsavedLine: 'You have changes to ' + ((draft && draft.name && draft.name.trim()) || 'a new recipe') + ' that aren’t saved.',
+      unsavedSave: function () { var p = self.state.pending; if (saveDraft()) { set({ sheet: null, pending: null }); runPending(p); } },
+      unsavedDiscard: function () { var p = self.state.pending; discardDraft(); set({ sheet: null, pending: null }); runPending(p); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -27,10 +27,10 @@ Pure TypeScript in `src/domain`, one file per area of spec section 6. No React, 
 npm test   # 259 tests, 7 suites
 ```
 
-## Prototype behaviour kept as is (for review)
+## Prototype behaviour: agreed
 
-1. **"Need 1 tins"**: a carried-over item that's also needed this week adds a token amount. That tips 1 tin just over 1, so the unit reads as plural: "Need 1 tins · Thai green curry, carried over". Pinned in `rules.test.ts`.
-2. **Partly covered stock counts as got in the gap picker.** If you have 8 tortilla wraps but need 12, the list still asks for a pack. If you don't buy it, the swap picker still says Chicken fajitas "Uses only what you've got".
-3. **Home's Tonight link on a "No meal needed" day reads "Choose tonight's dinner"**, the same as an empty day. Tapping it opens the Tonight tab, as agreed in the spec.
+1. **"Need 1 tins"**: a carried-over item that's also needed this week adds a token amount. That tips 1 tin just over 1, so the unit reads as plural: "Need 1 tins · Thai green curry, carried over". Agreed: keep.
+2. **Partly covered stock counts as got in the gap picker.** If you have 8 tortilla wraps but need 12, the list still asks for a pack. If you don't buy it, the swap picker still says Chicken fajitas "Uses only what you've got". Agreed: keep.
+3. **Changed:** on a "No meal needed" day, Home's Tonight card now says the day was set on purpose. Its title is "No meal needed" and its link reads "Set for tonight · Change". The prototype said "Choose tonight's dinner", the same as an empty day. Tapping it still opens the Tonight tab.
 
 No analytics events in this milestone: it adds no screens. The events fire from the screens that use these rules.

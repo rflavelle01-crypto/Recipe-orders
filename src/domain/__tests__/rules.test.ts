@@ -34,6 +34,8 @@ import {
   stepServes,
   stockSummary,
   tonight,
+  tonightLink,
+  tonightName,
   toggleTopped,
   topUpList,
   unusedStock,
@@ -331,8 +333,12 @@ describe('current week', () => {
   });
 
   test('Tonight with no meal needed, or nothing planned', () => {
-    expect(tonight({ ...cw, days: [USUAL[0]!, { meal: 'none', serves: 2 }] }).kind).toBe('none');
-    expect(tonight({ ...cw, days: [USUAL[0]!, { meal: null, serves: 2 }] }).kind).toBe('empty');
+    const none = tonight({ ...cw, days: [USUAL[0]!, { meal: 'none', serves: 2 }] });
+    const empty = tonight({ ...cw, days: [USUAL[0]!, { meal: null, serves: 2 }] });
+    expect([none.kind, tonightName(none), tonightLink(none)]).toEqual(['none', 'No meal needed', 'Set for tonight · Change']);
+    expect([empty.kind, tonightName(empty), tonightLink(empty)]).toEqual(['empty', 'Nothing planned', 'Choose tonight’s dinner']);
+    const meal = tonight(cw);
+    expect(tonightLink(meal)).toBe('Ingredients and method');
   });
 });
 

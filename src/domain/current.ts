@@ -111,9 +111,12 @@ export function missedChip(count: number): string {
   return `${plural(count, 'ingredient', 'ingredients')} missed in shop`;
 }
 
-/** The link under Home's Tonight card. A day with no dinner (empty or "No meal needed") offers to choose one. */
+/**
+ * The link under Home's Tonight card. An empty day offers to choose a dinner. A "No meal needed" day
+ * says it was set on purpose (agreed change from the prototype, which offered to choose a dinner).
+ */
 export function tonightLink(t: Tonight): string {
-  return t.kind === 'meal' ? 'Ingredients and method' : 'Choose tonight’s dinner';
+  return t.kind === 'meal' ? 'Ingredients and method' : t.kind === 'none' ? 'Set for tonight · Change' : 'Choose tonight’s dinner';
 }
 
 /** "Not captured in the shop: Coconut milk. Cook without it or swap tonight’s dinner." */

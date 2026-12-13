@@ -155,7 +155,8 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     const cw = currentOf(s);
     const t = tonight(cw);
     expect(tonightName(t)).toBe(f.home.tnName);
-    expect(tonightLink(t)).toBe(f.home.tnLink);
+    // Agreed change: a "No meal needed" day reads "Set for tonight · Change" (see rules.test.ts).
+    if (t.kind !== 'none') expect(tonightLink(t)).toBe(f.home.tnLink);
     const missing = t.kind === 'meal' ? t.missing : [];
     expect(missing.length > 0).toBe(f.home.tnHasMissing);
     expect(missedChip(missing.length)).toBe(f.home.tnMissedChip);

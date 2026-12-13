@@ -1,0 +1,122 @@
+/** The current week: Tonight, the top-up list and Home's progress. */
+import { DAYS } from './dates';
+import { formatQty, listJoin, plural } from './format';
+import type { Catalogue, Day, Recipe, RecipeBook } from './types';
+import { dinnerOf, NO_MEAL, scaledQty } from './week';
+
+export type Topped = Partial<Record<string, boolean>>;
+
+export type CurrentWeekInput = {
+  days: readonly Day[];
+  book: RecipeBook;
+  cat: Catalogue;
+  /** Ingredients missed in the shop, in the order they were recorded. */
+  missed: readonly string[];
+  topped: Topped;
+  /** Today's index, 0 = Monday. */
+  today: number;
+};
+
+export type TopUpItem = { k: string; name: string; packLabel: string; on: boolean; forDays: string[]; sub: string };
+
+/** The last day index each ingredient is used on. */
+export function lastUse(days: readonly Day[], book: RecipeBook): Map<string, number> {
+  const last = new Map<string, number>();
+  days.forEach((d, i) => {
+    const m = dinnerOf(d, book);
+    if (!m) return;
+    for (const ing of m.ings) last.set(ing.k, Math.max(last.get(ing.k) ?? -1, i));
+  });
+  return last;
+}
+
+/** Missed items whose last use is today or later, with the days they're for ("For tonight and Thu"). */
+export function topUpList({ days, book, cat, missed, topped, today }: CurrentWeekInput): TopUpItem[] {
+  const last = lastUse(days, book);
+  return missed
+    .filter((k) => (last.get(k) ?? -1) >= today)
+    .map((k) => {
+      const on = !!topped[k];
+      const forDays: string[] = [];
+      days.forEach((d, i) => {
+        const m = dinnerOf(d, book);
+        if (i >= today && m && m.ings.some((x) => x.k === k)) forDays.push(i === today ? 'tonight' : DAYS[i]!);
+      });
+      return { k, name: cat[k]?.label ?? k, packLabel: cat[k]?.packLabel ?? '', on, forDays, sub: `For ${listJoin(forDays)}${on ? ' · got it' : ''}` };
+    });
+}
+
+/** "1 to get", or "All got". */
+export function topUpCount(items: readonly TopUpItem[]): string {
+  const left = items.filter((t) => !t.on).length;
+  return left ? `${left} to get` : 'All got';
+}
+
+export function toggleTopped(topped: Topped, k: string): Topped {
+  return { ...topped, [k]: !topped[k] };
+}
+
+export type Progress = { value: number; total: number; pct: number };
+const progress = (value: number, total: number): Progress => ({ value, total, pct: total ? Math.round((value / total) * 100) : 0 });
+
+/**
+ * Home's two bars. Items used: distinct ingredients whose last planned use is before today.
+ * Dinners cooked: planned dinners before today.
+ */
+export function weekProgress(days: readonly Day[], book: RecipeBook, today: number): { itemsUsed: Progress; dinnersCooked: Progress } {
+  const last = lastUse(days, book);
+  const used = [...last.values()].filter((i) => i < today).length;
+  let dinners = 0;
+  let cooked = 0;
+  days.forEach((d, i) => {
+    if (!dinnerOf(d, book)) return;
+    dinners++;
+    if (i < today) cooked++;
+  });
+  return { itemsUsed: progress(used, last.size), dinnersCooked: progress(cooked, dinners) };
+}
+
+export type TonightIngredient = { k: string; name: string; qty: string; missing: boolean };
+
+export type Tonight =
+  | { kind: 'meal'; recipe: Recipe; serves: number; ingredients: TonightIngredient[]; missing: string[] }
+  | { kind: 'none' }
+  | { kind: 'empty' };
+
+/** Tonight's dinner, its scaled ingredients, and which were missed in the shop and not yet topped up. */
+export function tonight({ days, book, cat, missed, topped, today }: CurrentWeekInput): Tonight {
+  const day = days[today];
+  if (!day || !day.meal) return { kind: 'empty' };
+  const m = dinnerOf(day, book);
+  if (!m) return day.meal === NO_MEAL ? { kind: 'none' } : { kind: 'empty' };
+  const ingredients = m.ings.map((ing) => {
+    const c = cat[ing.k];
+    return {
+      k: ing.k,
+      name: c?.label ?? ing.k,
+      qty: formatQty(scaledQty(ing.q, day.serves, m.base), c?.unit ?? ''),
+      missing: missed.includes(ing.k) && !topped[ing.k],
+    };
+  });
+  return { kind: 'meal', recipe: m, serves: day.serves, ingredients, missing: ingredients.filter((i) => i.missing).map((i) => i.name) };
+}
+
+/** Home's Tonight card title. */
+export function tonightName(t: Tonight): string {
+  return t.kind === 'meal' ? t.recipe.name : t.kind === 'none' ? 'No meal needed' : 'Nothing planned';
+}
+
+/** "1 ingredient missed in shop" */
+export function missedChip(count: number): string {
+  return `${plural(count, 'ingredient', 'ingredients')} missed in shop`;
+}
+
+/** The link under Home's Tonight card. A day with no dinner (empty or "No meal needed") offers to choose one. */
+export function tonightLink(t: Tonight): string {
+  return t.kind === 'meal' ? 'Ingredients and method' : 'Choose tonight’s dinner';
+}
+
+/** "Not captured in the shop: Coconut milk. Cook without it or swap tonight’s dinner." */
+export function tonightMissingLine(names: readonly string[]): string {
+  return `Not captured in the shop: ${listJoin(names)}. Cook without it or swap tonight’s dinner.`;
+}

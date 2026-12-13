@@ -351,6 +351,8 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - Editor eyebrow: "New recipe", "Unsaved changes" or "Recipe"; title is the name or "Untitled recipe".
 - Ticks on the top-up list can be undone by tapping again.
 - Agreed change from the prototype: on a "No meal needed" day, Home's Tonight card link reads "Set for tonight · Change", so it's clear the day was set on purpose. An empty day keeps "Choose tonight’s dinner".
+- New copy not in the prototype (milestone 3), for approval: "We couldn’t load your recipes. Check your connection and try again." with "Try again"; save failure toast "Couldn’t save. Check your connection and try again."; method steps: heading "Method", "N steps", "Add step", placeholder "Describe this step", buttons "Move step N up/down", "Remove step N".
+- On web, sheets open and close without a slide (as in the prototype); iOS keeps the slide.
 - Kept from the prototype: a carried-over item also needed this week can read "Need 1 tins", and stock that partly covers a need counts as got in the gap swap picker.
 
 ## 7. Data model (Supabase)

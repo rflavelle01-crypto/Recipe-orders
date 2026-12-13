@@ -10,7 +10,8 @@ import type { Props } from './transport.types';
 
 export type { EventMap, EventName } from './events';
 
-const KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '';
+// Preview mode never sends analytics.
+const KEY = process.env.EXPO_PUBLIC_DEMO === '1' ? '' : (process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '');
 
 // Fixed values only: lower-case words, no spaces, short. Anything else is
 // treated as possible personal data and dropped.

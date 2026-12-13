@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { create } from 'zustand';
 
+import { DEMO } from '@/data/mode';
 import { pendingInvite } from '@/household/invite';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
@@ -53,6 +54,11 @@ export const useSession = create<SessionState>((set, get) => {
     householdId: null,
     error: '',
     start() {
+      // Preview mode: no sign-in, local sample data.
+      if (DEMO) {
+        set({ status: 'signedIn', householdId: 'preview' });
+        return () => {};
+      }
       if (!supabaseConfigured) {
         set({ status: 'error', error: 'Supabase isn’t configured. Copy .env.example to .env and fill it in.' });
         return () => {};

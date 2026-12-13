@@ -5,14 +5,16 @@ import { useEffect } from 'react';
 import { track } from '@/analytics';
 import { useSession } from '@/auth/session';
 import { ConsentBanner } from '@/features/consent/ConsentBanner';
+import { useDraftDirty } from '@/recipes/store';
 import { TabBar, TABS, type TabDots } from '@/ui/TabBar';
 import { colour } from '@/ui/tokens';
 
 export default function TabsLayout() {
   const pathname = usePathname();
   const route = pathname === '/' ? 'index' : pathname.split('/')[1] ?? '';
-  // Dots come from the plan and recipe-draft stores (milestones 3 and 4).
-  const dots: TabDots = {};
+  // Dots: a recipe with unsaved changes (the Plan dot arrives in milestone 4).
+  const draftDirty = useDraftDirty();
+  const dots: TabDots = draftDirty ? { recipes: 'has unsaved changes' } : {};
 
   const householdId = useSession((s) => s.householdId);
   useEffect(() => {

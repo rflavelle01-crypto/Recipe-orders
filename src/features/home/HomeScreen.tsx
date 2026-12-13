@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { DEMO } from '@/data/mode';
 import { formatLong, todayIn } from '@/domain/dates';
 import { HouseholdSection } from '@/features/household/HouseholdSection';
 import { Header } from '@/ui/Header';
@@ -12,7 +13,7 @@ export function HomeScreen() {
     <Screen header={<Header eyebrow={formatLong(todayIn())} title="Home" />}>
       <View style={{ gap: 24 }}>
         <Placeholder milestone={6} />
-        <HouseholdSection />
+        {DEMO ? null : <HouseholdSection />}
       </View>
     </Screen>
   );

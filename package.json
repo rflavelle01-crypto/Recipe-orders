@@ -48,7 +48,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest",
-    "fixtures:prototype": "node scripts/prototype-harness.cjs"
+    "fixtures:prototype": "node scripts/prototype-harness.cjs",
+    "build:preview": "node scripts/build-preview.cjs"
   },
   "private": true
 }

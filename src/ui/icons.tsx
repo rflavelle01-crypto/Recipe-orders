@@ -46,3 +46,15 @@ export const ChevronIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
 export const PeopleIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Circle cx="9" cy="8" r="3.5" /><Path d="M2.5 20a6.5 6.5 0 0113 0" /><Path d="M16 4.6a3.5 3.5 0 010 6.8" /><Path d="M18.5 14.2a6.5 6.5 0 013 5.8" /></Svg>
 );
+export const SearchIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Circle cx="11" cy="11" r="7" /><Path d="M20 20l-4-4" /></Svg>
+);
+export const TrashIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M4 7h16" /><Path d="M10 11v6M14 11v6" /><Path d="M6 7l1 13h10l1-13" /><Path d="M9 7V4h6v3" /></Svg>
+);
+export const UpIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M6 15l6-6 6 6" /></Svg>
+);
+export const DownIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M6 9l6 6 6-6" /></Svg>
+);

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { needsConsent, useConsent } from '@/analytics/consent';
+import { DEMO } from '@/data/mode';
 import { Tap } from '@/ui/Tap';
 import { Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
@@ -11,7 +12,8 @@ import { colour, font } from '@/ui/tokens';
  */
 export function ConsentBanner() {
   const { consent, loaded, set } = useConsent();
-  if (!needsConsent || !loaded || consent !== 'unknown') return null;
+  // Preview mode sends no analytics, so there's nothing to ask.
+  if (DEMO || !needsConsent || !loaded || consent !== 'unknown') return null;
   return (
     <View
       role="region"

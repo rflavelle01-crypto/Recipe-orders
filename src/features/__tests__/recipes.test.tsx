@@ -148,7 +148,7 @@ test('Discard in the action bar throws the changes away', async () => {
 });
 
 test('a failed save keeps the draft and says so', async () => {
-  const failing: Backend = { loadKitchen: demoBackend.loadKitchen, saveRecipe: () => Promise.reject(new Error('offline')) };
+  const failing: Backend = { ...demoBackend, saveRecipe: () => Promise.reject(new Error('offline')) };
   setBackend(failing);
   await ready();
   await press(/Thai green curry/);
@@ -162,7 +162,7 @@ test('a failed save keeps the draft and says so', async () => {
 
 test('a failed load offers to try again', async () => {
   let fail = true;
-  setBackend({ loadKitchen: () => (fail ? Promise.reject(new Error('x')) : demoBackend.loadKitchen()), saveRecipe: demoBackend.saveRecipe });
+  setBackend({ ...demoBackend, loadKitchen: () => (fail ? Promise.reject(new Error('x')) : demoBackend.loadKitchen()) });
   await wrap();
   expect(await screen.findByText('We couldn’t load your recipes. Check your connection and try again.')).toBeTruthy();
   fail = false;

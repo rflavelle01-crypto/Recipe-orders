@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useRecipes } from '@/recipes/store';
-import { noRecipeMatch, recipesEyebrow, recipeSub, searchRecipes } from '@/domain';
+import { noRecipeMatch, recipeBook, recipesEyebrow, recipeSub, searchRecipes, weekUse } from '@/domain';
+import { usePlan } from '@/plan/store';
 import { Header } from '@/ui/Header';
 import { ChevronIcon } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
@@ -18,8 +19,9 @@ export function RecipeList() {
   const { status, recipes, open, openAdd, load } = useRecipes();
   const [query, setQuery] = useState('');
   const rows = searchRecipes(recipes, query);
-  // The green tag shows which days each recipe is on in the plan: it fills in once the Plan tab exists (milestone 4).
-  const weekTags: Record<string, string[]> = {};
+  // The green tag shows which days each recipe is on in the week being planned.
+  const planDays = usePlan((s) => s.week?.days);
+  const weekTags = useMemo(() => (planDays ? weekUse(planDays, recipeBook(recipes)) : {}), [planDays, recipes]);
 
   return (
     <Screen header={<Header eyebrow={status === 'ready' ? recipesEyebrow(recipes.length) : 'Recipes'} title="Recipes" onNew={status === 'ready' ? openAdd : undefined} />}>

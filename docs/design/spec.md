@@ -125,7 +125,7 @@ Two tiles side by side (definitions in section 6):
 - Each row shows the name and "amount · note" (for example "225g · Unopened"), with a **Have / Gone** pair of buttons.
   - Have is green when selected; Gone is dark.
   - Tapping a selected button clears it.
-- The list is seeded from what's left of the current week. **The seed rule is an open question** (section 9).
+- The list is seeded from what's left of the current week (rule in section 6, "Stock-take seed"). A new household's first plan has nothing to seed from, so it starts empty.
 - "+ Add something else you have" opens the ingredient search. An added item defaults to Have, with one pack and the note "Added by you".
 - A notice shows items carried over from last week ("Buy later" items, section 6).
 - Action bar:
@@ -320,6 +320,8 @@ The amount for a day is `ingredient.q × day.serves / recipe.base`.
 
 ### Plan week
 
+- **Which week:** the week after the current one. A new household has no current week, so its first plan is next week (as in the prototype); Home and Tonight show "Nothing planned" until that plan is finished.
+- **Stock-take seed (agreed, milestone 4):** anything bought or at home that the current week's dinners don't fully use. Per ingredient: stock marked Have, plus whole packs of every ticked list item and every missed item topped up later, less the week's scaled demand. Leftovers round down (whole grams, or halves of other units); anything under 1% of a pack is dropped. Regulars aren't stock. Rows are listed by aisle, then name, with the note "Left after Chicken fajitas" (the last dinner that uses it) or "Not used by any dinner".
 - **Unused stock:** items marked Have that no planned dinner uses.
 - **Next week's status:**
 
@@ -354,6 +356,8 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - New copy not in the prototype (milestone 3), approved: "We couldn’t load your recipes. Check your connection and try again." with "Try again"; save failure toast "Couldn’t save. Check your connection and try again."; method steps: heading "Method", "N steps", "Add step", placeholder "Describe this step", buttons "Move step N up/down", "Remove step N".
 - The unsaved-draft banner is left out, as in the prototype: a draft stays in the editor until saved or discarded (agreed).
 - On web, sheets open and close without a slide (as in the prototype); iOS keeps the slide.
+- Milestone 4, new copy awaiting approval: "We couldn’t load your plan. Check your connection and try again." with "Try again"; stock-take seed notes "Left after Chicken fajitas" and "Not used by any dinner". With nothing to check, the AT HOME counter and list are hidden and only "+ Add something else you have" shows.
+- Milestone 4, raised differences from the prototype: closing the add sheet without starting a recipe forgets the picker day it was for; and the day stays with the new recipe across the unsaved-changes sheet (the prototype would put the draft being saved there on that day instead, or forget the day on Discard).
 - Kept from the prototype: a carried-over item also needed this week can read "Need 1 tins", and stock that partly covers a need counts as got in the gap swap picker.
 
 ## 7. Data model (Supabase)
@@ -397,5 +401,5 @@ Don't build these; ask if they block you.
 - Online basket ordering. There are no public Tesco, Asda or M&S basket APIs, so it stays "Coming soon".
 - Editing the usual week (read-only for now).
 - Adding custom regulars, and remembering last week's regulars.
-- **Seeding the stock take from the current week.** Proposal: anything bought and not fully used by its planned dinners, plus dinners skipped. Confirm the rule before building it.
+- ~~Seeding the stock take from the current week~~: agreed in milestone 4 (section 6, "Stock-take seed"). Dinners skipped aren't counted: there's no way to mark one skipped yet.
 - More Home cards: prep reminders for tomorrow, use-it-up alerts, a week-at-a-glance strip, a waste count.

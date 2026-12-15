@@ -33,6 +33,16 @@ export type RecipesSheet = 'add' | 'ing' | 'unsaved' | null;
 /** What to do once the unsaved-changes sheet is answered. */
 export type Pending = { type: 'open'; id: string } | { type: 'add' } | { type: 'list' } | null;
 
+/** Where a new recipe goes once saved: started from the picker's "+ Add a new recipe for Tuesday". */
+export type ReturnTo = { ctx: 'plan'; day: number };
+
+type ReturnHandler = (rt: ReturnTo, recipe: Recipe) => void;
+let onReturn: ReturnHandler | null = null;
+/** The Plan tab puts a recipe saved from its picker on the day it was for. */
+export function registerReturn(fn: ReturnHandler) {
+  onReturn = fn;
+}
+
 export const SAVE_FAILED = 'Couldn’t save. Check your connection and try again.';
 
 type State = {
@@ -46,6 +56,7 @@ type State = {
   sheet: RecipesSheet;
   pending: Pending;
   saving: boolean;
+  returnTo: ReturnTo | null;
 };
 
 type Actions = {
@@ -54,6 +65,8 @@ type Actions = {
   open(id: string): void;
   /** Header "New": the add sheet (asks first if a draft is unsaved). */
   openAdd(): void;
+  /** The add sheet, for a recipe that goes on a day once saved. */
+  openAddFor(rt: ReturnTo): void;
   /** Add sheet → "Write your own". */
   writeOwn(): void;
   back(): void;
@@ -75,7 +88,7 @@ type Actions = {
   reset(): void;
 };
 
-const initial: State = { status: 'idle', cat: {}, recipes: [], draft: null, note: '', nameErr: '', sheet: null, pending: null, saving: false };
+const initial: State = { status: 'idle', cat: {}, recipes: [], draft: null, note: '', nameErr: '', sheet: null, pending: null, saving: false, returnTo: null };
 
 export const useRecipes = create<State & Actions>((set, get) => {
   const saved = () => {
@@ -94,7 +107,7 @@ export const useRecipes = create<State & Actions>((set, get) => {
     const r = get().recipes.find((x) => x.id === id);
     if (r) set({ draft: draftFrom(r), note: '', nameErr: '', sheet: null });
   };
-  const clearDraft = () => set({ draft: null, note: '', nameErr: '' });
+  const clearDraft = () => set({ draft: null, note: '', nameErr: '', returnTo: null });
   const runPending = (p: Pending) => {
     if (!p) return;
     if (p.type === 'open') openNow(p.id);
@@ -125,6 +138,11 @@ export const useRecipes = create<State & Actions>((set, get) => {
     openAdd() {
       if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'add' } });
       set({ sheet: 'add' });
+    },
+
+    openAddFor(rt) {
+      if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'add' }, returnTo: rt });
+      set({ sheet: 'add', returnTo: rt });
     },
 
     writeOwn() {
@@ -172,9 +190,11 @@ export const useRecipes = create<State & Actions>((set, get) => {
       try {
         const r = await backend().saveRecipe(d);
         const recipes = isNew ? [...get().recipes, r] : get().recipes.map((x) => (x.id === r.id ? r : x));
+        const rt = get().returnTo;
         set({ recipes, saving: false });
         clearDraft();
-        showToast(saveToast(isNew));
+        if (rt && onReturn) onReturn(rt, r);
+        else showToast(saveToast(isNew));
         track('recipe_saved', { is_new: isNew, ingredients: r.ings.length, steps: cleanSteps(r.steps).length });
         return true;
       } catch {
@@ -191,20 +211,26 @@ export const useRecipes = create<State & Actions>((set, get) => {
       clearDraft();
     },
 
-    closeSheet: () => set({ sheet: null, pending: null }),
+    // Closing the add sheet without starting a recipe forgets the day it was for.
+    closeSheet: () => set((s) => ({ sheet: null, pending: null, returnTo: s.sheet === 'add' && !s.draft ? null : s.returnTo })),
 
+    // The day a new recipe is for belongs to the recipe still to come, not the draft being
+    // saved or thrown away here (the prototype would put the old draft on that day).
     async unsavedSave() {
       const p = get().pending;
+      const rt = get().returnTo;
+      set({ returnTo: null });
       if (await get().save()) {
-        set({ sheet: null, pending: null });
+        set({ sheet: null, pending: null, returnTo: rt });
         runPending(p);
-      }
+      } else set({ returnTo: rt });
     },
 
     unsavedDiscard() {
       const p = get().pending;
+      const rt = get().returnTo;
       get().discard();
-      set({ sheet: null, pending: null });
+      set({ sheet: null, pending: null, returnTo: rt });
       runPending(p);
     },
 

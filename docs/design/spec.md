@@ -356,8 +356,8 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - New copy not in the prototype (milestone 3), approved: "We couldn’t load your recipes. Check your connection and try again." with "Try again"; save failure toast "Couldn’t save. Check your connection and try again."; method steps: heading "Method", "N steps", "Add step", placeholder "Describe this step", buttons "Move step N up/down", "Remove step N".
 - The unsaved-draft banner is left out, as in the prototype: a draft stays in the editor until saved or discarded (agreed).
 - On web, sheets open and close without a slide (as in the prototype); iOS keeps the slide.
-- Milestone 4, new copy awaiting approval: "We couldn’t load your plan. Check your connection and try again." with "Try again"; stock-take seed notes "Left after Chicken fajitas" and "Not used by any dinner". With nothing to check, the AT HOME counter and list are hidden and only "+ Add something else you have" shows.
-- Milestone 4, raised differences from the prototype: closing the add sheet without starting a recipe forgets the picker day it was for; and the day stays with the new recipe across the unsaved-changes sheet (the prototype would put the draft being saved there on that day instead, or forget the day on Discard).
+- Milestone 4, new copy, approved: "We couldn’t load your plan. Check your connection and try again." with "Try again"; stock-take seed notes "Left after Chicken fajitas" and "Not used by any dinner". With nothing to check, the AT HOME counter and list are hidden and only "+ Add something else you have" shows.
+- Milestone 4, agreed changes from the prototype: closing the add sheet without starting a recipe forgets the picker day it was for; and the day stays with the new recipe across the unsaved-changes sheet (the prototype would put the draft being saved there on that day instead, or forget the day on Discard).
 - Kept from the prototype: a carried-over item also needed this week can read "Need 1 tins", and stock that partly covers a need counts as got in the gap swap picker.
 
 ## 7. Data model (Supabase)

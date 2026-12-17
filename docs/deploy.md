@@ -1,0 +1,53 @@
+# Hosted web version (iPhone Safari)
+
+The app is hosted free on GitHub Pages at:
+
+**https://rflavelle01-crypto.github.io/recipe-orders/**
+
+The database is a Supabase project. Every merge to `main` runs **Deploy web** (`.github/workflows/deploy-web.yml`). That workflow applies new database migrations, builds the website and publishes it.
+
+## One-time setup
+
+### 1. Create the Supabase project
+1. Sign up at supabase.com and create a project. Pick the **London (eu-west-2)** region and save the database password somewhere safe.
+2. Note the **project ref**: the part before `.supabase.co` in the project URL.
+3. In **Project Settings → API keys**, copy the **anon / publishable** key. It's safe to be public; the database's row-level security protects the data.
+4. In **Account → Access tokens**, create a token for GitHub Actions.
+
+### 2. Point Supabase sign-in at the website
+In **Authentication → URL Configuration**:
+- **Site URL:** `https://rflavelle01-crypto.github.io/recipe-orders`
+- **Redirect URLs:** add `https://rflavelle01-crypto.github.io/recipe-orders/auth/callback`
+
+### 3. Let sign-in emails reach both of you
+Supabase's built-in email only sends to members of your Supabase organisation, and only a few emails an hour. To email your partner too, either:
+- **Recommended:** add a free email sender (for example Resend) under **Authentication → Emails → SMTP Settings**; or
+- invite your partner to your Supabase organisation. This also gives them dashboard access.
+
+### 4. Add settings to GitHub
+In the repo: **Settings → Secrets and variables → Actions**.
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `SUPABASE_ACCESS_TOKEN` | the access token from step 1.4 |
+| Secret | `SUPABASE_DB_PASSWORD` | the database password from step 1.1 |
+| Variable | `SUPABASE_PROJECT_REF` | the project ref |
+| Variable | `SUPABASE_ANON_KEY` | the anon / publishable key |
+| Variable | `POSTHOG_KEY` | optional: PostHog EU project key |
+
+### 5. Turn on GitHub Pages
+**Settings → Pages → Build and deployment → Source: GitHub Actions.**
+
+### 6. Deploy
+Merge to `main`; Pages only publishes from `main`. Then watch **Actions → Deploy web**. The first run takes about 5 minutes.
+
+## On iPhone
+1. Open the address above in **Safari**.
+2. Tap **Share → Add to Home Screen**. The app then opens full screen from its own icon.
+3. Sign in. Open the email link on the same iPhone; if a browser tab opens, sign in once there too.
+
+Do the same on your partner's iPhone, then send them an invite from Home → Household.
+
+## Notes
+- Join links such as `/join/…` return a 404 status from GitHub Pages but still load the app. That's how single-page apps work on Pages.
+- Local check of the production build: `EXPO_BASE_URL=/recipe-orders npx expo export --platform web`, then serve `dist` under `/recipe-orders`. Local Supabase already allows `http://localhost:8090/recipe-orders/auth/callback`.

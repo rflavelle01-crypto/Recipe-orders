@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useEffect } from 'react';
 
 import { track } from '@/analytics';
+import { useSession } from '@/auth/session';
 import { ConsentBanner } from '@/features/consent/ConsentBanner';
 import { TabBar, TABS, type TabDots } from '@/ui/TabBar';
 import { colour } from '@/ui/tokens';
@@ -12,6 +13,11 @@ export default function TabsLayout() {
   const route = pathname === '/' ? 'index' : pathname.split('/')[1] ?? '';
   // Dots come from the plan and recipe-draft stores (milestones 3 and 4).
   const dots: TabDots = {};
+
+  const householdId = useSession((s) => s.householdId);
+  useEffect(() => {
+    if (!householdId) void useSession.getState().refreshHousehold();
+  }, [householdId]);
 
   useEffect(() => {
     const tab = TABS.find((t) => t.route === route);

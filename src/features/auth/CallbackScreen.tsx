@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { useSession } from '@/auth/session';
+import { pendingInvite } from '@/household/invite';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
@@ -28,7 +29,8 @@ export function CallbackScreen() {
 
   // Go home once the session and household are ready.
   useEffect(() => {
-    if (status === 'signedIn') router.replace('/');
+    if (status !== 'signedIn') return;
+    void pendingInvite.get().then((t) => (t ? router.replace({ pathname: '/join/[token]', params: { token: t } }) : router.replace('/')));
   }, [status]);
 
   return (

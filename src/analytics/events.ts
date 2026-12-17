@@ -53,6 +53,15 @@ export type EventMap = {
   unsaved_prompt_shown: None;
   // Undo
   undo_used: None;
+  // Sharing the planner
+  invite_opened: None;
+  invite_link_copied: { method: 'copy' | 'share' };
+  invite_link_reset: None;
+  join_page_viewed: { status: 'valid' | 'expired' | 'used' | 'full' | 'invalid' | 'member' };
+  invite_accepted: { had_own_planner: boolean };
+  invite_accept_failed: { reason: 'invite_invalid' | 'invite_used' | 'invite_expired' | 'planner_full' | 'already_shared' | 'unknown' };
+  member_removed: None;
+  member_left: None;
 };
 
 export type EventName = keyof EventMap;

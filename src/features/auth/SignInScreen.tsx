@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { useSession } from '@/auth/session';
+import { pendingInvite } from '@/household/invite';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
@@ -17,6 +18,11 @@ export function SignInScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState('');
+  const [joining, setJoining] = useState(false);
+
+  useEffect(() => {
+    void pendingInvite.get().then((t) => setJoining(!!t));
+  }, []);
 
   async function submit() {
     const e = email.trim();
@@ -48,7 +54,9 @@ export function SignInScreen() {
       actionBar={<ActionBar primary={{ label: busy ? 'Sending…' : 'Email me a link', disabled: busy, onPress: submit }} />}
     >
       <View style={{ gap: 8 }}>
-        <Text style={{ color: colour.muted, lineHeight: 21 }}>We’ll email you a link to sign in. No password needed.</Text>
+        <Text style={{ color: colour.muted, lineHeight: 21 }}>
+          {joining ? 'Sign in to join the planner you were invited to. We’ll email you a link. No password needed.' : 'We’ll email you a link to sign in. No password needed.'}
+        </Text>
         <Text nativeID="email-label" style={{ fontFamily: font.semibold, fontSize: 14, marginTop: 8 }}>Email address</Text>
         <TextInput
           accessibilityLabelledBy="email-label"

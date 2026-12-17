@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { create } from 'zustand';
 
+import { pendingInvite } from '@/household/invite';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
 type Status = 'loading' | 'signedOut' | 'signedIn' | 'error';
@@ -15,6 +16,8 @@ type SessionState = {
   sendLink(email: string): Promise<{ ok: true } | { ok: false; message: string }>;
   exchange(code: string): Promise<boolean>;
   signOut(): Promise<void>;
+  /** Re-run ensure_household, e.g. after leaving a shared planner. */
+  refreshHousehold(): Promise<void>;
 };
 
 export const redirectTo = () => Linking.createURL('/auth/callback');
@@ -27,6 +30,11 @@ export const useSession = create<SessionState>((set, get) => {
     }
     set({ session });
     if (get().householdId) return;
+    // Signing in from an invite link: join that planner instead of making one.
+    if (await pendingInvite.get()) {
+      set({ status: 'signedIn' });
+      return;
+    }
     const { data, error } = await supabase.rpc('ensure_household');
     if (error) {
       set({ status: 'error', error: 'We couldn’t load your household. Check your connection and try again.' });
@@ -63,6 +71,10 @@ export const useSession = create<SessionState>((set, get) => {
     },
     async signOut() {
       await supabase.auth.signOut();
+    },
+    async refreshHousehold() {
+      const { data, error } = await supabase.rpc('ensure_household');
+      if (!error) set({ householdId: data as string });
     },
   };
 });

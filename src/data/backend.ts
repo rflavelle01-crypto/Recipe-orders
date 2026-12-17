@@ -1,4 +1,4 @@
-import type { Catalogue, Day, Draft, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
+import type { Catalogue, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
 
 export type KitchenData = { cat: Catalogue; recipes: Recipe[] };
 
@@ -27,4 +27,15 @@ export interface Backend {
   addStock(weekId: string, item: StockSeed): Promise<void>;
   setRegular(weekId: string, k: string, on: boolean): Promise<void>;
   setStep(weekId: string, step: number, stepMax: number): Promise<void>;
+  /** A shop-list tick: an ingredient key, or `rg_<regular>`. */
+  setTick(weekId: string, key: string, ticked: boolean): Promise<void>;
+  /** A gap card's choice for a weekday, or null to clear it. */
+  setFix(weekId: string, weekday: number, choice: GapChoice | null): Promise<void>;
+  /**
+   * "Done · set this week": the plan becomes the current week, with its missed-in-shop items,
+   * and a fresh plan starts with the carried-over items and the leftovers as its stock take.
+   */
+  finishPlan(weekId: string, done: FinishedPlan): Promise<void>;
 }
+
+export type FinishedPlan = { missed: string[]; carry: string[]; stock: StockSeed[] };

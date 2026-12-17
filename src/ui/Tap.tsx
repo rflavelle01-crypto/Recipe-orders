@@ -1,8 +1,9 @@
+import { useEffect, useRef } from 'react';
 import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colour } from './tokens';
 
-type Props = Omit<PressableProps, 'style' | 'disabled'> & {
+type Props = Omit<PressableProps, 'style' | 'disabled' | 'ref'> & {
   style?: StyleProp<ViewStyle>;
   /** Disabled but still focusable and announced (aria-disabled), like the prototype. */
   disabled?: boolean;
@@ -12,21 +13,37 @@ type Props = Omit<PressableProps, 'style' | 'disabled'> & {
   pressed?: boolean;
   /** A checkbox drawn as a button (regulars, shop list): role checkbox with aria-checked. */
   checked?: boolean;
+  /** Announced and drawn as unavailable, but a tap still runs (Shop's "Online · Coming soon"). */
+  unavailable?: boolean;
 };
 
 /**
  * A real, labelled button with the design's focus ring (3 px #1F5FBF).
  * Every tappable thing in the app goes through this.
  */
-export function Tap({ style, disabled, onPress, current, pressed, checked, accessibilityState, ...rest }: Props) {
+export function Tap({ style, disabled, onPress, current, pressed, checked, unavailable, accessibilityState, ...rest }: Props) {
   // react-native-web passes aria-pressed through; native reads accessibilityState.selected.
   const toggle = pressed !== undefined && Platform.OS === 'web' ? ({ 'aria-pressed': pressed } as object) : null;
+
+  // On web, Pressable writes its own aria-disabled (from its `disabled`, which we don't pass so the
+  // button stays focusable) over ours. Set the attribute on the element itself instead.
+  const node = useRef<HTMLElement | null>(null);
+  const off = !!disabled || !!unavailable;
+  useEffect(() => {
+    const el = node.current;
+    if (Platform.OS !== 'web' || !el?.setAttribute) return;
+    if (off) el.setAttribute('aria-disabled', 'true');
+    else el.removeAttribute('aria-disabled');
+  }, [off]);
   return (
     <Pressable
+      ref={(v) => {
+        node.current = v as unknown as HTMLElement | null;
+      }}
       accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
-      accessibilityState={{ ...accessibilityState, disabled: !!disabled, ...(checked === undefined ? null : { checked }), ...(pressed === undefined ? null : { selected: pressed }) }}
+      accessibilityState={{ ...accessibilityState, disabled: !!disabled || !!unavailable, ...(checked === undefined ? null : { checked }), ...(pressed === undefined ? null : { selected: pressed }) }}
       aria-checked={checked}
-      aria-disabled={disabled || undefined}
+      aria-disabled={disabled || unavailable || undefined}
       aria-current={current}
       onPress={(e) => {
         if (!disabled) onPress?.(e);

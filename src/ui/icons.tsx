@@ -68,3 +68,7 @@ export const BagIcon = ({ size = 22, color, strokeWidth = 1.8 }: P) => (
 export const TickIcon = ({ size = 14, color, strokeWidth = 3 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Path d="M5 12l5 5L20 7" /></Svg>
 );
+/** The Gaps footer: the weekly loop starts again. */
+export const RepeatIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M21 12a9 9 0 11-3-6.7" /><Path d="M21 4v5h-5" /></Svg>
+);

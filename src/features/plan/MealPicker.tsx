@@ -15,14 +15,15 @@ import type { PlanView } from './usePlanView';
 const BAG = '#6B4A06';
 const tone = { muted: { color: colour.muted }, good: { color: colour.successText, fontFamily: font.semibold }, warn: { color: colour.error } };
 
-/** Choosing a dinner for a day of the plan week. */
+/** Choosing a dinner for a day of the plan week, or swapping one from a gap card. */
 export function MealPicker({ p }: { p: PlanView }) {
   const day = usePlan((s) => s.pickDay);
+  const fixMode = usePlan((s) => s.pickFix);
   const { closePicker, pick, addNewRecipe } = usePlan();
   const [query, setQuery] = useState('');
   const visible = day !== null;
   const current = visible ? (p.week.days[day]!.meal ?? null) : null;
-  const options = visible ? pickerOptions({ recipes: p.recipes, cat: p.cat, mode: 'plan', current, query, unused: new Set(p.view.unused) }) : [];
+  const options = visible ? pickerOptions({ recipes: p.recipes, cat: p.cat, mode: fixMode ? 'fix' : 'plan', current, query, got: p.view.got, unused: new Set(p.view.unused) }) : [];
   const title = visible ? `${FULLDAYS[day]} ${formatShort(p.dates[day]!)}` : '';
   const done = (fn: () => void) => () => {
     setQuery('');
@@ -32,6 +33,7 @@ export function MealPicker({ p }: { p: PlanView }) {
   return (
     <BottomSheet visible={visible} title={title} onClose={done(closePicker)}>
       <View style={{ gap: 10 }}>
+        {fixMode ? <Text style={{ fontSize: 14, color: colour.muted }}>{"Meals that need nothing you're missing are listed first."}</Text> : null}
         <SearchField value={query} onChange={setQuery} label="Search your recipes" placeholder="Search your recipes" />
         {offerNoMeal(current, query) ? (
           <Tap

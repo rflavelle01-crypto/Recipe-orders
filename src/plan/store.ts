@@ -10,11 +10,16 @@ import { backend } from '@/data';
 import {
   addStockItem,
   anyAnswered,
+  boughtAmounts,
+  chooseFix,
+  finishPlan,
   answer as answerStock,
   defaultServes,
   derivePlanWeek,
   FULLDAYS,
+  formatShort,
   goToStep,
+  leftoverStock,
   NO_MEAL,
   openCount,
   plannedCount,
@@ -23,6 +28,8 @@ import {
   stepServes,
   stockItems,
   type Day,
+  type Fixes,
+  type GapChoice,
   type PlanStep,
   type PlanWeek,
   type Recipe,
@@ -35,6 +42,11 @@ import { showToast } from '@/ui/toast';
 export const PLAN_LOAD_FAILED = 'We couldn’t load your plan. Check your connection and try again.';
 export const STOCK_SAVED = 'Stock take saved';
 export const USUAL_LOADED = 'Usual week loaded';
+export const ONLINE_SOON = 'Online ordering is coming soon';
+export const finishedToast = (weekStart: string) => {
+  const [y, m, d] = weekStart.split('-').map(Number);
+  return `Week of ${formatShort({ y: y!, m: m!, d: d! })} is set. Home now shows it.`;
+};
 
 type State = {
   status: 'idle' | 'loading' | 'ready' | 'error';
@@ -46,6 +58,10 @@ type State = {
   week: PlanWeek | null;
   /** The day the meal picker is open for. */
   pickDay: number | null;
+  /** Swapping a dinner from a gap card: ranks meals by what you've got, and marks the day swapped. */
+  pickFix: boolean;
+  /** "Done · set this week" is being saved. */
+  finishing: boolean;
   /** The "Add to stock take" sheet. */
   stockSheet: boolean;
 };
@@ -71,10 +87,31 @@ type Actions = {
   toggleRegular(k: string): void;
   /** Picker → "+ Add a new recipe for Tuesday". */
   addNewRecipe(): void;
+  /** Shop: tick an item (ingredient key or `rg_<regular>`) on or off. */
+  tick(key: string): void;
+  /** Shop: the greyed-out Online mode. */
+  online(): void;
+  /** Gaps: Buy later / Cook without (tap again to clear). */
+  fix(day: number, choice: Exclude<GapChoice, 'swapped'>): void;
+  /** Gaps: Swap meal opens the picker in fix mode. */
+  openSwap(day: number): void;
+  /** Gaps: "Done · set this week". */
+  finish(): Promise<void>;
   reset(): void;
 };
 
-const initial: State = { status: 'idle', weekId: '', weekStart: '', regulars: [], usual: [], week: null, pickDay: null, stockSheet: false };
+const initial: State = {
+  status: 'idle',
+  weekId: '',
+  weekStart: '',
+  regulars: [],
+  usual: [],
+  week: null,
+  pickDay: null,
+  pickFix: false,
+  finishing: false,
+  stockSheet: false,
+};
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -115,12 +152,25 @@ export const usePlan = create<State & Actions>((set, get) => {
     if (!anyAnswered(w.answers)) track('stock_take_started');
   };
 
-  const putMeal = (day: number, meal: Recipe | typeof NO_MEAL, source: 'plan') => {
-    const before = week().days;
-    const days = setDay(before, day, { meal: meal === NO_MEAL ? NO_MEAL : meal.id, serves: defaultServes(meal) });
+  const putFixes = (fixes: Fixes, day: number) => {
+    setWeek({ fixes });
+    persist(() => backend().setFix(id(), day, fixes[day] ?? null));
+  };
+
+  /** Puts a meal on a day; from a gap card it also marks the day swapped. Returns an undo. */
+  const putMeal = (day: number, meal: Recipe | typeof NO_MEAL, swap: boolean) => {
+    const before = { days: week().days, fixes: week().fixes };
+    const days = setDay(before.days, day, { meal: meal === NO_MEAL ? NO_MEAL : meal.id, serves: defaultServes(meal) });
     putDays(days, [day]);
-    track(meal === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source, weekday: day });
-    return before;
+    track(meal === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: swap ? 'gap' : 'plan', weekday: day });
+    if (swap) {
+      putFixes({ ...before.fixes, [day]: 'swapped' }, day);
+      track('gap_resolved', { choice: 'swapped' });
+    }
+    return () => {
+      putDays(before.days, [day]);
+      if (swap) putFixes(before.fixes, day);
+    };
   };
 
   return {
@@ -155,9 +205,12 @@ export const usePlan = create<State & Actions>((set, get) => {
         changeStep(1);
       } else if (w.step === 1) {
         track('week_confirmed', { dinners: view.progress.dinners, items: view.list.length });
+        if (w.stepMax < 2) track('shop_started', { mode: 'store' });
         changeStep(2);
-      }
-      // Shop and Gaps arrive in milestone 5.
+      } else if (w.step === 2) {
+        track('shop_finished', { got: view.ticks.got, not_got: view.ticks.notGot });
+        changeStep(3);
+      } else void get().finish();
     },
 
     saveStock() {
@@ -192,8 +245,8 @@ export const usePlan = create<State & Actions>((set, get) => {
       persist(() => backend().addStock(id(), item));
     },
 
-    openPicker: (day) => set({ pickDay: day }),
-    closePicker: () => set({ pickDay: null }),
+    openPicker: (day) => set({ pickDay: day, pickFix: false }),
+    closePicker: () => set({ pickDay: null, pickFix: false }),
 
     pick(meal) {
       const day = get().pickDay;
@@ -201,10 +254,10 @@ export const usePlan = create<State & Actions>((set, get) => {
       const book = recipeBook(useRecipes.getState().recipes);
       const recipe = meal === NO_MEAL ? NO_MEAL : book[meal];
       if (!recipe) return;
-      const before = putMeal(day, recipe, 'plan');
-      set({ pickDay: null });
+      const undo = putMeal(day, recipe, get().pickFix);
+      set({ pickDay: null, pickFix: false });
       const label = recipe === NO_MEAL ? 'no meal needed' : recipe.name;
-      showToast(`${FULLDAYS[day]}: ${label}`, () => putDays(before, [day]));
+      showToast(`${FULLDAYS[day]}: ${label}`, undo);
     },
 
     serves(day, direction) {
@@ -234,9 +287,53 @@ export const usePlan = create<State & Actions>((set, get) => {
     addNewRecipe() {
       const day = get().pickDay;
       if (day === null) return;
-      set({ pickDay: null });
+      set({ pickDay: null, pickFix: false });
       useRecipes.getState().openAddFor({ ctx: 'plan', day });
       router.navigate('/recipes');
+    },
+
+    tick(key) {
+      const ticked = !week().ticked[key];
+      setWeek({ ticked: { ...week().ticked, [key]: ticked || undefined } });
+      track('shop_item_ticked', { ticked });
+      persist(() => backend().setTick(id(), key, ticked));
+    },
+
+    online() {
+      track('online_coming_soon_tapped');
+      showToast(ONLINE_SOON);
+    },
+
+    fix(day, choice) {
+      const fixes = chooseFix(week().fixes, day, choice);
+      if (fixes[day]) track('gap_resolved', { choice });
+      putFixes(fixes, day);
+    },
+
+    openSwap: (day) => set({ pickDay: day, pickFix: true }),
+
+    async finish() {
+      const w = week();
+      const k = kitchen();
+      const view = derivePlanWeek(w, k);
+      if (view.progress.unresolved || get().finishing) return;
+      const { carry, missed } = finishPlan(view.gaps, w.fixes);
+      const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat) });
+      const toast = finishedToast(get().weekStart);
+      set({ finishing: true });
+      try {
+        await queue;
+        await backend().finishPlan(id(), { missed, carry, stock });
+      } catch {
+        set({ finishing: false });
+        showToast(SAVE_FAILED);
+        return;
+      }
+      track('plan_finished', { dinners: view.progress.dinners, missed: missed.length, carried: carry.length });
+      router.navigate('/');
+      showToast(toast);
+      set({ finishing: false });
+      await get().load(true);
     },
 
     reset() {
@@ -249,7 +346,8 @@ export const usePlan = create<State & Actions>((set, get) => {
 // A recipe saved from the picker's "+ Add a new recipe for Tuesday" lands on that day.
 registerReturn((rt, recipe) => {
   if (rt.ctx !== 'plan' || !usePlan.getState().week) return;
-  usePlan.setState({ pickDay: rt.day });
+  // From the Gaps step, the new recipe counts as a swap (prototype).
+  usePlan.setState({ pickDay: rt.day, pickFix: usePlan.getState().week!.step === 3 });
   const s = usePlan.getState();
   const book = recipeBook(useRecipes.getState().recipes);
   if (book[recipe.id]) s.pick(recipe.id);

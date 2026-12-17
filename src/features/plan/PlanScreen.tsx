@@ -6,22 +6,24 @@ import { IngredientSearchSheet } from '@/features/shared/IngredientSearchSheet';
 import { PLAN_LOAD_FAILED, usePlan } from '@/plan/store';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
-import { Placeholder } from '@/ui/Placeholder';
 import { Screen } from '@/ui/Screen';
 import { SheetButton } from '@/ui/SheetButton';
 import { Text } from '@/ui/Text';
 import { colour } from '@/ui/tokens';
 
+import { GapsStep } from './GapsStep';
 import { MealPicker } from './MealPicker';
+import { ShopStep } from './ShopStep';
 import { StepBar } from './StepBar';
 import { StockStep } from './StockStep';
 import { usePlanView } from './usePlanView';
 import { WeekStep } from './WeekStep';
 
-/** Plan tab: the 4-step loop for the following week. Steps 3–4 (Shop, Gaps) arrive in milestone 5. */
+/** Plan tab: the 4-step loop for the following week. */
 export function PlanScreen() {
   const status = usePlan((s) => s.status);
   const stockSheet = usePlan((s) => s.stockSheet);
+  const finishing = usePlan((s) => s.finishing);
   const { load, next, saveStock, addStock, closeStockSheet } = usePlan();
   const p = usePlanView();
   useEffect(() => {
@@ -51,18 +53,17 @@ export function PlanScreen() {
       <StepBar step={step} stepMax={week.stepMax} />
     </Header>
   );
-  const actionBar =
-    step <= 1 ? (
-      <ActionBar
-        primary={{ label: action.label, disabled: action.disabled, onPress: next }}
-        secondary={step === 0 ? { label: 'Save', onPress: saveStock } : undefined}
-      />
-    ) : undefined;
+  const actionBar = (
+    <ActionBar
+      primary={{ label: action.label, disabled: action.disabled || finishing, onPress: next }}
+      secondary={step === 0 ? { label: 'Save', onPress: saveStock } : undefined}
+    />
+  );
 
   return (
     <>
       <Screen header={header} actionBar={actionBar}>
-        {step === 0 ? <StockStep p={p} /> : step === 1 ? <WeekStep p={p} /> : <Placeholder milestone={5} />}
+        {step === 0 ? <StockStep p={p} /> : step === 1 ? <WeekStep p={p} /> : step === 2 ? <ShopStep p={p} /> : <GapsStep p={p} />}
       </Screen>
       <MealPicker p={p} />
       <IngredientSearchSheet

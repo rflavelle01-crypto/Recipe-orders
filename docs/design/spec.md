@@ -321,7 +321,7 @@ The amount for a day is `ingredient.q × day.serves / recipe.base`.
 ### Plan week
 
 - **Which week:** the week after the current one. A new household has no current week, so its first plan is next week (as in the prototype); Home and Tonight show "Nothing planned" until that plan is finished.
-- **Stock-take seed (agreed, milestone 4):** anything bought or at home that the current week's dinners don't fully use. Per ingredient: stock marked Have, plus whole packs of every ticked list item and every missed item topped up later, less the week's scaled demand. Leftovers round down (whole grams, or halves of other units); anything under 1% of a pack is dropped. Regulars aren't stock. Rows are listed by aisle, then name, with the note "Left after Chicken fajitas" (the last dinner that uses it) or "Not used by any dinner".
+- **Stock-take seed (agreed, milestone 4):** anything bought or at home that the current week's dinners don't fully use. Per ingredient: stock marked Have, plus whole packs of every ticked list item, less the week's scaled demand. It's worked out when the plan is finished ("Done · set this week"), so later top-ups and changes to that week don't change it; the stock take is where you correct it. Leftovers round down (whole grams, or halves of other units); anything under 1% of a pack is dropped. Regulars aren't stock. Rows are listed by aisle, then name, with the note "Left after Chicken fajitas" (the last dinner that uses it) or "Not used by any dinner".
 - **Unused stock:** items marked Have that no planned dinner uses.
 - **Next week's status:**
 
@@ -357,6 +357,7 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - The unsaved-draft banner is left out, as in the prototype: a draft stays in the editor until saved or discarded (agreed).
 - On web, sheets open and close without a slide (as in the prototype); iOS keeps the slide.
 - Approved (16 Dec): the sign-in screen and its messages (`src/features/auth`), the web analytics consent banner (`src/features/consent/ConsentBanner.tsx`) and the shared-planner copy in section 4.7, all as built.
+- Milestone 5, kept from the prototype: the shop list always follows the dinners, so swapping a dinner on the Gaps step can leave another dinner short (a second fajitas night needs more soured cream than was bought), and that dinner then gets a card of its own.
 - Milestone 4, new copy, approved: "We couldn’t load your plan. Check your connection and try again." with "Try again"; stock-take seed notes "Left after Chicken fajitas" and "Not used by any dinner". With nothing to check, the AT HOME counter and list are hidden and only "+ Add something else you have" shows.
 - Milestone 4, agreed changes from the prototype: closing the add sheet without starting a recipe forgets the picker day it was for; and the day stays with the new recipe across the unsaved-changes sheet (the prototype would put the draft being saved there on that day instead, or forget the day on Discard).
 - Kept from the prototype: a carried-over item also needed this week can read "Need 1 tins", and stock that partly covers a need counts as got in the gap swap picker.

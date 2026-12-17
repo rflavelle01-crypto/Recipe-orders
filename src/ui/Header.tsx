@@ -17,7 +17,7 @@ type Props = {
 
 export function Header({ eyebrow, title, back, onNew, children }: Props) {
   return (
-    <View style={{ paddingTop: 18, paddingHorizontal: 20, paddingBottom: 8, gap: 10 }}>
+    <View role="banner" style={{ paddingTop: 18, paddingHorizontal: 20, paddingBottom: 8, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {back ? (
           <Tap

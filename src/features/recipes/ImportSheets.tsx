@@ -6,7 +6,7 @@ import { BottomSheet } from '@/ui/BottomSheet';
 import { CameraIcon } from '@/ui/icons';
 import { SheetButton } from '@/ui/SheetButton';
 import { Text } from '@/ui/Text';
-import { colour, font } from '@/ui/tokens';
+import { colour, font, inputFontSize } from '@/ui/tokens';
 
 /** Why the last import failed, with the button below as the retry. */
 function ImportError() {
@@ -42,7 +42,7 @@ export function LinkSheet() {
           keyboardType="url"
           inputMode="url"
           textContentType="URL"
-          style={{ minHeight: 48, borderRadius: 14, backgroundColor: colour.surface, paddingHorizontal: 14, fontSize: 15, fontFamily: font.body, color: colour.ink, borderWidth: urlErr ? 2 : 1, borderColor: urlErr ? colour.error : colour.checkboxBorder }}
+          style={{ minHeight: 48, borderRadius: 14, backgroundColor: colour.surface, paddingHorizontal: 14, fontSize: inputFontSize, fontFamily: font.body, color: colour.ink, borderWidth: urlErr ? 2 : 1, borderColor: urlErr ? colour.error : colour.checkboxBorder }}
         />
         <Text nativeID="url-help" style={{ fontSize: 13, lineHeight: 18, color: urlErr ? colour.error : colour.muted, fontFamily: urlErr ? font.semibold : font.body }}>{urlErr || URL_HELP}</Text>
         <ImportError />

@@ -9,7 +9,7 @@ import { Screen } from '@/ui/Screen';
 import { Stepper } from '@/ui/Stepper';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
-import { colour, font, minTarget } from '@/ui/tokens';
+import { colour, font, inputFontSize, minTarget } from '@/ui/tokens';
 
 const roundButton = { width: minTarget, height: minTarget, borderRadius: 22, borderWidth: 1, borderColor: colour.iconButtonBorder, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' } as const;
 const iconButton = { width: minTarget, height: minTarget, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
@@ -121,7 +121,7 @@ function MethodSteps() {
                 multiline
                 placeholder="Describe this step"
                 placeholderTextColor={colour.muted}
-                style={{ flex: 1, minHeight: minTarget, fontSize: 15, fontFamily: font.body, color: colour.ink, paddingVertical: 10, paddingHorizontal: 4 }}
+                style={{ flex: 1, minHeight: minTarget, fontSize: inputFontSize, fontFamily: font.body, color: colour.ink, paddingVertical: 10, paddingHorizontal: 4 }}
               />
               <Tap accessibilityLabel={`Move step ${i + 1} up`} disabled={i === 0} onPress={() => s.moveStep(i, -1)} style={[iconButton, { opacity: i === 0 ? 0.35 : 1 }]}><UpIcon color={colour.ink} /></Tap>
               <Tap accessibilityLabel={`Move step ${i + 1} down`} disabled={i === steps.length - 1} onPress={() => s.moveStep(i, 1)} style={[iconButton, { opacity: i === steps.length - 1 ? 0.35 : 1 }]}><DownIcon color={colour.ink} /></Tap>

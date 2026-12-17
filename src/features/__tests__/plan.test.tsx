@@ -123,14 +123,14 @@ describe('step 2: plan the week', () => {
     expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeDisabled?.();
     expect(screen.getByRole('button', { name: 'Step 1 of 4: Stock, done' })).toBeTruthy();
 
-    await press('Add a dinner for Tuesday');
+    await press('Tuesday: Nothing planned, Tap to add a dinner');
     expect(screen.getByRole('heading', { name: tuesday })).toBeTruthy();
     // Unused stock first: the chorizo pasta uses three things from home, the fajitas one.
     expect(screen.getByText('Uses chorizo ring, penne and baby spinach from home')).toBeTruthy();
     await press(/Chicken fajitas/);
 
     expect(useToast.getState().text).toBe('Tuesday: Chicken fajitas');
-    expect(screen.getByRole('button', { name: 'Tuesday: Chicken fajitas. Change' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Tuesday: Chicken fajitas, 25 min.*\. Change$/ })).toBeTruthy();
     expect(screen.getByText('Uses soured cream from home')).toBeTruthy();
     expect(screen.getByText('Tap a day to change it.')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Confirm week · \d+ items$/ })).toBeTruthy();
@@ -157,7 +157,7 @@ describe('step 2: plan the week', () => {
 
   test('No meal needed', async () => {
     await weekStep();
-    await press('Add a dinner for Friday');
+    await press('Friday: Nothing planned, Tap to add a dinner');
     expect(screen.getByText('eating out, away…')).toBeTruthy();
     await press(/No meal needed/);
     expect(useToast.getState().text).toBe('Friday: no meal needed');
@@ -165,7 +165,7 @@ describe('step 2: plan the week', () => {
     expect(events).toContainEqual(['no_meal_set', { source: 'plan', weekday: 4 }]);
     // Still "Add a dinner first": no meal isn't a dinner.
     expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeTruthy();
-    await press('Friday: No meal needed. Change');
+    await press('Friday: No meal needed, Nothing to buy. Change');
     expect(screen.queryByText('eating out, away…')).toBeNull();
   });
 
@@ -174,7 +174,7 @@ describe('step 2: plan the week', () => {
     await press('Load usual week');
     expect(useToast.getState().text).toBe('Usual week loaded');
     expect(useToast.getState().undo).toBeNull();
-    expect(screen.getByRole('button', { name: "Sunday: Shepherd's pie. Change" })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Sunday: Shepherd's pie, .*\. Change$/ })).toBeTruthy();
     await press('Load usual week');
     expect(useToast.getState().undo).not.toBeNull();
     expect(events.filter(([e]) => e === 'usual_week_loaded').map(([, p]) => p)).toEqual([{ replaced: false }, { replaced: true }]);
@@ -211,7 +211,7 @@ describe('step 2: plan the week', () => {
 
   test('+ Add a new recipe puts it on that day once saved', async () => {
     await weekStep();
-    await press('Add a dinner for Tuesday');
+    await press('Tuesday: Nothing planned, Tap to add a dinner');
     await press('+ Add a new recipe for Tuesday');
     expect(mockNavigate).toHaveBeenCalledWith('/recipes');
     const r = useRecipes.getState();
@@ -224,7 +224,7 @@ describe('step 2: plan the week', () => {
     });
     expect(useToast.getState().text).toBe('Saved and put on Tuesday');
     expect(mockNavigate).toHaveBeenLastCalledWith('/plan');
-    expect(screen.getByRole('button', { name: 'Tuesday: Halloumi traybake. Change' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Tuesday: Halloumi traybake, .*\. Change$/ })).toBeTruthy();
     expect(useRecipes.getState().returnTo).toBeNull();
   });
 });

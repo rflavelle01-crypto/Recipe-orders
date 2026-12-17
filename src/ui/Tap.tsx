@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colour } from './tokens';
@@ -21,7 +21,7 @@ type Props = Omit<PressableProps, 'style' | 'disabled' | 'ref'> & {
  * A real, labelled button with the design's focus ring (3 px #1F5FBF).
  * Every tappable thing in the app goes through this.
  */
-export function Tap({ style, disabled, onPress, current, pressed, checked, unavailable, accessibilityState, ...rest }: Props) {
+export function Tap({ style, disabled, onPress, current, pressed, checked, unavailable, accessibilityState, onFocus, onBlur, ...rest }: Props) {
   // react-native-web passes aria-pressed through; native reads accessibilityState.selected.
   const toggle = pressed !== undefined && Platform.OS === 'web' ? ({ 'aria-pressed': pressed } as object) : null;
 
@@ -29,6 +29,9 @@ export function Tap({ style, disabled, onPress, current, pressed, checked, unava
   // button stays focusable) over ours. Set the attribute on the element itself instead.
   const node = useRef<HTMLElement | null>(null);
   const off = !!disabled || !!unavailable;
+  // The focus ring is for keyboard users: the browser's :focus-visible says whether this focus
+  // came from the keyboard rather than a tap or click.
+  const [ring, setRing] = useState(false);
   useEffect(() => {
     const el = node.current;
     if (Platform.OS !== 'web' || !el?.setAttribute) return;
@@ -48,9 +51,18 @@ export function Tap({ style, disabled, onPress, current, pressed, checked, unava
       onPress={(e) => {
         if (!disabled) onPress?.(e);
       }}
+      onFocus={(e) => {
+        const el = node.current as (HTMLElement & { matches?: (q: string) => boolean }) | null;
+        setRing(Platform.OS === 'web' && !!el?.matches?.(':focus-visible'));
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setRing(false);
+        onBlur?.(e);
+      }}
       style={(state) => [
         style,
-        Platform.OS === 'web' && (state as { focused?: boolean }).focused
+        Platform.OS === 'web' && ring && (state as { focused?: boolean }).focused
           ? ({ outlineStyle: 'solid', outlineWidth: 3, outlineColor: colour.focus, outlineOffset: 2 } as ViewStyle)
           : null,
         !disabled && state.pressed ? { opacity: 0.85 } : null,

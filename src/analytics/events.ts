@@ -62,6 +62,10 @@ export type EventMap = {
   invite_accept_failed: { reason: 'invite_invalid' | 'invite_used' | 'invite_expired' | 'planner_full' | 'already_shared' | 'unknown' };
   member_removed: None;
   member_left: None;
+
+  // Without signal (milestone 8)
+  offline_copy_shown: { view: 'kitchen' | 'plan' | 'current' };
+  offline_ticks_sent: { count: number };
 };
 
 export type EventName = keyof EventMap;

@@ -1,0 +1,373 @@
+# Meal planner: product spec (v1)
+
+The design source is [`meal-planner-design.dc.html`](./meal-planner-design.dc.html), a clickable prototype. It's **reference, not production code**:
+
+- the markup gives layout, copy and styling;
+- `renderVals()` in its `<script>` gives the exact behaviour.
+
+When this spec and the prototype disagree on behaviour, the prototype wins, and the difference is raised with the product owner. Check the prototype before building or changing any screen.
+
+---
+
+## 1. Product principles (non-negotiable)
+
+- **Keep it simple. No unnecessary features.** Build only what the design shows. If something seems missing, suggest it; don't build it.
+- **No "select all" or "tick all" shortcuts** anywhere.
+- **One primary action per screen.** It sits in a bottom action bar above the tab bar. A secondary action (for example Save or Discard) sits to its left in an outline style.
+- **Mobile first.** Design at 390 px wide. Web first, then iOS from the same Expo codebase.
+- **Accessible as built.**
+  - Touch targets are at least 44 px.
+  - Every control is a real button, link or input with a label.
+  - Icon-only buttons have `aria-label` / `accessibilityLabel`.
+  - Text contrast is at least 4.5:1.
+  - Status changes are announced; toasts are live regions.
+- **Every feature is measurable.** The event list lives in `docs/analytics.md`. A feature isn't done until its events fire.
+- **British English** in all copy: "favourites", "colour", dates like "Tuesday 10 Nov".
+
+## 2. The model: two weeks at once
+
+- **Current week:** the week being lived now, planned and shopped the week before. It drives the **Home** and **Tonight** tabs.
+- **Plan week:** the following week, planned in the **Plan** tab. Finishing the plan ("Done · set this week") makes it the current week straight away (as the prototype does), and a fresh empty plan for the week after starts.
+- Weeks run Monday to Sunday.
+- "Today" comes from the device date in the household's timezone (Europe/London by default).
+- Everything is shared per **household**. Two adults use the same data, protected by Supabase row-level security per household.
+
+## 3. Navigation
+
+- A bottom tab bar has 5 tabs, each with an icon and a label: **Home · Tonight · Plan · Recipes · Usual**.
+- Switching tabs never loses state: the plan keeps its step, and recipe drafts keep their edits.
+- The **Plan** tab shows a small dot when the plan is past the stock take (step 2 or later) and you're on another tab.
+- The **Recipes** tab shows a dot when a recipe has unsaved changes.
+- The screen header has:
+  - a small uppercase eyebrow line (12 px, letter-spaced, grey);
+  - a title (28 px, display font);
+  - an optional back button or "New" button.
+
+## 4. Screens
+
+### 4.1 Home (the app opens here)
+
+A dark Tonight card, then three sections, each with a small uppercase heading.
+
+#### Tonight card
+
+- Dark background (`#1B1F1D`). The whole card is one button.
+- Shows "TONIGHT", the dinner name (28 px), and tags for the time ("30 min") and people ("For 2").
+- Adds a highlighted tag such as "1 ingredient missed in shop" when relevant.
+- The bottom bar reads "Ingredients and method →" and opens the Tonight tab.
+- If nothing is planned, the bottom bar reads "Choose tonight's dinner" and opens the meal picker for today in the current week.
+- "No meal needed" days show that text in place of the dinner name. The bottom bar reads "Choose tonight's dinner", but tapping opens the Tonight tab (prototype behaviour).
+
+#### SHOPPING
+
+**Top-up list card**
+
+- Appears only when something was missed in the shop and a dinner from today onwards still needs it.
+- Title "Top-up list", with a label: "N to get" in red, or "All got" in green.
+- Each row: round checkbox, item name, "For tonight" or "For Thu and Sat", and the pack size.
+- Ticking an item marks it bought and clears its "Missed in shop" flag on Tonight.
+
+**Next week's shop card**
+
+- Title, plus the date range, for example "16–22 Nov".
+- A status label:
+
+  | Status | Label colours |
+  |---|---|
+  | Not started | grey |
+  | In progress | amber |
+  | Ready to shop | blue |
+  | Completed | green |
+
+- A 4-segment progress bar labelled Stock / Week / Shop / Gaps: green for done, orange for current, grey for not started.
+- One line of detail and one primary button:
+
+  | Status | Detail line | Button |
+  |---|---|---|
+  | Not started | "Starts with a stock take" | Start |
+  | In progress | "Stock take started" or "4 of 7 days planned" | Continue |
+  | Ready to shop | "22 items on the list" or "3 of 22 got so far" | Go shopping, or Continue |
+  | Completed | "1 dinner missing something" or "Shopped · 22 items got" | Sort gaps, or Finish |
+
+- Each button jumps to the right Plan step.
+
+#### KITCHEN
+
+- One row: a box icon, "Update stock take", a summary line ("4 items at home · 1 to check" or "5 items to check") and a chevron.
+- Opens Plan → Stock take.
+
+#### THIS WEEK SO FAR
+
+Two tiles side by side (definitions in section 6):
+
+- **Items used**, for example "2 / 23 items used", with a bar.
+- **Dinners cooked**, for example "1 / 6 dinners cooked", with a bar.
+
+### 4.2 Tonight
+
+- Header eyebrow "Tonight · Tuesday 10 Nov"; the title is the dinner name.
+- Tags show the time and "For N people".
+- If anything was missed in the shop, a red notice reads: "Not captured in the shop: X. Cook without it or swap tonight's dinner."
+- **Ingredients** are scaled to tonight's number of people (`qty × serves / recipe base`) and formatted as in section 6. Missed items carry a "Missed in shop" tag.
+- **Method** is a numbered list of steps. With none: "No method saved for this recipe yet."
+- One outline button, "Swap tonight's dinner", opens the meal picker for today in the current week.
+- Other states: "No meal needed tonight." and "Nothing planned for tonight."
+
+### 4.3 Plan: a 4-step loop for the following week
+
+- A 4-step bar under the header, labelled **Stock · Week · Shop · Gaps**. You can tap back to any step already reached.
+- Eyebrow: "Planning 16 Nov · step N of 4".
+
+#### Step 1: Stock take ("What's at home?")
+
+- Intro: "Check what's left from this week, and add anything else in the cupboard. What you have comes off next week's list."
+- The "AT HOME" list has a counter: "N to check" in orange, or "All checked" in green.
+- Each row shows the name and "amount · note" (for example "225g · Unopened"), with a **Have / Gone** pair of buttons.
+  - Have is green when selected; Gone is dark.
+  - Tapping a selected button clears it.
+- The list is seeded from what's left of the current week. **The seed rule is an open question** (section 9).
+- "+ Add something else you have" opens the ingredient search. An added item defaults to Have, with one pack and the note "Added by you".
+- A notice shows items carried over from last week ("Buy later" items, section 6).
+- Action bar:
+  - **Save** (secondary): keeps progress, goes to Home and shows the toast "Stock take saved". This is how mid-week stock updates work.
+  - **Next: plan the week** (primary): disabled until every item is Have or Gone, showing "Next · N to check" while waiting.
+
+#### Step 2: Plan the week
+
+- The week starts **empty**. **Load usual week** fills it. If that replaces a planned week, the toast offers Undo.
+- Hint: "Tap a day to add a dinner, or start from your usual week." Once something is planned: "Tap a day to change it."
+- Seven day cards. Each has the day and date, the meal name, its time and a chevron.
+  - A green line "Uses X from home" appears when the dinner uses stock.
+  - A people stepper (−, person icon + number, +) runs from 1 to 8.
+  - An empty day has a dashed border and reads "Nothing planned · Tap to add a dinner".
+  - A "No meal needed" day has an amber card and reads "Nothing to buy".
+- **Unused stock warning**, shown before the shop once at least one day has a dinner or "No meal needed": "Not used by any dinner yet: Halloumi. Swap in a meal that uses it before it goes to waste."
+- **REGULARS**: "Everyday things. Ticked ones go on this week's shop."
+  - Square checkbox rows with name and pack size.
+  - Defaults: milk, bread and eggs ticked; toilet roll, washing-up liquid and bin bags unticked.
+  - Regulars are separate from recipes and never subtract stock.
+- Primary button: "Confirm week · N items". Disabled as "Add a dinner first" until at least one dinner is planned.
+
+#### Step 3: Shop
+
+- Mode buttons:
+  - **In store** (selected, "Tick as you shop").
+  - **Online**: greyed out, dashed border, "Coming soon". Tapping it shows the toast "Online ordering is coming soon".
+- A progress card: "N of M got", with a bar.
+- Hint: "Tick each item as it goes in the trolley. Leave anything you can't get."
+- The list is grouped by aisle in this order: Fruit & veg, Meat & fish, Bakery, Dairy & eggs, Cupboard, Regulars. **Every item starts unticked.**
+- Each row: round checkbox, name, a line such as "Need 1.1kg · 300g at home · Fajitas, Thai curry +2", and "2 × 500g". Ticked rows are struck through.
+- Empty list: "Nothing to buy. Everything this week needs is already at home."
+- Primary button: "Finish shop · N not got", or "Finish shop" when everything is ticked.
+
+#### Step 4: Gaps ("Anything missing?")
+
+- Each dinner that needs an unticked ingredient gets a card: day and date, dinner name, and "Missing: Coconut milk" in red.
+- Three buttons:
+  - **Swap meal** opens the picker. Meals that use only what you've got come first, marked "Uses only what you've got"; others say "Needs N things you didn't buy".
+  - **Buy later** carries the item over to the following week's list.
+  - **Cook without** keeps the dinner as it is.
+- A resolved card shows a green tick and its status.
+- Nothing missing: "Every recipe is covered."
+- Footer line: "Once you're done, Home shows this week from Mon 16 Nov."
+- Primary button: "Sort N dinners to finish" (disabled) until every card is resolved, then "Done · set this week".
+
+### 4.4 Meal picker (bottom sheet)
+
+- Title: the day and date, prefixed "Tonight ·" for the current week. Drag handle and close button.
+- A search box at the top.
+- First option: **No meal needed**, an amber card with "eating out, away…". Never call it "takeaway".
+- Then the recipes:
+  - when planning, meals that use unused stock come first, with "Uses X from home";
+  - in gap-fix mode, the ranking from 4.3 step 4 applies.
+- Last: "+ Add a new recipe for Tuesday". It opens Recipes → Add; after the recipe is saved it lands on that day and you return to where you were.
+- Every swap shows a toast with **Undo**.
+
+### 4.5 Recipes
+
+#### List screen
+
+- A search box, then recipe cards: name, "time · makes N · N ingredients", and a green tag showing which days it's used in the plan.
+- A "New" button in the header.
+- Unsaved draft banner: "Unsaved changes · X isn't saved yet · Resume".
+
+#### Add sheet: three ways
+
+- **Paste a link.** Validates the URL ("Paste a recipe link first.", "That doesn't look like a link…"), shows "Importing…", then opens a draft with the note "Imported from the link. Check the amounts, then save."
+- **Photo of a cookbook page.** Shows "Reading the page…", then opens a draft with the note "Read from your photo. Check every amount before saving."
+- **Write your own.** Opens an empty draft.
+
+#### Editor
+
+- **Recipe name** input. The error "Give the recipe a name to save it." shows inline, with `aria-invalid`.
+- **Recipe makes N** stepper, 1 to 12, with the hint "We scale it to who's eating each night".
+- **Ingredients** list. Each has − / + buttons (steps: 50 g for weights, ½ for jars, 1 otherwise) and a delete button.
+- "+ Add ingredient" opens the ingredient search.
+- **Method steps.** Imported recipes have them. An editable step list (add, edit, reorder, delete) in the same visual style. *This is the one agreed addition beyond the prototype.*
+- Action bar: **Discard** (secondary) and **Save recipe** (primary, dark). With no changes: "No changes", disabled.
+- Saving needs at least one ingredient.
+- Leaving with unsaved changes opens a sheet: "Save changes to X?" with Save changes / Discard changes / Keep editing.
+- Drafts survive tab switches.
+
+### 4.6 Usual
+
+- A **read-only** view of the standard week: 7 rows of day, meal, and "time · for N".
+- Used by "Load usual week". No editing in v1.
+
+### 4.7 Shared components
+
+| Component | Notes |
+|---|---|
+| Toast | Dark, above the action bar, optional Undo, about 3 s (5 s with Undo) |
+| Bottom sheet | Handle, title, close button, scrim that closes on tap |
+| Segmented pair | Have / Gone |
+| Round tick checkbox | Shop and top-up |
+| Square checkbox | Regulars |
+| People stepper | 1–8 |
+| Status label | Next week's shop |
+| Section heading | Small uppercase |
+| Card | White, 1 px `#E2E4DE` border, 16 px radius |
+
+## 5. Visual tokens
+
+| Token | Value |
+|---|---|
+| Background | `#F4F5F1` |
+| Surface | `#FFFFFF` |
+| Ink | `#1B1F1D` |
+| Muted text | `#5B635F` |
+| Border | `#E2E4DE` |
+| Divider | `#EEF0EB` |
+| Primary (brand orange) | `#B93A12` |
+| Success green | `#2E6A4E` |
+| Success tint | `#E7F0EA` (text `#1F4A36`) |
+| Amber tint | `#FDF0D2` (border `#F0DCA8`, text `#4A3304`) |
+| Error | `#A32D0C` (tint `#FBE4DA`) |
+| Info tint | `#DCE8F7` (text `#183B66`) |
+| Dark-card chip | `#2E3431` |
+| Checkbox border | `#858C87` |
+| Focus ring | `#1F5FBF`, 3 px |
+
+- **Type:** "Bricolage Grotesque" 700 for display (titles and numbers); "Inter" 400–700 for body. Body 15 px; secondary text 13–14 px; eyebrows and labels 12–13 px uppercase with 0.05–0.06em tracking.
+- **Shape:** cards 16 px radius; the Tonight card 20 px; sheets 24 px at the top; pills and buttons fully rounded.
+- **Spacing:** screen padding 20 px; 24 px between Home sections; 8–14 px inside cards.
+- **Icons:** simple stroke icons (24 px in tabs, 16–20 px inline). No emoji.
+
+## 6. Domain rules (unit-test all of these)
+
+### Ingredient catalogue
+
+Each item has a name, a unit (`g`, `fillets`, `cloves`, `tins`, `jars`, `sheets`, `pots` or none), an aisle, a pack size and a pack label. The prototype's `CAT` constant is the seed list.
+
+### Scaling
+
+The amount for a day is `ingredient.q × day.serves / recipe.base`.
+
+### Formatting
+
+- Grams: below 1000 shows as "350g"; 1000 and over shows in kg to one decimal ("1.1kg").
+- Halves show as "½".
+- Units are singular at 1 or less ("1 tin", "½ jar").
+- Unitless items show as a bare number.
+
+### Weekly list
+
+1. Add up the scaled amounts per ingredient across planned dinners. "No meal needed" and empty days add nothing.
+2. Subtract stock marked **Have**.
+3. If the remainder is zero or less, leave the item off the list.
+4. Otherwise round up to whole packs: `packs = ceil(remainder / pack)`.
+5. Carried-over items are merged into the demand before stock is subtracted: each adds a token amount, so the item ends up as at least one pack, unless it's covered by stock marked Have (prototype behaviour). Its source line reads "carried over".
+6. Add one of each ticked regular.
+
+### After the shop
+
+- **Missing:** an ingredient row left unticked. Regulars never count as missing for dinners.
+- **Gap cards:** one per dinner with a missing ingredient. All must be resolved (swapped, buy later, or cook without) before finishing.
+
+### When the plan is finished
+
+- Ingredients marked **Buy later** carry over to the next plan.
+- Missing ingredients for dinners marked **Buy later** or **Cook without** become the new current week's "missed in shop" set. That set drives the Tonight flags and the Home top-up list.
+- Stock answers, extra stock items, ticks and gap choices reset. Regulars go back to their defaults.
+
+### Current week
+
+- **Top-up list:** the missed items whose last use in the current week is today or later. Ticking one marks it bought and removes the Tonight flag.
+- **Items used:** the distinct ingredients used by the current week's dinners. An ingredient counts as used once its last planned use falls before today.
+- **Dinners cooked:** the planned dinners before today.
+
+### Plan week
+
+- **Unused stock:** items marked Have that no planned dinner uses.
+- **Next week's status:**
+
+  | Status | Rule |
+  |---|---|
+  | Completed | shop finished (Gaps step reached) |
+  | Ready to shop | Shop step reached |
+  | In progress | anything answered or planned, or Week step reached |
+  | Not started | otherwise |
+
+### Test fixture
+
+The prototype's usual week with every leftover marked Have and default regulars gives a **22-item list** (19 ingredients + 3 regulars).
+
+### Agreed details from the prototype
+
+- Picking a recipe for a day sets serves to 4 if the recipe makes 4 or more, otherwise 2. "No meal needed" keeps 2.
+- An ingredient added in the editor starts at `min(pack, 200)` g for weights, otherwise 1. Steppers never go below one step.
+- Saving with no ingredients shows the toast "Add at least one ingredient to save".
+- A recipe saved from the picker's "+ Add a new recipe" lands on that day with the toast "Saved and put on Tuesday"; on the Gaps step, that day counts as swapped.
+- Other save toasts: "Saved" (existing) and "Saved to your recipes" (new).
+- Swapped gap cards stay listed, reading "Swapped in. Nothing missing now."
+- Finishing shows the toast "Week of 16 Nov is set. Home now shows it." and goes to Home.
+- Picker toast: "Tuesday: Chicken fajitas" (or "Tuesday: no meal needed"), with Undo. Undo restores both weeks and the gap choices.
+- Load usual week toast: "Usual week loaded" (with Undo only if something was planned).
+- Toasts last 2.8 s, or 5 s with Undo.
+- The picker hides the day's current meal. "No meal needed" is hidden when it's already set.
+- The Usual screen's eyebrow is "Your standards"; its title "Usual week". Recipes eyebrow is "N recipes"; Home eyebrow is today's date, title "Home".
+- Editor eyebrow: "New recipe", "Unsaved changes" or "Recipe"; title is the name or "Untitled recipe".
+- Ticks on the top-up list can be undone by tapping again.
+
+## 7. Data model (Supabase)
+
+A proposal; the agreed migration is in `supabase/migrations/`.
+
+| Table | Fields |
+|---|---|
+| `households` | |
+| `household_members` | user ↔ household, role |
+| `ingredients` | global catalogue plus household custom items: name, unit, aisle, pack_size, pack_label |
+| `recipes` | household_id, name, time_label, base_servings, source (`house`, `imported`, `cookbook`), source_url |
+| `recipe_ingredients` | recipe_id, ingredient_id, qty, position |
+| `recipe_steps` | recipe_id, position, text |
+| `usual_week` | household_id, weekday 0–6, recipe_id or `no_meal`, serves |
+| `weeks` | household_id, week_start (a Monday), status (`plan`, `current`, `past`), plan_step, plan_step_max |
+| `week_days` | week_id, weekday, recipe_id or `no_meal` or null, serves |
+| `stock_items` | week_id, ingredient_id, qty, note, status (`have`, `gone` or null), added_by_user |
+| `regulars` | household_id, name, pack_label, default_on |
+| `week_regulars` | week_id, regular_id, on |
+| `shopping_ticks` | week_id, item_key, ticked |
+| `gap_resolutions` | week_id, weekday, choice (`swapped`, `later`, `without`) |
+| `carry_over` | from_week_id, ingredient_id |
+| `missed_items` | week_id, ingredient_id, topped_up_at |
+
+- Row-level security on every table, by household.
+- Seed the development database with the prototype's catalogue, its 8 recipes with their steps, the usual week and the regulars.
+
+## 8. Recipe import
+
+- **Link:** fetch the page server-side in a Supabase Edge Function. Parse the schema.org `Recipe` JSON-LD for name, yield, ingredients and steps. Map ingredient lines to the catalogue with a confidence score, and flag anything that doesn't match for review.
+- **Cookbook photo:** upload to Storage, then an Edge Function calls the Claude API with vision. It returns structured JSON (name, servings, ingredients with quantity and unit, and steps), checked against a schema.
+- Both routes land in the editor as an **unsaved draft** with the review note. Nothing is saved without the user tapping Save.
+- Failures show a clear message and a retry. A failed import never leaves a half-saved recipe.
+
+## 9. Out of scope for v1 / open questions
+
+Don't build these; ask if they block you.
+
+- Online basket ordering. There are no public Tesco, Asda or M&S basket APIs, so it stays "Coming soon".
+- Editing the usual week (read-only for now).
+- Adding custom regulars, and remembering last week's regulars.
+- **Seeding the stock take from the current week.** Proposal: anything bought and not fully used by its planned dinners, plus dinners skipped. Confirm the rule before building it.
+- More Home cards: prep reminders for tomorrow, use-it-up alerts, a week-at-a-glance strip, a waste count.

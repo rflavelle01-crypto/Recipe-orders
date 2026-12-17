@@ -1,0 +1,54 @@
+# Analytics
+
+PostHog, EU cloud (`https://eu.i.posthog.com`). Source of truth for event names and properties: `src/analytics/events.ts`. This page mirrors it.
+
+## Rules
+
+- **One module.** All tracking goes through `track()` in `src/analytics`. Nothing else imports PostHog.
+- **No personal data.** Properties are numbers, booleans or fixed lower-case values only: no recipe text, free-text names, emails or URLs. `sanitise()` enforces it (throws in development, drops the property in production). On web, URL properties PostHog adds itself (`$current_url`, `$pathname`, `$referrer`…) are stripped in `before_send`.
+- **Consent on web.** Analytics start only after the user taps Allow on the consent banner. "No thanks" keeps them off. The choice is stored on the device. On iOS they start with the app.
+- **Nothing else captured.** Autocapture, page views, page leaves and session recording are off. No person profiles.
+- **Done means measured.** A feature isn't done until its events fire, with a test that checks them (use `onTrack()` to observe events in tests).
+- **No key, no network.** Without `EXPO_PUBLIC_POSTHOG_KEY`, events are logged to the console in development and sent nowhere.
+
+PostHog project settings to set once: data region EU; "Discard client IP data" on.
+
+## Events
+
+| Area | Event | Properties |
+|---|---|---|
+| Navigation | `tab_viewed` | `tab`: home, tonight, plan, recipes, usual |
+| Home | `home_tonight_opened` | |
+| | `topup_item_ticked` | `ticked` |
+| | `next_shop_cta_tapped` | `status`: not_started, in_progress, ready, completed |
+| Stock take | `stock_take_started` | |
+| | `stock_item_marked` | `value`: have, gone |
+| | `stock_item_added` | |
+| | `stock_take_saved` | `open_count` |
+| | `stock_take_completed` | `have`, `gone` |
+| Planning | `usual_week_loaded` | `replaced` |
+| | `day_meal_set` | `source`: plan, tonight, gap; `weekday` 0–6 |
+| | `no_meal_set` | `source`; `weekday` |
+| | `serves_changed` | `serves` |
+| | `regular_toggled` | `on` |
+| | `unused_stock_warning_shown` | `count` |
+| | `week_confirmed` | `dinners`, `items` |
+| Shop | `shop_started` | `mode`: store, online |
+| | `shop_item_ticked` | `ticked` |
+| | `online_coming_soon_tapped` | |
+| | `shop_finished` | `got`, `not_got` |
+| Gaps and finishing | `gap_resolved` | `choice`: swapped, later, without |
+| | `plan_finished` | `dinners`, `missed`, `carried` |
+| Recipes | `recipe_import_started` | `method`: link, photo, manual |
+| | `recipe_import_succeeded` | `method`, `ingredients`, `unmatched` |
+| | `recipe_import_failed` | `method`, `reason`: invalid_url, fetch_failed, no_recipe_found, unreadable_photo, timeout, unknown |
+| | `recipe_saved` | `is_new`, `ingredients`, `steps` |
+| | `recipe_discarded` | `is_new` |
+| | `unsaved_prompt_shown` | |
+| Undo | `undo_used` | |
+
+Properties beyond the brief (`weekday`, counts on `plan_finished`, `recipe_saved` and import events, `open_count`, `have`/`gone`, `replaced`, `ticked`, `on`) are IDs and counts only.
+
+## Funnel
+
+`stock_take_started → week_confirmed → shop_started → shop_finished → plan_finished`

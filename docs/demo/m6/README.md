@@ -29,11 +29,13 @@ Screenshots at 390 × 844, from the app running against local Supabase as a new 
 - **Analytics:** `home_tonight_opened`, `topup_item_ticked {ticked}`, `next_shop_cta_tapped {status}`, `day_meal_set` / `no_meal_set` with `source: tonight`.
 - **Preview:** starts part-way through a week as the prototype does (this week is the usual week, coconut milk missed), kept on the device.
 
-## To approve
+## Approved (17 Dec)
 
 - The finish toast for a week finished before its Monday: "Week of 21 Dec is set. Home shows it from Monday." (the prototype's "Home now shows it." would be untrue until Monday).
 - New: "We couldn’t load this week. Check your connection and try again." with "Try again".
 - The Tonight card's screen-reader label on a night without a dinner says what a tap does, rather than "Open ingredients and method".
+
+The Usual tab, still a placeholder, goes in milestone 8.
 
 ## Checks
 

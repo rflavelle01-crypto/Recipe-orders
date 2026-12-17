@@ -2,7 +2,9 @@
 
 The app is hosted free on GitHub Pages at:
 
-**https://rflavelle01-crypto.github.io/recipe-orders/**
+**https://rflavelle01-crypto.github.io/Recipe-orders/**
+
+The capital R matches the repo name. Use it exactly, in Supabase too.
 
 The database is a Supabase project. Every merge to `main` runs **Deploy web** (`.github/workflows/deploy-web.yml`). That workflow applies new database migrations, builds the website and publishes it.
 
@@ -16,8 +18,8 @@ The database is a Supabase project. Every merge to `main` runs **Deploy web** (`
 
 ### 2. Point Supabase sign-in at the website
 In **Authentication → URL Configuration**:
-- **Site URL:** `https://rflavelle01-crypto.github.io/recipe-orders`
-- **Redirect URLs:** add `https://rflavelle01-crypto.github.io/recipe-orders/auth/callback`
+- **Site URL:** `https://rflavelle01-crypto.github.io/Recipe-orders`
+- **Redirect URLs:** add `https://rflavelle01-crypto.github.io/Recipe-orders/auth/callback`
 
 ### 3. Let sign-in emails reach both of you
 Supabase's built-in email only sends to members of your Supabase organisation, and only a few emails an hour. To email your partner too, either:

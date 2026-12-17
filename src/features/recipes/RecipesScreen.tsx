@@ -1,12 +1,27 @@
-import { Header } from '@/ui/Header';
-import { Placeholder } from '@/ui/Placeholder';
-import { Screen } from '@/ui/Screen';
+import { useEffect } from 'react';
 
-// Shell only: the real screen arrives in milestone 3.
+import { useRecipes } from '@/recipes/store';
+
+import { AddRecipeSheet } from './AddRecipeSheet';
+import { IngredientSheet } from './IngredientSheet';
+import { RecipeEditor } from './RecipeEditor';
+import { RecipeList } from './RecipeList';
+import { UnsavedSheet } from './UnsavedSheet';
+
+/** Recipes tab: the list, or the editor while a draft is open. Sheets sit on top of either. */
 export function RecipesScreen() {
+  const editing = useRecipes((s) => !!s.draft);
+  const load = useRecipes((s) => s.load);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   return (
-    <Screen header={<Header eyebrow={'Recipes'} title="Recipes" />}>
-      <Placeholder milestone={3} />
-    </Screen>
+    <>
+      {editing ? <RecipeEditor /> : <RecipeList />}
+      <AddRecipeSheet />
+      <IngredientSheet />
+      <UnsavedSheet />
+    </>
   );
 }

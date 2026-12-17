@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseIcon } from './icons';
@@ -18,7 +18,9 @@ type Props = {
 export function BottomSheet({ visible, title, onClose, children }: Props) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    // On web the sheet appears and goes at once, as in the prototype: a closing animation keeps the
+    // focus trap alive for 300 ms and swallows typing in the screen underneath.
+    <Modal visible={visible} transparent animationType={Platform.OS === 'web' ? 'none' : 'slide'} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colour.scrim, justifyContent: 'flex-end' }}>
         <Pressable
           accessibilityLabel="Close"

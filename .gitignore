@@ -19,3 +19,4 @@ playwright-report/
 
 expo-env.d.ts
 # @end expo-cli
+dist-preview/

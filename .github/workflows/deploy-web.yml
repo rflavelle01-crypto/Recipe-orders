@@ -24,6 +24,23 @@ jobs:
   database:
     runs-on: ubuntu-latest
     steps:
+      - name: Check the deploy settings
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          missing=""
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing secret SUPABASE_ACCESS_TOKEN,"
+          [ -n "$SUPABASE_DB_PASSWORD" ] || missing="$missing secret SUPABASE_DB_PASSWORD,"
+          [ -n "$SUPABASE_PROJECT_REF" ] || missing="$missing variable SUPABASE_PROJECT_REF,"
+          [ -n "$SUPABASE_ANON_KEY" ] || missing="$missing variable SUPABASE_ANON_KEY,"
+          if [ -n "$missing" ]; then
+            echo "::error title=Deploy settings missing::Add in Settings > Secrets and variables > Actions (docs/deploy.md step 4):${missing%,}"
+            exit 1
+          fi
+          echo "All deploy settings are present."
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:

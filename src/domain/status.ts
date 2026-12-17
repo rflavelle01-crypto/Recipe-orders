@@ -100,3 +100,16 @@ export function goToStep(stepMax: PlanStep, step: PlanStep): { step: PlanStep; s
 export function planHint(planned: number): string {
   return planned ? 'Tap a day to change it.' : 'Tap a day to add a dinner, or start from your usual week.';
 }
+
+export const STEP_TITLES = ["What's at home?", 'Plan the week', 'Shop', 'Anything missing?'] as const;
+
+/** Each step's label in the Plan step bar: "Step 2 of 4: Week, current". */
+export function stepBarLabel(i: number, step: PlanStep, stepMax: PlanStep): string {
+  const state = i === step ? 'current' : i <= stepMax ? 'done' : 'not started yet';
+  return `Step ${i + 1} of 4: ${STEP_NAMES[i]}, ${state}`;
+}
+
+/** The Plan tab's dot note while the plan is past the stock take, e.g. "in progress: Week". */
+export function planDotNote(step: PlanStep): string | null {
+  return step > 0 ? `in progress: ${STEP_NAMES[step]}` : null;
+}

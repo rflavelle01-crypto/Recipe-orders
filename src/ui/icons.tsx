@@ -58,3 +58,13 @@ export const UpIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
 export const DownIcon = ({ size = 18, color, strokeWidth = 2 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Path d="M6 9l6 6 6-6" /></Svg>
 );
+export const PersonIcon = ({ size = 13, color, strokeWidth = 2.2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Circle cx="12" cy="8" r="4" /><Path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></Svg>
+);
+/** "No meal needed": a carrier bag. */
+export const BagIcon = ({ size = 22, color, strokeWidth = 1.8 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M5 8h14l-1.5 12h-11z" /><Path d="M9 8V6a3 3 0 016 0v2" /></Svg>
+);
+export const TickIcon = ({ size = 14, color, strokeWidth = 3 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M5 12l5 5L20 7" /></Svg>
+);

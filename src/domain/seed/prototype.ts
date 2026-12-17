@@ -59,7 +59,7 @@ export const MEALS: Recipe[] = [
 /** The household's usual week, Monday first. */
 export const USUAL: Day[] = [ { meal: 'fajitas', serves: 2 }, { meal: 'thai', serves: 2 }, { meal: 'salmon', serves: 2 }, { meal: 'bolognese', serves: 2 }, { meal: 'none', serves: 2 }, { meal: 'chorizo', serves: 2 }, { meal: 'shepherds', serves: 4 } ];
 
-/** Demo stock-take rows (the seed rule for real data is still an open question). */
+/** The preview's stock-take rows (real households seed from last week's leftovers: see `leftoverStock`). */
 export const LEFTOVERS: StockSeed[] = [
   { k: 'chorizo', q: 225, note: 'Unopened · pasta was skipped' },
   { k: 'penne', q: 500, note: 'Unopened · pasta was skipped' },

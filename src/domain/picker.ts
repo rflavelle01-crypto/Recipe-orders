@@ -64,3 +64,8 @@ export function offerNoMeal(current: string | null, query = ''): boolean {
   const q = query.trim().toLowerCase();
   return current !== NO_MEAL && (!q || 'no meal needed'.includes(q));
 }
+
+/** The picker's empty search: "No recipes match “katsu”." */
+export function noRecipeMatchPicker(query: string): string {
+  return `No recipes match “${query}”.`;
+}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Tap } from './Tap';
@@ -5,7 +6,7 @@ import { Text } from './Text';
 import { colour, font, minTarget } from './tokens';
 
 type Props = {
-  value: number | string;
+  value: ReactNode;
   /** The group's label, e.g. "Recipe makes 2 servings". */
   label: string;
   lessLabel: string;
@@ -28,7 +29,7 @@ export function Stepper({ value, label, lessLabel, moreLabel, onLess, onMore, le
   return (
     <View role="group" aria-label={label} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colour.background, borderRadius: 22 }}>
       {btn('−', lessLabel, onLess, lessDisabled)}
-      <Text style={{ minWidth: 24, textAlign: 'center', fontFamily: font.semibold }}>{value}</Text>
+      {typeof value === 'object' ? value : <Text style={{ minWidth: 24, textAlign: 'center', fontFamily: font.semibold }}>{value}</Text>}
       {btn('+', moreLabel, onMore, moreDisabled)}
     </View>
   );

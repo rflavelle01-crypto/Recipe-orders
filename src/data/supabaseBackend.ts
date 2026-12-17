@@ -1,8 +1,22 @@
 import { useSession } from '@/auth/session';
-import { cleanSteps, type Aisle, type Catalogue, type Draft, type Recipe, type RecipeSource, type Unit } from '@/domain';
+import {
+  cleanSteps,
+  emptyWeek,
+  NO_MEAL,
+  type Aisle,
+  type Answers,
+  type Catalogue,
+  type Day,
+  type Draft,
+  type PlanStep,
+  type Recipe,
+  type RecipeSource,
+  type StockSeed,
+  type Unit,
+} from '@/domain';
 import { supabase } from '@/lib/supabase';
 
-import type { Backend } from './backend';
+import type { Backend, PlanData } from './backend';
 
 type IngredientRow = { id: string; name: string; unit: Unit; aisle: Aisle; pack_size: number; pack_label: string };
 type RecipeRow = {
@@ -14,6 +28,34 @@ type RecipeRow = {
   recipe_ingredients: { ingredient_id: string; qty: number; position: number }[];
   recipe_steps: { position: number; text: string }[];
 };
+
+type DayRow = { weekday: number; kind: 'meal' | 'no_meal' | null; recipe_id: string | null; serves: number };
+type WeekRow = {
+  id: string;
+  week_start: string;
+  plan_step: number;
+  plan_step_max: number;
+  week_days: DayRow[];
+  stock_items: { ingredient_id: string; qty: number; note: string; status: 'have' | 'gone' | null; added_by_user: boolean; position: number; updated_at: string }[];
+  week_regulars: { regular_id: string; on: boolean }[];
+  carry_over: { ingredient_id: string }[];
+};
+
+const toDay = (r: Pick<DayRow, 'kind' | 'recipe_id' | 'serves'>): Day => ({
+  meal: r.kind === 'no_meal' ? NO_MEAL : r.kind === 'meal' ? r.recipe_id : null,
+  serves: r.serves,
+});
+
+const fromDay = (d: Day) => ({
+  kind: d.meal === NO_MEAL ? 'no_meal' : d.meal ? 'meal' : null,
+  recipe_id: d.meal && d.meal !== NO_MEAL ? d.meal : null,
+  serves: d.serves,
+});
+
+function must<T>(r: { data: T | null; error: unknown }): T {
+  if (r.error) throw r.error;
+  return r.data as T;
+}
 
 const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
 
@@ -64,5 +106,86 @@ export const supabaseBackend: Backend = {
     });
     if (error) throw error;
     return { ...draft, id: data as string, name: draft.name.trim(), steps };
+  },
+
+  async loadPlan(): Promise<PlanData> {
+    const householdId = useSession.getState().householdId;
+    if (!householdId) throw new Error('No household');
+    const weekId = must(await supabase.rpc('ensure_plan_week', { p_stock: [] })) as string;
+    const [week, regulars, usual] = await Promise.all([
+      supabase
+        .from('weeks')
+        .select(
+          'id,week_start,plan_step,plan_step_max,week_days(weekday,kind,recipe_id,serves),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id)',
+        )
+        .eq('id', weekId)
+        .single<WeekRow>(),
+      supabase.from('regulars').select('id,name,pack_label,default_on').eq('household_id', householdId).order('position'),
+      supabase.from('usual_week').select('weekday,kind,recipe_id,serves').eq('household_id', householdId),
+    ]);
+    const w = must(week);
+    const regs = must(regulars) as { id: string; name: string; pack_label: string; default_on: boolean }[];
+    const usualRows = must(usual) as DayRow[];
+
+    const days = emptyWeek();
+    for (const r of w.week_days) days[r.weekday] = toDay(r);
+    const usualWeek = emptyWeek();
+    for (const r of usualRows) usualWeek[r.weekday] = toDay(r);
+
+    // Seeded rows first in their order, then items added by hand in the order they were added.
+    const items = [...w.stock_items].sort((a, b) => a.position - b.position || a.updated_at.localeCompare(b.updated_at));
+    const seed = (i: WeekRow['stock_items'][number]): StockSeed => ({ k: i.ingredient_id, q: Number(i.qty), note: i.note });
+    const answers: Answers = {};
+    for (const i of items) if (i.status) answers[i.ingredient_id] = i.status;
+    const regularsOn: Record<string, boolean> = {};
+    for (const r of regs) regularsOn[r.id] = r.default_on;
+    for (const r of w.week_regulars) regularsOn[r.regular_id] = r.on;
+
+    return {
+      weekId: w.id,
+      weekStart: w.week_start,
+      regulars: regs.map((r) => ({ k: r.id, label: r.name, packLabel: r.pack_label, on: r.default_on })),
+      usual: usualWeek,
+      week: {
+        step: w.plan_step as PlanStep,
+        stepMax: w.plan_step_max as PlanStep,
+        days,
+        stock: items.filter((i) => !i.added_by_user).map(seed),
+        extra: items.filter((i) => i.added_by_user).map(seed),
+        answers,
+        carry: w.carry_over.map((c) => c.ingredient_id),
+        regularsOn,
+        ticked: {},
+        fixes: {},
+      },
+    };
+  },
+
+  async setDays(weekId, days) {
+    must(
+      await supabase
+        .from('week_days')
+        .upsert(days.map(({ weekday, day }) => ({ week_id: weekId, weekday, ...fromDay(day), updated_at: new Date().toISOString() })), { onConflict: 'week_id,weekday' }),
+    );
+  },
+
+  async setAnswer(weekId, k, value) {
+    must(await supabase.from('stock_items').update({ status: value }).eq('week_id', weekId).eq('ingredient_id', k));
+  },
+
+  async addStock(weekId, item) {
+    must(
+      await supabase
+        .from('stock_items')
+        .upsert({ week_id: weekId, ingredient_id: item.k, qty: item.q, note: item.note, status: 'have', added_by_user: true, position: 1000, updated_at: new Date().toISOString() }, { onConflict: 'week_id,ingredient_id' }),
+    );
+  },
+
+  async setRegular(weekId, k, on) {
+    must(await supabase.from('week_regulars').upsert({ week_id: weekId, regular_id: k, on }, { onConflict: 'week_id,regular_id' }));
+  },
+
+  async setStep(weekId, step, stepMax) {
+    must(await supabase.from('weeks').update({ plan_step: step, plan_step_max: stepMax }).eq('id', weekId));
   },
 };

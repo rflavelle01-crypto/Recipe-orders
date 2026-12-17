@@ -34,13 +34,14 @@ export type RecipesSheet = 'add' | 'ing' | 'unsaved' | null;
 export type Pending = { type: 'open'; id: string } | { type: 'add' } | { type: 'list' } | null;
 
 /** Where a new recipe goes once saved: started from the picker's "+ Add a new recipe for Tuesday". */
-export type ReturnTo = { ctx: 'plan'; day: number };
+/** `plan`: a day of the week being planned. `cur`: tonight, in the current week. */
+export type ReturnTo = { ctx: 'plan' | 'cur'; day: number };
 
 type ReturnHandler = (rt: ReturnTo, recipe: Recipe) => void;
-let onReturn: ReturnHandler | null = null;
-/** The Plan tab puts a recipe saved from its picker on the day it was for. */
-export function registerReturn(fn: ReturnHandler) {
-  onReturn = fn;
+const onReturn = new Map<ReturnTo['ctx'], ReturnHandler>();
+/** The Plan and Tonight tabs put a recipe saved from their picker on the day it was for. */
+export function registerReturn(ctx: ReturnTo['ctx'], fn: ReturnHandler) {
+  onReturn.set(ctx, fn);
 }
 
 export const SAVE_FAILED = 'Couldn’t save. Check your connection and try again.';
@@ -193,7 +194,8 @@ export const useRecipes = create<State & Actions>((set, get) => {
         const rt = get().returnTo;
         set({ recipes, saving: false });
         clearDraft();
-        if (rt && onReturn) onReturn(rt, r);
+        const back = rt && onReturn.get(rt.ctx);
+        if (rt && back) back(rt, r);
         else showToast(saveToast(isNew));
         track('recipe_saved', { is_new: isNew, ingredients: r.ings.length, steps: cleanSteps(r.steps).length });
         return true;

@@ -1,4 +1,4 @@
-import type { Catalogue, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
+import type { Catalogue, CurrentWeek, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
 
 export type KitchenData = { cat: Catalogue; recipes: Recipe[] };
 
@@ -11,6 +11,14 @@ export type PlanData = {
   /** The usual week, Monday first. */
   usual: Day[];
   week: PlanWeek;
+};
+
+/** A finished week being lived: what Home and Tonight show. */
+export type CurrentData = {
+  weekId: string;
+  /** Its Monday, as an ISO date. */
+  weekStart: string;
+  week: CurrentWeek;
 };
 
 /** Where the household's data lives: Supabase, or local sample data in preview mode. */
@@ -36,6 +44,21 @@ export interface Backend {
    * and a fresh plan starts with the carried-over items and the leftovers as its stock take.
    */
   finishPlan(weekId: string, done: FinishedPlan): Promise<void>;
+
+  /**
+   * The finished week that starts on `monday` (ISO date), or null. A plan finished early
+   * waits until its Monday, so Home keeps showing the week you're in.
+   */
+  loadCurrent(monday: string): Promise<CurrentData | null>;
+  /**
+   * Choosing tonight's dinner with no finished week this Monday: starts an empty one.
+   * Null if the plan week starts this Monday (it's finished from the Plan tab).
+   */
+  startCurrent(monday: string): Promise<CurrentData | null>;
+  /** Tonight's picker: a day of the current week. */
+  setCurrentDay(weekId: string, weekday: number, day: Day): Promise<void>;
+  /** Home's top-up list: a missed item bought (or unticked). */
+  setTopped(weekId: string, k: string, on: boolean): Promise<void>;
 }
 
 export type FinishedPlan = { missed: string[]; carry: string[]; stock: StockSeed[] };

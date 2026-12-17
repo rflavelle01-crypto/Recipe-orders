@@ -72,3 +72,6 @@ export const TickIcon = ({ size = 14, color, strokeWidth = 3 }: P) => (
 export const RepeatIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Path d="M21 12a9 9 0 11-3-6.7" /><Path d="M21 4v5h-5" /></Svg>
 );
+export const BoxIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M4 7l8-4 8 4v10l-8 4-8-4z" /><Path d="M4 7l8 4 8-4M12 11v10" /></Svg>
+);

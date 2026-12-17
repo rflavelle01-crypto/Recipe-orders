@@ -20,6 +20,10 @@ import {
   formatShort,
   goToStep,
   leftoverStock,
+  mondayOf,
+  todayIn,
+  toISODate,
+  type CalDate,
   NO_MEAL,
   openCount,
   plannedCount,
@@ -36,6 +40,7 @@ import {
   type Regular,
   type StockAnswer,
 } from '@/domain';
+import { useCurrent } from '@/current/store';
 import { registerReturn, SAVE_FAILED, useRecipes } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
@@ -43,9 +48,14 @@ export const PLAN_LOAD_FAILED = 'We couldn’t load your plan. Check your connec
 export const STOCK_SAVED = 'Stock take saved';
 export const USUAL_LOADED = 'Usual week loaded';
 export const ONLINE_SOON = 'Online ordering is coming soon';
-export const finishedToast = (weekStart: string) => {
+/**
+ * After "Done · set this week". Home switches to a finished week on its Monday (agreed,
+ * milestone 6), so a week finished ahead of time says when Home will show it.
+ */
+export const finishedToast = (weekStart: string, today: CalDate = todayIn()) => {
   const [y, m, d] = weekStart.split('-').map(Number);
-  return `Week of ${formatShort({ y: y!, m: m!, d: d! })} is set. Home now shows it.`;
+  const when = weekStart <= toISODate(mondayOf(today)) ? 'Home now shows it.' : 'Home shows it from Monday.';
+  return `Week of ${formatShort({ y: y!, m: m!, d: d! })} is set. ${when}`;
 };
 
 type State = {
@@ -333,7 +343,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       router.navigate('/');
       showToast(toast);
       set({ finishing: false });
-      await get().load(true);
+      await Promise.all([get().load(true), useCurrent.getState().load(true)]);
     },
 
     reset() {
@@ -344,8 +354,8 @@ export const usePlan = create<State & Actions>((set, get) => {
 });
 
 // A recipe saved from the picker's "+ Add a new recipe for Tuesday" lands on that day.
-registerReturn((rt, recipe) => {
-  if (rt.ctx !== 'plan' || !usePlan.getState().week) return;
+registerReturn('plan', (rt, recipe) => {
+  if (!usePlan.getState().week) return;
   // From the Gaps step, the new recipe counts as a swap (prototype).
   usePlan.setState({ pickDay: rt.day, pickFix: usePlan.getState().week!.step === 3 });
   const s = usePlan.getState();

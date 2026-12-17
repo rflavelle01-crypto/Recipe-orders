@@ -321,6 +321,7 @@ The amount for a day is `ingredient.q × day.serves / recipe.base`.
 ### Plan week
 
 - **Which week:** the week after the current one. A new household has no current week, so its first plan is next week (as in the prototype); Home and Tonight show "Nothing planned" until that plan is finished.
+- **The week Home and Tonight show (agreed, milestone 6):** the finished week that starts this Monday. A plan finished before its Monday waits: Home and Tonight keep showing the week you're in, and switch on the Monday (the prototype switched straight away). With no finished week for this Monday, they show "Nothing planned"; choosing tonight's dinner then starts an empty week for this Monday, unless this Monday's week is still being planned, in which case it opens the Plan tab.
 - **Stock-take seed (agreed, milestone 4):** anything bought or at home that the current week's dinners don't fully use. Per ingredient: stock marked Have, plus whole packs of every ticked list item, less the week's scaled demand. It's worked out when the plan is finished ("Done · set this week"), so later top-ups and changes to that week don't change it; the stock take is where you correct it. Leftovers round down (whole grams, or halves of other units); anything under 1% of a pack is dropped. Regulars aren't stock. Rows are listed by aisle, then name, with the note "Left after Chicken fajitas" (the last dinner that uses it) or "Not used by any dinner".
 - **Unused stock:** items marked Have that no planned dinner uses.
 - **Next week's status:**
@@ -344,7 +345,7 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - A recipe saved from the picker's "+ Add a new recipe" lands on that day with the toast "Saved and put on Tuesday"; on the Gaps step, that day counts as swapped.
 - Other save toasts: "Saved" (existing) and "Saved to your recipes" (new).
 - Swapped gap cards stay listed, reading "Swapped in. Nothing missing now."
-- Finishing shows the toast "Week of 16 Nov is set. Home now shows it." and goes to Home.
+- Finishing shows the toast "Week of 16 Nov is set. Home now shows it." and goes to Home. Agreed change (milestone 6): a week finished before its Monday reads "Week of 16 Nov is set. Home shows it from Monday.", since Home switches on the Monday.
 - Picker toast: "Tuesday: Chicken fajitas" (or "Tuesday: no meal needed"), with Undo. Undo restores both weeks and the gap choices.
 - Load usual week toast: "Usual week loaded" (with Undo only if something was planned).
 - Toasts last 2.8 s, or 5 s with Undo.
@@ -360,6 +361,8 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - Milestone 5, kept from the prototype: the shop list always follows the dinners, so swapping a dinner on the Gaps step can leave another dinner short (a second fajitas night needs more soured cream than was bought), and that dinner then gets a card of its own.
 - Milestone 4, new copy, approved: "We couldn’t load your plan. Check your connection and try again." with "Try again"; stock-take seed notes "Left after Chicken fajitas" and "Not used by any dinner". With nothing to check, the AT HOME counter and list are hidden and only "+ Add something else you have" shows.
 - Milestone 4, agreed changes from the prototype: closing the add sheet without starting a recipe forgets the picker day it was for; and the day stays with the new recipe across the unsaved-changes sheet (the prototype would put the draft being saved there on that day instead, or forget the day on Discard).
+- Milestone 6, new or changed copy, approved (17 Dec): "We couldn’t load this week. Check your connection and try again." with "Try again"; the Tonight card's screen-reader label on a day without a dinner says what a tap does ("Tonight: nothing planned. Choose tonight’s dinner", "Tonight: no meal needed. Set for tonight · Change"), where the prototype always said "Open ingredients and method"; the toast above.
+- Kept from the prototype: Home's Tonight chips read "For 2" and Tonight's tag "For 2 people"; Tonight's picker title repeats the header's "Tonight · Thursday 17 Dec"; picker rows show the cooking time twice when there's no note (as in planning).
 - Kept from the prototype: a carried-over item also needed this week can read "Need 1 tins", and stock that partly covers a need counts as got in the gap swap picker.
 
 ## 7. Data model (Supabase)
@@ -383,7 +386,7 @@ A proposal; the agreed migration is in `supabase/migrations/`.
 | `shopping_ticks` | week_id, item_key, ticked |
 | `gap_resolutions` | week_id, weekday, choice (`swapped`, `later`, `without`) |
 | `carry_over` | from_week_id, ingredient_id |
-| `missed_items` | week_id, ingredient_id, topped_up_at |
+| `missed_items` | week_id, ingredient_id, position, topped_up_at |
 | `household_invites` | household_id, token, created_by, expires_at (7 days), used_by, used_at, revoked_at; reached only through functions |
 
 - Row-level security on every table, by household.

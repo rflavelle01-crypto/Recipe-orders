@@ -1,20 +1,235 @@
+import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { track } from '@/analytics';
+import type { NextShopStatus } from '@/analytics/events';
+import { useCurrent } from '@/current/store';
 import { DEMO } from '@/data/mode';
-import { formatLong, todayIn } from '@/domain/dates';
+import { formatLong, formatRange, missedChip, stockItems, stockSummary, todayIn, tonightLink, tonightName, topUpCount, type NextState, type PlanStep } from '@/domain';
+import { LoadFailed } from '@/features/current/LoadFailed';
+import { useCurrentView, type CurrentView } from '@/features/current/useCurrentView';
 import { HouseholdSection } from '@/features/household/HouseholdSection';
+import { usePlanView, type PlanView } from '@/features/plan/usePlanView';
+import { usePlan } from '@/plan/store';
 import { Header } from '@/ui/Header';
-import { Placeholder } from '@/ui/Placeholder';
+import { ArrowIcon, BoxIcon, ChevronIcon, TickIcon } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
+import { Tap } from '@/ui/Tap';
+import { Eyebrow, Text } from '@/ui/Text';
+import { colour, font, radius } from '@/ui/tokens';
 
-// Shell only: the real screen arrives in milestone 6.
+const DARK_TEXT = '#C9CDC5';
+const MISSED_CHIP = { bg: '#F7C1AB', fg: '#4A1503' };
+const TOPUP_LEFT = { bg: colour.errorTint, fg: '#6E1E07' };
+const ALL_GOT = { bg: colour.successTint, fg: colour.successText };
+const TICKED_ROW = '#F6F8F5';
+const SEGMENT_TODO = '#DADDD5';
+
+/** Next week's status pill: grey, amber, blue, green. */
+const NEXT_PILL: Record<NextState, { bg: string; fg: string }> = {
+  none: { bg: colour.divider, fg: '#3F4641' },
+  progress: { bg: colour.amberTint, fg: colour.amberText },
+  ready: { bg: colour.infoTint, fg: colour.infoText },
+  done: { bg: colour.successTint, fg: colour.successText },
+};
+const NEXT_EVENT: Record<NextState, NextShopStatus> = { none: 'not_started', progress: 'in_progress', ready: 'ready', done: 'completed' };
+
+/** Opens the Plan tab on a step. */
+function goToPlan(step: PlanStep) {
+  usePlan.getState().goTo(step);
+  router.navigate('/plan');
+}
+
 export function HomeScreen() {
+  const v = useCurrentView();
+  const p = usePlanView();
+  const status = useCurrent((s) => s.status);
+  useEffect(() => {
+    // Loads this week, or the new one once Monday comes round.
+    void useCurrent.getState().load();
+  });
+
   return (
     <Screen header={<Header eyebrow={formatLong(todayIn())} title="Home" />}>
-      <View style={{ gap: 24 }}>
-        <Placeholder milestone={6} />
+      <View style={{ gap: 24, paddingTop: 4 }}>
+        {status === 'error' ? <LoadFailed /> : null}
+        <TonightCard v={v} ready={status === 'ready'} />
+        <Section title="Shopping">
+          {v.topUp.length ? <TopUpCard v={v} /> : null}
+          {p ? <NextShopCard p={p} /> : null}
+        </Section>
+        {p ? (
+          <Section title="Kitchen">
+            <KitchenRow p={p} />
+          </Section>
+        ) : null}
+        <Section title="This week so far">
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Tile value={v.progress.itemsUsed.value} total={v.progress.itemsUsed.total} pct={v.progress.itemsUsed.pct} label="items used" />
+            <Tile value={v.progress.dinnersCooked.value} total={v.progress.dinnersCooked.total} pct={v.progress.dinnersCooked.pct} label="dinners cooked" />
+          </View>
+        </Section>
         {DEMO ? null : <HouseholdSection />}
       </View>
     </Screen>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View role="region" aria-label={title} style={{ gap: 10 }}>
+      <Eyebrow size={13} role="heading" aria-level={2}>
+        {title}
+      </Eyebrow>
+      {children}
+    </View>
+  );
+}
+
+function TonightCard({ v, ready }: { v: CurrentView; ready: boolean }) {
+  const t = v.tonight;
+  const name = tonightName(t);
+  const link = tonightLink(t);
+  const missing = t.kind === 'meal' ? t.missing.length : 0;
+  // A meal: the prototype's label. Otherwise the label says what a tap does.
+  const label = t.kind === 'meal' ? `Tonight: ${name}. Open ingredients and method` : `Tonight: ${name.toLowerCase()}. ${link}`;
+  const open = () => {
+    track('home_tonight_opened');
+    // An empty day opens the picker; a dinner or "No meal needed" opens Tonight (prototype).
+    if (t.kind === 'empty') {
+      if (ready) useCurrent.getState().openPicker();
+    } else router.navigate('/tonight');
+  };
+  return (
+    <Tap accessibilityLabel={label} onPress={open} style={{ backgroundColor: colour.ink, borderRadius: radius.tonight, overflow: 'hidden' }}>
+      <View style={{ paddingTop: 18, paddingHorizontal: 18, paddingBottom: 16, gap: 8 }}>
+        <Eyebrow style={{ color: DARK_TEXT, letterSpacing: 0.72 }}>Tonight</Eyebrow>
+        <Text style={{ fontFamily: font.display, fontSize: 28, lineHeight: 31, color: colour.surface }}>{name}</Text>
+        {t.kind === 'meal' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {[t.recipe.time, `For ${t.serves}`].map((c) => (
+              <Text key={c} style={{ fontSize: 13, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: colour.darkChip, color: colour.border }}>
+                {c}
+              </Text>
+            ))}
+            {missing ? (
+              <Text style={{ fontSize: 13, fontFamily: font.semibold, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: MISSED_CHIP.bg, color: MISSED_CHIP.fg }}>
+                {missedChip(missing)}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+      <View style={{ borderTopWidth: 1, borderTopColor: colour.darkChip, paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 15, fontFamily: font.semibold, color: missing ? MISSED_CHIP.bg : colour.border }}>{link}</Text>
+        <ArrowIcon size={20} color={missing ? MISSED_CHIP.bg : colour.border} />
+      </View>
+    </Tap>
+  );
+}
+
+function TopUpCard({ v }: { v: CurrentView }) {
+  const toggle = useCurrent((s) => s.toggleTop);
+  const count = topUpCount(v.topUp);
+  const pill = v.topUp.some((t) => !t.on) ? TOPUP_LEFT : ALL_GOT;
+  return (
+    <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colour.divider }}>
+        <Text role="heading" aria-level={3} style={{ fontSize: 16, fontFamily: font.semibold }}>
+          Top-up list
+        </Text>
+        <Text role="status" aria-live="polite" style={{ fontSize: 12, fontFamily: font.bold, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: pill.bg, color: pill.fg }}>
+          {count}
+        </Text>
+      </View>
+      {v.topUp.map((it, i) => (
+        <Tap
+          key={it.k}
+          checked={it.on}
+          accessibilityLabel={`${it.name}, ${it.sub}, ${it.packLabel}`}
+          onPress={() => toggle(it.k)}
+          style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colour.divider, backgroundColor: it.on ? TICKED_ROW : colour.surface }}
+        >
+          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: it.on ? colour.success : colour.checkboxBorder, backgroundColor: it.on ? colour.success : colour.surface, alignItems: 'center', justifyContent: 'center' }}>
+            {it.on ? <TickIcon color={colour.surface} /> : null}
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={[{ fontFamily: font.medium }, it.on ? { color: colour.muted, textDecorationLine: 'line-through' } : null]}>{it.name}</Text>
+            <Text style={{ fontSize: 12, color: colour.muted }}>{it.sub}</Text>
+          </View>
+          <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{it.packLabel}</Text>
+        </Tap>
+      ))}
+    </View>
+  );
+}
+
+function NextShopCard({ p }: { p: PlanView }) {
+  const next = p.view.next;
+  const pill = NEXT_PILL[next.state];
+  const go = () => {
+    track('next_shop_cta_tapped', { status: NEXT_EVENT[next.state] });
+    goToPlan(next.goTo);
+  };
+  return (
+    <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, padding: 14, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <View style={{ gap: 2 }}>
+          <Text role="heading" aria-level={3} style={{ fontSize: 16, fontFamily: font.semibold }}>
+            Next week’s shop
+          </Text>
+          <Text style={{ fontSize: 13, color: colour.muted }}>{formatRange(p.dates[0]!, p.dates[6]!)}</Text>
+        </View>
+        <Text style={{ fontSize: 12, fontFamily: font.bold, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: pill.bg, color: pill.fg }}>{next.label}</Text>
+      </View>
+      <View role="list" aria-label="Progress" style={{ flexDirection: 'row', gap: 4 }}>
+        {p.view.segments.map((sg) => (
+          <View role="listitem" key={sg.label} aria-label={`${sg.label}: ${sg.state === 'done' ? 'done' : sg.state === 'current' ? 'in progress' : 'not started'}`} style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: sg.state === 'done' ? colour.success : sg.state === 'current' ? colour.primary : SEGMENT_TODO }} />
+            <Text style={{ fontSize: 12, fontFamily: sg.state === 'current' ? font.bold : font.semibold, color: sg.state === 'current' ? colour.ink : colour.muted }}>{sg.label}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={{ fontSize: 14 }}>{next.sub}</Text>
+      <Tap onPress={go} style={{ minHeight: 44, borderRadius: 22, backgroundColor: colour.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+        <Text style={{ fontSize: 15, fontFamily: font.semibold, color: colour.surface }}>{next.button}</Text>
+      </Tap>
+    </View>
+  );
+}
+
+function KitchenRow({ p }: { p: PlanView }) {
+  const sub = stockSummary(stockItems(p.week.stock, p.week.extra), p.week.answers);
+  return (
+    <Tap
+      accessibilityLabel={`Update stock take, ${sub}`}
+      onPress={() => goToPlan(0)}
+      style={{ minHeight: 64, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+    >
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colour.background, alignItems: 'center', justifyContent: 'center' }}>
+        <BoxIcon color={colour.ink} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={{ fontFamily: font.semibold }}>Update stock take</Text>
+        <Text style={{ fontSize: 13, color: colour.muted }}>{sub}</Text>
+      </View>
+      <ChevronIcon color={colour.muted} />
+    </Tap>
+  );
+}
+
+function Tile({ value, total, pct, label }: { value: number; total: number; pct: number; label: string }) {
+  return (
+    <View aria-label={`${value} of ${total} ${label}`} style={{ flex: 1, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, padding: 14, gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <Text style={{ fontFamily: font.display, fontSize: 28, lineHeight: 28 }}>{value}</Text>
+        <Text style={{ fontSize: 14, color: colour.muted }}>{`/ ${total}`}</Text>
+      </View>
+      <Text style={{ fontSize: 13, color: colour.muted }}>{label}</Text>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: colour.border, overflow: 'hidden' }}>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: colour.success, width: `${pct}%` }} />
+      </View>
+    </View>
   );
 }

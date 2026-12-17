@@ -1,0 +1,63 @@
+/** The stock take. */
+import { formatQty, listJoin, plural } from './format';
+import type { Catalogue, Pantry, StockAnswer, StockSeed } from './types';
+
+export type Answers = Partial<Record<string, StockAnswer>>;
+
+/** Stock to check: the seeded items, then items added by hand that aren't already there. */
+export function stockItems(seeded: readonly StockSeed[], extra: readonly StockSeed[]): StockSeed[] {
+  return [...seeded, ...extra.filter((e) => !seeded.some((l) => l.k === e.k))];
+}
+
+/** Tapping an answer sets it; tapping the same answer again clears it. */
+export function answer(answers: Answers, k: string, value: StockAnswer): Answers {
+  return { ...answers, [k]: answers[k] === value ? undefined : value };
+}
+
+/** An item added by hand: one pack, marked Have. */
+export function addStockItem(
+  extra: readonly StockSeed[],
+  answers: Answers,
+  k: string,
+  cat: Catalogue,
+): { extra: StockSeed[]; answers: Answers } {
+  const c = cat[k];
+  if (!c) throw new Error(`Unknown ingredient ${k}`);
+  return { extra: [...extra, { k, q: c.pack, note: 'Added by you' }], answers: { ...answers, [k]: 'have' } };
+}
+
+export function pantryOf(items: readonly StockSeed[], answers: Answers): Pantry {
+  const p: Pantry = {};
+  for (const l of items) if (answers[l.k] === 'have') p[l.k] = l.q;
+  return p;
+}
+
+export function openCount(items: readonly StockSeed[], answers: Answers): number {
+  return items.filter((l) => !answers[l.k]).length;
+}
+
+export function anyAnswered(answers: Answers): boolean {
+  return Object.values(answers).some((v) => !!v);
+}
+
+/** A stock row's second line: "250g · Half a bag, opened Thursday". */
+export function stockRowSub(item: StockSeed, cat: Catalogue): string {
+  const c = cat[item.k];
+  return `${formatQty(item.q, c?.unit ?? '')} · ${item.note}`;
+}
+
+/** Home's stock line: "4 items at home · 1 to check", or "5 items to check". */
+export function stockSummary(items: readonly StockSeed[], answers: Answers): string {
+  const have = items.filter((l) => answers[l.k] === 'have').length;
+  const open = openCount(items, answers);
+  return have ? `${plural(have, 'item', 'items')} at home${open ? ` · ${open} to check` : ''}` : `${plural(open, 'item', 'items')} to check`;
+}
+
+/** "Carried over: Coconut milk. Already on the list." */
+export function carryLine(carry: readonly string[], cat: Catalogue): string {
+  return `Carried over: ${listJoinLabels(carry, cat)}. Already on the list.`;
+}
+
+function listJoinLabels(keys: readonly string[], cat: Catalogue): string {
+  return listJoin(keys.map((k) => cat[k]?.label ?? k));
+}

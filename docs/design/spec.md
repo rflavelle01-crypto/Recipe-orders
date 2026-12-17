@@ -350,6 +350,8 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - The Usual screen's eyebrow is "Your standards"; its title "Usual week". Recipes eyebrow is "N recipes"; Home eyebrow is today's date, title "Home".
 - Editor eyebrow: "New recipe", "Unsaved changes" or "Recipe"; title is the name or "Untitled recipe".
 - Ticks on the top-up list can be undone by tapping again.
+- Agreed change from the prototype: on a "No meal needed" day, Home's Tonight card link reads "Set for tonight · Change", so it's clear the day was set on purpose. An empty day keeps "Choose tonight’s dinner".
+- Kept from the prototype: a carried-over item also needed this week can read "Need 1 tins", and stock that partly covers a need counts as got in the gap swap picker.
 
 ## 7. Data model (Supabase)
 

@@ -30,7 +30,7 @@ Usual tab, the shop list without signal, an accessibility pass and iPhone checks
 
 - **Analytics:** `tab_viewed {tab: usual}` (already there) for the Usual tab; new `offline_copy_shown {view}` and `offline_ticks_sent {count}`.
 
-## To approve
+## Approved (17 Dec)
 
 New copy:
 - Offline note: "No signal. You’re seeing what’s saved on this phone. Shop ticks are sent when you’re back online."

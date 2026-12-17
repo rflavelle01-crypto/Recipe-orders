@@ -421,6 +421,8 @@ The failure messages, the unmatched-lines line and the iPhone photo permission t
 
 ## 8a. Polish (milestone 8)
 
+The new copy and the changes from the prototype below were approved on 17 Dec.
+
 ### The shop list without signal
 - The app keeps a copy of the plan, this week and the recipes on the device each time they load. Without signal (or when a request takes over 12 seconds), it opens from that copy.
 - Ticks on the shop list and the Home top-up list are kept on the device and sent in the order they were made once the network is back (when the device reports it's online, when the app comes to the front, and every 20 seconds while any are waiting). If someone ticked the same item on another phone meanwhile, the last tick to reach the server wins.

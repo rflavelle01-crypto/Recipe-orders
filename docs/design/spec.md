@@ -401,6 +401,9 @@ A proposal; the agreed migration is in `supabase/migrations/`.
 
 ### How it's built (milestone 7)
 
+The failure messages, the unmatched-lines line and the iPhone photo permission text below were approved on 17 Dec.
+
+
 - **Matching.** Each ingredient line is split into amount, unit and name (fractions, ranges such as "2–3", and packs such as "2 x 400g tins" are understood). The name is matched to the catalogue by its main word, with extra credit for matching descriptive words; a line matches at a confidence of 0.6 or more. Words that change what an ingredient is rule a match out ("tomato paste" isn't Chopped tomatoes). Amounts convert to the catalogue's unit where they can (kg → g, a count of tins); otherwise the catalogue's usual amount is used. Two lines that match the same ingredient are added together.
 - **Review note.** Link: "Imported from the link. Check the amounts, then save." Photo: "Read from your photo. Check every amount before saving." Below it, any lines that didn't match: "Not matched: 2 tbsp mirin and 1 star anise. Add them with + Add ingredient if you need them." (one line: "…Add it with + Add ingredient if you need it.").
 - **Draft.** Servings become the base (1–12; 2 if the page doesn't say). Time reads "40 min", "1 hr" or "1 hr 15". A link import keeps the page address with the recipe.

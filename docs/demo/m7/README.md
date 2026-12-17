@@ -29,7 +29,7 @@ Screenshots at 390 × 844, from the app running against local Supabase with both
 - **Analytics:** `recipe_import_started {method}`, `recipe_import_succeeded {method, ingredients, unmatched}`, `recipe_import_failed {method, reason}`. IDs and counts only; no links or recipe text.
 - **Preview:** both imports return the prototype's sample recipes (katsu curry, chicken & leek pie) after a short wait, through the same matching as real imports.
 
-## To approve
+## Approved (17 Dec)
 
 New copy (the prototype has no failure states for import):
 

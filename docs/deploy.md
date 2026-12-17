@@ -56,6 +56,8 @@ Merge to `main`; Pages only publishes from `main`. Then watch **Actions → Depl
 Do the same on your partner's iPhone, then send them an invite from Home → Household.
 
 ## Notes
+- The site keeps its own files on each phone so it opens without signal (for the shop list in a supermarket). After a deploy, the new version loads the next time the app is opened with signal.
+- Use the Home Screen icon rather than a Safari tab: Safari can clear a website's saved data after 7 days without a visit, but not a Home Screen app's.
 - Each deploy also updates the two recipe import functions (`import-link`, `import-photo`).
 - Join links such as `/join/…` return a 404 status from GitHub Pages but still load the app. That's how single-page apps work on Pages.
 - Local check of the production build: `EXPO_BASE_URL=/recipe-orders npx expo export --platform web`, then serve `dist` under `/recipe-orders`. Local Supabase already allows `http://localhost:8090/recipe-orders/auth/callback`.

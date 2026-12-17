@@ -213,6 +213,7 @@ Two tiles side by side (definitions in section 6):
 
 - A **read-only** view of the standard week: 7 rows of day, meal, and "time · for N".
 - Used by "Load usual week". No editing in v1.
+- Built in milestone 8 as the prototype shows: eyebrow "Your standards", title "Usual week", the line "Your standard dinners. Load them into a week from the Week step.", then the seven rows ("No meal needed · Nothing to buy" on an amber card). No action bar. If it can't load: "We couldn’t load your plan. Check your connection and try again." with "Try again".
 
 ### 4.7 Shared planner (agreed addition beyond the prototype)
 
@@ -418,12 +419,39 @@ The failure messages, the unmatched-lines line and the iPhone photo permission t
 - Cancelling the photo picker does nothing. Closing the sheet while an import runs drops its result.
 - **Events:** `recipe_import_started {method}`, `recipe_import_succeeded {method, ingredients, unmatched}` (counts), `recipe_import_failed {method, reason}`. A link that fails the format check is `failed` with reason `invalid_url` and no `started`.
 
+## 8a. Polish (milestone 8)
+
+The new copy and the changes from the prototype below were approved on 17 Dec.
+
+### The shop list without signal
+- The app keeps a copy of the plan, this week and the recipes on the device each time they load. Without signal (or when a request takes over 12 seconds), it opens from that copy.
+- Ticks on the shop list and the Home top-up list are kept on the device and sent in the order they were made once the network is back (when the device reports it's online, when the app comes to the front, and every 20 seconds while any are waiting). If someone ticked the same item on another phone meanwhile, the last tick to reach the server wins.
+- While the app can't reach the server, every tab shows: "No signal. You’re seeing what’s saved on this phone. Shop ticks are sent when you’re back online." It goes as soon as a request gets through.
+- Anything else (changing a dinner, finishing the shop or the plan) still needs signal and shows "Couldn’t save. Check your connection and try again." as before.
+- Starting the app without signal: you stay signed in, with the household you last used on this device.
+- The hosted website keeps its own files on the device (a service worker), so it opens without signal, including from the iPhone Home Screen. It never stores the household's data; the app does that.
+- Signing out removes the copies and any ticks not yet sent.
+
+### Accessibility
+- Every screen and sheet is checked with axe (WCAG 2.2 A and AA, plus best practice), for 44 px targets, keyboard use of sheets (focus moves in, stays in, Escape closes, focus returns) and 320 px width: `npm run build:preview && npm run a11y`.
+- Sheets are dialogs named by their title. The tap-outside area is hidden from screen readers (the Close button does the same job). Each screen's header is a banner landmark.
+- Changes from the prototype, so that voice control users can say what they see (WCAG 2.5.3):
+  - The Tonight card is named by what it shows ("Tonight, Spaghetti bolognese, 40 min, For 2, Ingredients and method"), where the prototype said "Tonight: X. Open ingredients and method". This replaces the milestone 6 labels for days without a dinner; those read "Tonight, Nothing planned, Choose tonight’s dinner" and "Tonight, No meal needed, Set for tonight · Change".
+  - Update stock take is named by what it shows.
+  - The Week step's days read "Monday: Nothing planned, Tap to add a dinner" and "Tuesday: Chicken fajitas, 25 min, Uses tortilla wraps from home. Change", where the prototype said "Add a dinner for Monday" and "Tuesday: Chicken fajitas. Change".
+- On iOS, sheets don't slide in when Reduce Motion is on.
+
+### iPhone
+- On the website, text boxes use 16 px text (the prototype's 15 px makes Safari zoom in when one is tapped). The iOS app keeps 15 px.
+- In the iOS app, "Take or choose a photo" opens the system's choice: Take photo · Choose from library · Cancel. If camera access is off: "Camera access is off" · "To take a photo of a cookbook page, turn on Camera for Meal planner in Settings." with Not now / Open Settings.
+
 ## 9. Out of scope for v1 / open questions
 
 Don't build these; ask if they block you.
 
 - Online basket ordering. There are no public Tesco, Asda or M&S basket APIs, so it stays "Coming soon".
 - Editing the usual week (read-only for now).
+- Offline changes other than shop and top-up ticks (milestone 8 keeps those to the shop list).
 - Adding custom regulars, and remembering last week's regulars.
 - ~~Seeding the stock take from the current week~~: agreed in milestone 4 (section 6, "Stock-take seed"). Dinners skipped aren't counted: there's no way to mark one skipped yet.
 - More Home cards: prep reminders for tomorrow, use-it-up alerts, a week-at-a-glance strip, a waste count.

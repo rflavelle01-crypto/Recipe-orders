@@ -42,6 +42,8 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Recipes | `recipe_import_started` | `method`: link, photo, manual |
 | | `recipe_import_succeeded` | `method`, `ingredients`, `unmatched` |
 | | `recipe_import_failed` | `method`, `reason`: invalid_url, fetch_failed, no_recipe_found, unreadable_photo, timeout, unknown |
+| Without signal | `offline_copy_shown` | `view`: kitchen, plan, current (opened from the copy on the device) |
+| | `offline_ticks_sent` | `count`: ticks made without signal, sent once it was back |
 | | `recipe_saved` | `is_new`, `ingredients`, `steps` |
 | | `recipe_discarded` | `is_new` |
 | | `unsaved_prompt_shown` | |

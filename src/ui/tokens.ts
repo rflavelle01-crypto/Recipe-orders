@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /** Visual tokens: docs/design/spec.md section 5. */
 export const colour = {
   background: '#F4F5F1',
@@ -41,3 +43,9 @@ export const space = { screen: 20, section: 24 } as const;
 export const radius = { card: 16, tonight: 20, sheet: 24, pill: 999 } as const;
 
 export const minTarget = 44;
+
+/**
+ * Text boxes: the prototype's 15 px, except on the web, where 16 px stops iPhone Safari zooming
+ * the page in when a box is tapped (agreed, milestone 8).
+ */
+export const inputFontSize = Platform.OS === 'web' ? 16 : 15;

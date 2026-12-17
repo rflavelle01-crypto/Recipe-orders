@@ -74,7 +74,7 @@ describe('Home', () => {
     expect(screen.getByText('For 2')).toBeTruthy();
     expect(screen.getByText('1 ingredient missed in shop')).toBeTruthy();
     expect(screen.getByText('Ingredients and method')).toBeTruthy();
-    await press('Tonight: Thai green curry. Open ingredients and method');
+    await press(/^Tonight Thai green curry 30 min For 2 1 ingredient missed in shop Ingredients and method$/);
     expect(mockNavigate).toHaveBeenCalledWith('/tonight');
     expect(events).toContainEqual(['home_tonight_opened', {}]);
   });
@@ -114,7 +114,7 @@ describe('Home', () => {
     await press('Start');
     expect(events).toContainEqual(['next_shop_cta_tapped', { status: 'not_started' }]);
     expect(mockNavigate).toHaveBeenCalledWith('/plan');
-    await press('Update stock take, 5 items to check');
+    await press(/^Update stock take.*5 items to check/);
     expect(usePlan.getState().week?.step).toBe(0);
   });
 
@@ -161,7 +161,7 @@ describe('Home', () => {
     await home();
     expect(screen.getByText('No meal needed')).toBeTruthy();
     expect(screen.getByText('Set for tonight · Change')).toBeTruthy();
-    await press('Tonight: no meal needed. Set for tonight · Change');
+    await press(/^Tonight No meal needed Set for tonight · Change$/);
     expect(mockNavigate).toHaveBeenCalledWith('/tonight');
   });
 });
@@ -258,7 +258,7 @@ describe('no finished week this Monday', () => {
     expect(screen.getByText('Nothing planned')).toBeTruthy();
     expect(screen.queryByText('Top-up list')).toBeNull();
     expect(screen.getByLabelText('0 of 0 dinners cooked')).toBeTruthy();
-    await press('Tonight: nothing planned. Choose tonight’s dinner');
+    await press(/^Tonight Nothing planned Choose tonight’s dinner$/);
     expect(screen.getByText('Tonight · Tuesday 15 Dec')).toBeTruthy();
     await act(async () => {
       await press(/^Chicken fajitas/);

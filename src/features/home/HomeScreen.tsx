@@ -92,8 +92,6 @@ function TonightCard({ v, ready }: { v: CurrentView; ready: boolean }) {
   const name = tonightName(t);
   const link = tonightLink(t);
   const missing = t.kind === 'meal' ? t.missing.length : 0;
-  // A meal: the prototype's label. Otherwise the label says what a tap does.
-  const label = t.kind === 'meal' ? `Tonight: ${name}. Open ingredients and method` : `Tonight: ${name.toLowerCase()}. ${link}`;
   const open = () => {
     track('home_tonight_opened');
     // An empty day opens the picker; a dinner or "No meal needed" opens Tonight (prototype).
@@ -102,7 +100,9 @@ function TonightCard({ v, ready }: { v: CurrentView; ready: boolean }) {
     } else router.navigate('/tonight');
   };
   return (
-    <Tap accessibilityLabel={label} onPress={open} style={{ backgroundColor: colour.ink, borderRadius: radius.tonight, overflow: 'hidden' }}>
+    // No separate label: the button is named by what it shows, so voice control can use what's on
+    // screen (WCAG 2.5.3): "Tonight, Spaghetti bolognese, 40 min, For 2, Ingredients and method".
+    <Tap onPress={open} style={{ backgroundColor: colour.ink, borderRadius: radius.tonight, overflow: 'hidden' }}>
       <View style={{ paddingTop: 18, paddingHorizontal: 18, paddingBottom: 16, gap: 8 }}>
         <Eyebrow style={{ color: DARK_TEXT, letterSpacing: 0.72 }}>Tonight</Eyebrow>
         <Text style={{ fontFamily: font.display, fontSize: 28, lineHeight: 31, color: colour.surface }}>{name}</Text>
@@ -203,7 +203,6 @@ function KitchenRow({ p }: { p: PlanView }) {
   const sub = stockSummary(stockItems(p.week.stock, p.week.extra), p.week.answers);
   return (
     <Tap
-      accessibilityLabel={`Update stock take, ${sub}`}
       onPress={() => goToPlan(0)}
       style={{ minHeight: 64, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
     >

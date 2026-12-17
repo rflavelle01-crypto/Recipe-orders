@@ -34,5 +34,16 @@
   <body>
     <noscript>You need to turn on JavaScript to use the meal planner.</noscript>
     <div id="root"></div>
+    <script>
+      // Keep the app on the device so it opens without signal (public/sw.js). Only on the
+      // deployed site, where __BASE__ has been replaced; not in development or the preview.
+      (function () {
+        var base = '__BASE__';
+        if (base.charAt(0) === '_' || !('serviceWorker' in navigator)) return;
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register(base + '/sw.js', { scope: base + '/' }).catch(function () {});
+        });
+      })();
+    </script>
   </body>
 </html>

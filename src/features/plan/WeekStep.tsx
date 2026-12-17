@@ -78,7 +78,8 @@ export function WeekStep({ p }: { p: PlanView }) {
                 <Text style={{ fontFamily: font.display, fontSize: 22 }}>{dates[i]!.d}</Text>
               </View>
               <Tap
-                accessibilityLabel={empty ? `Add a dinner for ${FULLDAYS[i]}` : `${FULLDAYS[i]}: ${name}. Change`}
+                // The day, then what the row shows (so voice control can use it, WCAG 2.5.3), then what a tap does.
+                accessibilityLabel={`${FULLDAYS[i]}: ${name}, ${planDaySub(d, view.book)}${home.length ? `, Uses ${listJoin(home)} from home` : ''}${empty ? '' : '. Change'}`}
                 onPress={() => openPicker(i)}
                 style={{ flex: 1, minWidth: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 6 }}
               >

@@ -1,8 +1,10 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { create } from 'zustand';
 
 import { DEMO } from '@/data/mode';
+import { isNetworkError, resetOffline } from '@/data/offline';
 import { pendingInvite } from '@/household/invite';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
@@ -27,8 +29,27 @@ export const redirectTo = () => {
   return base ? `${base.replace(/\/$/, '')}/auth/callback` : Linking.createURL('/auth/callback');
 };
 
+const HOUSEHOLD = 'household-v1';
+
+/**
+ * The session supabase-js keeps on the device. When the app starts without signal and the
+ * access token has run out, supabase-js can't refresh it and reports no session, though the
+ * session is still stored and will refresh once the network is back. Use it meanwhile.
+ */
+async function storedSession(): Promise<Session | null> {
+  try {
+    const key = (supabase.auth as unknown as { storageKey: string }).storageKey;
+    const raw = await AsyncStorage.getItem(key);
+    const s = raw ? (JSON.parse(raw) as Session) : null;
+    return s?.refresh_token && s.user?.id ? s : null;
+  } catch {
+    return null;
+  }
+}
+
 export const useSession = create<SessionState>((set, get) => {
-  async function onSession(session: Session | null) {
+  async function onSession(found: Session | null) {
+    const session = found ?? (await storedSession());
     if (!session) {
       set({ status: 'signedOut', session: null, householdId: null });
       return;
@@ -41,10 +62,15 @@ export const useSession = create<SessionState>((set, get) => {
       return;
     }
     const { data, error } = await supabase.rpc('ensure_household');
+    const known = `${HOUSEHOLD}:${session.user.id}`;
     if (error) {
+      // No signal: carry on with the household this person last used here.
+      const last = isNetworkError(error) ? await AsyncStorage.getItem(known).catch(() => null) : null;
+      if (last) return set({ status: 'signedIn', householdId: last });
       set({ status: 'error', error: 'We couldn’t load your household. Check your connection and try again.' });
       return;
     }
+    void AsyncStorage.setItem(known, data as string).catch(() => undefined);
     set({ status: 'signedIn', householdId: data as string });
   }
 
@@ -81,10 +107,15 @@ export const useSession = create<SessionState>((set, get) => {
     },
     async signOut() {
       await supabase.auth.signOut();
+      // Nothing of this household stays on the device.
+      await resetOffline();
     },
     async refreshHousehold() {
       const { data, error } = await supabase.rpc('ensure_household');
-      if (!error) set({ householdId: data as string });
+      if (error) return;
+      const id = get().session?.user.id;
+      if (id) void AsyncStorage.setItem(`${HOUSEHOLD}:${id}`, data as string).catch(() => undefined);
+      set({ householdId: data as string });
     },
   };
 });

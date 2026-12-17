@@ -1,7 +1,7 @@
 import { TextInput, View } from 'react-native';
 
 import { useDraftDirty, useRecipes } from '@/recipes/store';
-import { baseLabel, draftName, editorEyebrow, formatQty, ingredientCount } from '@/domain';
+import { baseLabel, draftName, editorEyebrow, formatQty, ingredientCount, unmatchedLine } from '@/domain';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
 import { DownIcon, PlusIcon, TrashIcon, UpIcon } from '@/ui/icons';
@@ -32,9 +32,10 @@ export function RecipeEditor() {
     >
       <View style={{ gap: 14 }}>
         {s.note ? (
-          <Text role="status" style={{ backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder, color: colour.amberText, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, fontSize: 14, lineHeight: 20 }}>
-            {s.note}
-          </Text>
+          <View role="status" style={{ backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 6 }}>
+            <Text style={{ color: colour.amberText, fontSize: 14, lineHeight: 20 }}>{s.note}</Text>
+            {s.unmatched.length ? <Text style={{ color: colour.amberText, fontSize: 14, lineHeight: 20 }}>{unmatchedLine(s.unmatched)}</Text> : null}
+          </View>
         ) : null}
 
         <View style={{ gap: 6 }}>

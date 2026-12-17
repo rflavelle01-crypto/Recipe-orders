@@ -6,7 +6,8 @@ export const MIN_BASE = 1;
 export const MAX_BASE = 12;
 
 /** A recipe being edited. A new recipe has no id yet. */
-export type Draft = Omit<Recipe, 'id'> & { id: string | null };
+/** A recipe being edited. `sourceUrl`: the page an imported recipe came from. */
+export type Draft = Omit<Recipe, 'id'> & { id: string | null; sourceUrl?: string };
 
 /** "Write your own": an empty draft that makes 2. */
 export function emptyDraft(): Draft {

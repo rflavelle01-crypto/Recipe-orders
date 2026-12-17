@@ -29,3 +29,14 @@ jobs:
           version: 3.6.0
       - run: supabase db start
       - run: supabase test db
+
+  functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          # The Deno that Supabase's edge runtime is compatible with.
+          deno-version: 2.1.4
+      - name: Type-check the Edge Functions
+        run: deno check --node-modules-dir=none supabase/functions/import-link/index.ts supabase/functions/import-photo/index.ts

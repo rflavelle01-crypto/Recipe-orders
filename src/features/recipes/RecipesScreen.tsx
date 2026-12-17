@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useRecipes } from '@/recipes/store';
 
 import { AddRecipeSheet } from './AddRecipeSheet';
+import { LinkSheet, PhotoSheet } from './ImportSheets';
 import { IngredientSheet } from './IngredientSheet';
 import { RecipeEditor } from './RecipeEditor';
 import { RecipeList } from './RecipeList';
@@ -20,6 +21,8 @@ export function RecipesScreen() {
     <>
       {editing ? <RecipeEditor /> : <RecipeList />}
       <AddRecipeSheet />
+      <LinkSheet />
+      <PhotoSheet />
       <IngredientSheet />
       <UnsavedSheet />
     </>

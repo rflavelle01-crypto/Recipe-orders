@@ -4,6 +4,7 @@ import { addDays, cleanSteps, emptyWeek, mondayOf, newPlanWeek, todayIn, toISODa
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
 import type { Backend, CurrentData, PlanData } from './backend';
+import { DEMO_LINK_IMPORT, DEMO_PHOTO_IMPORT } from './demoImports';
 
 /** Preview mode: the prototype's sample recipes, kept on this device. */
 const KEY = 'preview-recipes-v1';
@@ -29,6 +30,8 @@ async function write(recipes: Recipe[]) {
 }
 
 let cache: Recipe[] | null = null;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type StoredPlan = { weekStart: string; week: PlanWeek };
 let plan: StoredPlan | null = null;
@@ -109,6 +112,16 @@ export const demoBackend: Backend = {
     cache = draft.id ? cache.map((r) => (r.id === id ? saved : r)) : [...cache, saved];
     await write(cache);
     return saved;
+  },
+
+  // The preview imports the prototype's sample recipes, after the prototype's pauses.
+  async importLink() {
+    await wait(900);
+    return DEMO_LINK_IMPORT;
+  },
+  async importPhoto() {
+    await wait(1300);
+    return DEMO_PHOTO_IMPORT;
   },
 
   async loadPlan(): Promise<PlanData> {

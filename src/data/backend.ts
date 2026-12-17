@@ -1,4 +1,4 @@
-import type { Catalogue, CurrentWeek, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
+import type { Catalogue, CurrentWeek, ImportFailure, RawRecipe, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
 
 export type KitchenData = { cat: Catalogue; recipes: Recipe[] };
 
@@ -13,6 +13,16 @@ export type PlanData = {
   week: PlanWeek;
 };
 
+/** A photo picked for import, ready to upload (a JPEG at most 1600 px wide). */
+export type Photo = { uri: string; mimeType: 'image/jpeg' };
+
+/** Why an import didn't work; the app says so and offers to try again. */
+export class ImportError extends Error {
+  constructor(readonly reason: ImportFailure) {
+    super(reason);
+  }
+}
+
 /** A finished week being lived: what Home and Tonight show. */
 export type CurrentData = {
   weekId: string;
@@ -26,6 +36,11 @@ export interface Backend {
   loadKitchen(): Promise<KitchenData>;
   /** Saves a draft (new or existing) and returns the saved recipe. */
   saveRecipe(draft: Draft): Promise<Recipe>;
+
+  /** "Paste a link": the recipe on that page, or an ImportError. Nothing is saved. */
+  importLink(url: string): Promise<RawRecipe>;
+  /** "Photo of a cookbook page": the recipe read from it, or an ImportError. The photo isn't kept. */
+  importPhoto(photo: Photo): Promise<RawRecipe>;
 
   /** The plan week, created the first time it's asked for. */
   loadPlan(): Promise<PlanData>;

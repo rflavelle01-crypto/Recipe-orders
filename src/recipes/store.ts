@@ -5,31 +5,40 @@
 import { create } from 'zustand';
 
 import { track } from '@/analytics';
-import { backend } from '@/data';
+import { backend, DEMO } from '@/data';
+import { ImportError, type Photo } from '@/data/backend';
+import { pickCookbookPhoto } from '@/data/photo';
 import {
   addIngredient,
   addStep,
   cleanSteps,
   draftFrom,
+  draftFromImport,
   draftProblem,
   editStep,
   emptyDraft,
+  IMPORT_FAILED,
   isDirty,
+  LINK_NOTE,
   moveStep,
   NAME_ERROR,
   NO_INGREDIENTS_TOAST,
+  PHOTO_NOTE,
   removeIngredient,
   removeStep,
   saveToast,
   stepBase,
   stepIngredient,
+  urlProblem,
   type Catalogue,
   type Draft,
+  type ImportMethod,
+  type RawRecipe,
   type Recipe,
 } from '@/domain';
 import { showToast } from '@/ui/toast';
 
-export type RecipesSheet = 'add' | 'ing' | 'unsaved' | null;
+export type RecipesSheet = 'add' | 'link' | 'photo' | 'ing' | 'unsaved' | null;
 /** What to do once the unsaved-changes sheet is answered. */
 export type Pending = { type: 'open'; id: string } | { type: 'add' } | { type: 'list' } | null;
 
@@ -58,6 +67,13 @@ type State = {
   pending: Pending;
   saving: boolean;
   returnTo: ReturnTo | null;
+  /** Import: the pasted link, what's wrong with it, and an import under way or failed. */
+  importUrl: string;
+  urlErr: string;
+  importErr: string;
+  importing: boolean;
+  /** Ingredient lines an import couldn't match, listed under the review note. */
+  unmatched: string[];
 };
 
 type Actions = {
@@ -68,6 +84,14 @@ type Actions = {
   openAdd(): void;
   /** The add sheet, for a recipe that goes on a day once saved. */
   openAddFor(rt: ReturnTo): void;
+  /** Add sheet → "Paste a link" / "Photo of a cookbook page". */
+  openLink(): void;
+  openPhoto(): void;
+  setUrl(url: string): void;
+  /** Link sheet → "Import recipe". */
+  importLink(): Promise<void>;
+  /** Photo sheet → "Take or choose a photo". */
+  importPhoto(): Promise<void>;
   /** Add sheet → "Write your own". */
   writeOwn(): void;
   back(): void;
@@ -89,7 +113,26 @@ type Actions = {
   reset(): void;
 };
 
-const initial: State = { status: 'idle', cat: {}, recipes: [], draft: null, note: '', nameErr: '', sheet: null, pending: null, saving: false, returnTo: null };
+const initial: State = {
+  status: 'idle',
+  cat: {},
+  recipes: [],
+  draft: null,
+  note: '',
+  nameErr: '',
+  sheet: null,
+  pending: null,
+  saving: false,
+  returnTo: null,
+  importUrl: '',
+  urlErr: '',
+  importErr: '',
+  importing: false,
+  unmatched: [],
+};
+
+/** Each import gets a number; closing the sheet makes a late answer stale. */
+let importRun = 0;
 
 export const useRecipes = create<State & Actions>((set, get) => {
   const saved = () => {
@@ -106,9 +149,31 @@ export const useRecipes = create<State & Actions>((set, get) => {
   };
   const openNow = (id: string) => {
     const r = get().recipes.find((x) => x.id === id);
-    if (r) set({ draft: draftFrom(r), note: '', nameErr: '', sheet: null });
+    if (r) set({ draft: draftFrom(r), note: '', nameErr: '', sheet: null, unmatched: [] });
   };
-  const clearDraft = () => set({ draft: null, note: '', nameErr: '', returnTo: null });
+  const clearDraft = () => set({ draft: null, note: '', nameErr: '', returnTo: null, unmatched: [] });
+
+  /** Runs an import; a good one opens the draft with its review note, a failed one says why. */
+  const runImport = async (method: ImportMethod, fetchRecipe: () => Promise<RawRecipe | null>) => {
+    if (get().importing) return;
+    const run = ++importRun;
+    set({ importing: true, importErr: '' });
+    track('recipe_import_started', { method });
+    try {
+      const raw = await fetchRecipe();
+      if (run !== importRun) return;
+      if (!raw) return set({ importing: false });
+      await get().load();
+      const { draft, unmatched, matched } = draftFromImport(raw, get().cat, method);
+      track('recipe_import_succeeded', { method, ingredients: matched, unmatched: unmatched.length });
+      set({ draft, note: method === 'link' ? LINK_NOTE : PHOTO_NOTE, unmatched, nameErr: '', sheet: null, importing: false, importUrl: '' });
+    } catch (e) {
+      if (run !== importRun) return;
+      const reason = e instanceof ImportError ? e.reason : 'unknown';
+      track('recipe_import_failed', { method, reason });
+      set({ importing: false, importErr: IMPORT_FAILED[reason === 'invalid_url' ? 'fetch_failed' : reason] });
+    }
+  };
   const runPending = (p: Pending) => {
     if (!p) return;
     if (p.type === 'open') openNow(p.id);
@@ -146,8 +211,31 @@ export const useRecipes = create<State & Actions>((set, get) => {
       set({ sheet: 'add', returnTo: rt });
     },
 
+    openLink: () => set({ sheet: 'link', importUrl: '', urlErr: '', importErr: '' }),
+    openPhoto: () => set({ sheet: 'photo', importErr: '' }),
+    setUrl: (importUrl) => set({ importUrl, urlErr: '', importErr: '' }),
+
+    async importLink() {
+      if (get().importing) return;
+      const url = get().importUrl.trim();
+      const problem = urlProblem(url);
+      if (problem) {
+        track('recipe_import_failed', { method: 'link', reason: 'invalid_url' });
+        return set({ urlErr: problem });
+      }
+      await runImport('link', () => backend().importLink(url));
+    },
+
+    async importPhoto() {
+      if (get().importing) return;
+      // The preview reads its sample page without asking for a photo (prototype).
+      const photo: Photo | null = DEMO ? { uri: '', mimeType: 'image/jpeg' } : await pickCookbookPhoto();
+      if (!photo) return; // picker cancelled: nothing started
+      await runImport('photo', () => backend().importPhoto(photo));
+    },
+
     writeOwn() {
-      set({ draft: emptyDraft(), note: '', nameErr: '', sheet: null });
+      set({ draft: emptyDraft(), note: '', nameErr: '', sheet: null, unmatched: [] });
       track('recipe_import_started', { method: 'manual' });
     },
 
@@ -214,7 +302,18 @@ export const useRecipes = create<State & Actions>((set, get) => {
     },
 
     // Closing the add sheet without starting a recipe forgets the day it was for.
-    closeSheet: () => set((s) => ({ sheet: null, pending: null, returnTo: s.sheet === 'add' && !s.draft ? null : s.returnTo })),
+    closeSheet: () => {
+      // An import still running is forgotten.
+      importRun++;
+      set((s) => ({
+        sheet: null,
+        pending: null,
+        importing: false,
+        urlErr: '',
+        importErr: '',
+        returnTo: (s.sheet === 'add' || s.sheet === 'link' || s.sheet === 'photo') && !s.draft ? null : s.returnTo,
+      }));
+    },
 
     // The day a new recipe is for belongs to the recipe still to come, not the draft being
     // saved or thrown away here (the prototype would put the old draft on that day).
@@ -236,7 +335,10 @@ export const useRecipes = create<State & Actions>((set, get) => {
       runPending(p);
     },
 
-    reset: () => set(initial),
+    reset: () => {
+      importRun++;
+      set(initial);
+    },
   };
 });
 

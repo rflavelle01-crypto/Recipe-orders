@@ -9,6 +9,8 @@ import {
   type Day,
   type Draft,
   type Fixes,
+  type ImportFailure,
+  type RawRecipe,
   type GapChoice,
   type PlanStep,
   type Recipe,
@@ -19,7 +21,7 @@ import {
 } from '@/domain';
 import { supabase } from '@/lib/supabase';
 
-import type { Backend, CurrentData, PlanData } from './backend';
+import { ImportError, type Backend, type CurrentData, type PlanData } from './backend';
 
 type IngredientRow = { id: string; name: string; unit: Unit; aisle: Aisle; pack_size: number; pack_label: string };
 type RecipeRow = {
@@ -52,6 +54,14 @@ type CurrentRow = {
   week_days: DayRow[];
   missed_items: { ingredient_id: string; position: number; topped_up_at: string | null }[];
 };
+
+/** Calls an import Edge Function: `{ recipe }` or `{ error }`. */
+async function invokeImport(name: string, body: object): Promise<RawRecipe> {
+  const { data, error } = await supabase.functions.invoke<{ recipe?: RawRecipe; error?: ImportFailure }>(name, { body });
+  if (error || !data) throw new ImportError('unknown');
+  if (data.recipe) return data.recipe;
+  throw new ImportError(data.error ?? 'unknown');
+}
 
 /** List keys are ingredient ids, or `rg_<regular id>`; ticks are stored as `ing:<id>` / `reg:<id>`. */
 const REG = 'rg_';
@@ -117,12 +127,32 @@ export const supabaseBackend: Backend = {
         time_label: draft.time,
         base_servings: draft.base,
         source: draft.source,
+        source_url: draft.sourceUrl ?? null,
         ingredients: draft.ings.map((i) => ({ ingredient_id: i.k, qty: i.q })),
         steps,
       },
     });
     if (error) throw error;
     return { ...draft, id: data as string, name: draft.name.trim(), steps };
+  },
+
+  async importLink(url) {
+    return invokeImport('import-link', { url });
+  },
+
+  async importPhoto(photo) {
+    const householdId = useSession.getState().householdId;
+    if (!householdId) throw new ImportError('unknown');
+    const path = `${householdId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+    let body: ArrayBuffer;
+    try {
+      body = await (await fetch(photo.uri)).arrayBuffer();
+    } catch {
+      throw new ImportError('unreadable_photo');
+    }
+    const { error } = await supabase.storage.from('recipe-photos').upload(path, body, { contentType: photo.mimeType, upsert: false });
+    if (error) throw new ImportError('unknown');
+    return invokeImport('import-photo', { path });
   },
 
   async loadPlan(): Promise<PlanData> {

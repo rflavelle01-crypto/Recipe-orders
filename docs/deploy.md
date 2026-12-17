@@ -35,10 +35,17 @@ In the repo: **Settings → Secrets and variables → Actions**.
 | Variable | `SUPABASE_ANON_KEY` | the anon / publishable key |
 | Variable | `POSTHOG_KEY` | optional: PostHog EU project key |
 
-### 5. Turn on GitHub Pages
+### 5. Let recipe import read cookbook photos
+"Photo of a cookbook page" sends the photo to the Claude API. It needs an Anthropic API key, kept as a Supabase secret so it never reaches the app or GitHub:
+1. Create a key in the Claude Console (console.anthropic.com → **API keys**).
+2. In Supabase: **Edge Functions → Secrets → Add new secret**, name `ANTHROPIC_API_KEY`, paste the key there.
+
+Without it, "Paste a link" still works and photo imports show "Something went wrong. Try again." Each photo read costs a few pence on your Anthropic account; photos are deleted from Storage as soon as they're read.
+
+### 6. Turn on GitHub Pages
 **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 
-### 6. Deploy
+### 7. Deploy
 Merge to `main`; Pages only publishes from `main`. Then watch **Actions → Deploy web**. The first run takes about 5 minutes.
 
 ## On iPhone
@@ -49,5 +56,6 @@ Merge to `main`; Pages only publishes from `main`. Then watch **Actions → Depl
 Do the same on your partner's iPhone, then send them an invite from Home → Household.
 
 ## Notes
+- Each deploy also updates the two recipe import functions (`import-link`, `import-photo`).
 - Join links such as `/join/…` return a 404 status from GitHub Pages but still load the app. That's how single-page apps work on Pages.
 - Local check of the production build: `EXPO_BASE_URL=/recipe-orders npx expo export --platform web`, then serve `dist` under `/recipe-orders`. Local Supabase already allows `http://localhost:8090/recipe-orders/auth/callback`.

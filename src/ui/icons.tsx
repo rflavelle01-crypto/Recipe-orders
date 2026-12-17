@@ -75,3 +75,6 @@ export const RepeatIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
 export const BoxIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Path d="M4 7l8-4 8 4v10l-8 4-8-4z" /><Path d="M4 7l8 4 8-4M12 11v10" /></Svg>
 );
+export const CameraIcon = ({ size = 40, color, strokeWidth = 1.6 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M4 8h3l2-3h6l2 3h3v11H4z" /><Circle cx="12" cy="13" r="3.5" /></Svg>
+);

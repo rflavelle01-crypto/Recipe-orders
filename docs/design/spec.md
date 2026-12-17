@@ -399,6 +399,22 @@ A proposal; the agreed migration is in `supabase/migrations/`.
 - Both routes land in the editor as an **unsaved draft** with the review note. Nothing is saved without the user tapping Save.
 - Failures show a clear message and a retry. A failed import never leaves a half-saved recipe.
 
+### How it's built (milestone 7)
+
+- **Matching.** Each ingredient line is split into amount, unit and name (fractions, ranges such as "2–3", and packs such as "2 x 400g tins" are understood). The name is matched to the catalogue by its main word, with extra credit for matching descriptive words; a line matches at a confidence of 0.6 or more. Words that change what an ingredient is rule a match out ("tomato paste" isn't Chopped tomatoes). Amounts convert to the catalogue's unit where they can (kg → g, a count of tins); otherwise the catalogue's usual amount is used. Two lines that match the same ingredient are added together.
+- **Review note.** Link: "Imported from the link. Check the amounts, then save." Photo: "Read from your photo. Check every amount before saving." Below it, any lines that didn't match: "Not matched: 2 tbsp mirin and 1 star anise. Add them with + Add ingredient if you need them." (one line: "…Add it with + Add ingredient if you need it.").
+- **Draft.** Servings become the base (1–12; 2 if the page doesn't say). Time reads "40 min", "1 hr" or "1 hr 15". A link import keeps the page address with the recipe.
+- **Link safety.** The Edge Function only fetches public `http(s)` addresses on the usual ports. It refuses private, loopback and link-local addresses, including on every redirect, and stops after 12 seconds or 3 MB.
+- **Photo.** The app shrinks the photo to 1,600 px wide (JPEG) and uploads it to a private Storage bucket, in the household's folder. Only household members can add, read or delete photos there. The Edge Function reads it with the Claude API (model `claude-opus-5-5`, structured JSON output checked against a schema, with server-side fallback to another model if a request is refused), then deletes it whether or not the read worked. The Anthropic API key is a Supabase secret.
+- **Failures** (shown in red under the field, with the same button as the retry):
+  - page couldn't be fetched: "We couldn’t open that page. Check the link and try again."
+  - no recipe on the page: "We couldn’t find a recipe on that page. Try another link, or write it in yourself."
+  - photo unreadable: "We couldn’t read a recipe in that photo. Try again with the page flat and in good light."
+  - too slow: "That took too long. Try again."
+  - anything else: "Something went wrong. Try again."
+- Cancelling the photo picker does nothing. Closing the sheet while an import runs drops its result.
+- **Events:** `recipe_import_started {method}`, `recipe_import_succeeded {method, ingredients, unmatched}` (counts), `recipe_import_failed {method, reason}`. A link that fails the format check is `failed` with reason `invalid_url` and no `started`.
+
 ## 9. Out of scope for v1 / open questions
 
 Don't build these; ask if they block you.

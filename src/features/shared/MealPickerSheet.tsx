@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { NO_MEAL, noRecipeMatchPicker, offerNoMeal, type PickerOption } from '@/domain';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { BagIcon } from '@/ui/icons';
+import { SearchField } from '@/ui/SearchField';
+import { Tap } from '@/ui/Tap';
+import { Text } from '@/ui/Text';
+import { colour, font } from '@/ui/tokens';
+
+const BAG = '#6B4A06';
+const tone = { muted: { color: colour.muted }, good: { color: colour.successText, fontFamily: font.semibold }, warn: { color: colour.error } };
+
+type Props = {
+  visible: boolean;
+  /** "Tuesday 22 Dec", or "Tonight · Thursday 17 Dec". */
+  title: string;
+  /** For "+ Add a new recipe for Tuesday". */
+  dayName: string;
+  /** The day's meal now: hidden from the list. */
+  current: string | null;
+  /** A line above the search box (gap-fix mode). */
+  note?: string;
+  options(query: string): PickerOption[];
+  /** A recipe id, or NO_MEAL. */
+  onPick(meal: string): void;
+  onAddNew(): void;
+  onClose(): void;
+};
+
+/** The meal picker (spec 4.4): for a day of the plan week, or tonight in the current week. */
+export function MealPickerSheet({ visible, title, dayName, current, note, options, onPick, onAddNew, onClose }: Props) {
+  const [query, setQuery] = useState('');
+  const list = visible ? options(query) : [];
+  const done = (fn: () => void) => () => {
+    setQuery('');
+    fn();
+  };
+
+  return (
+    <BottomSheet visible={visible} title={title} onClose={done(onClose)}>
+      <View style={{ gap: 10 }}>
+        {note ? <Text style={{ fontSize: 14, color: colour.muted }}>{note}</Text> : null}
+        <SearchField value={query} onChange={setQuery} label="Search your recipes" placeholder="Search your recipes" />
+        {offerNoMeal(current, query) ? (
+          <Tap
+            onPress={done(() => onPick(NO_MEAL))}
+            style={{ minHeight: 56, backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
+            <BagIcon color={BAG} />
+            <Text style={{ flex: 1, fontFamily: font.semibold }}>No meal needed</Text>
+            <Text style={{ fontSize: 12, color: BAG }}>eating out, away…</Text>
+          </Tap>
+        ) : null}
+        {list.map((o) => (
+          <Tap
+            key={o.id}
+            onPress={done(() => onPick(o.id))}
+            style={{ minHeight: 56, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={{ fontFamily: font.semibold }}>{o.name}</Text>
+              <Text style={[{ fontSize: 12 }, tone[o.tone]]}>{o.note}</Text>
+            </View>
+            <Text style={{ fontSize: 13, color: colour.muted }}>{o.time}</Text>
+          </Tap>
+        ))}
+        {query.trim() && !list.length ? <Text style={{ fontSize: 14, color: colour.muted, paddingVertical: 4, paddingHorizontal: 2 }}>{noRecipeMatchPicker(query)}</Text> : null}
+        <Tap
+          onPress={done(onAddNew)}
+          style={{ minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colour.primary, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ color: colour.primary, fontFamily: font.semibold }}>{`+ Add a new recipe for ${dayName}`}</Text>
+        </Tap>
+      </View>
+    </BottomSheet>
+  );
+}

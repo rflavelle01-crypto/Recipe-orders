@@ -6,6 +6,8 @@ import { track } from '@/analytics';
 import { useSession } from '@/auth/session';
 import { ConsentBanner } from '@/features/consent/ConsentBanner';
 import { planDotNote } from '@/domain';
+import { useCurrent } from '@/current/store';
+import { TonightPicker } from '@/features/current/TonightPicker';
 import { usePlan } from '@/plan/store';
 import { useDraftDirty, useRecipes } from '@/recipes/store';
 import { TabBar, TABS, type TabDots } from '@/ui/TabBar';
@@ -26,7 +28,7 @@ export default function TabsLayout() {
     if (!householdId) void useSession.getState().refreshHousehold();
   }, [householdId]);
 
-  // The plan loads with the app, so its tab dot and the recipe week tags show straight away.
+  // The plan and this week load with the app, so its tab dot and the recipe week tags show straight away.
   // Joining another household starts both stores again.
   const loadedFor = useRef<string | null>(null);
   useEffect(() => {
@@ -34,9 +36,11 @@ export default function TabsLayout() {
     if (loadedFor.current && loadedFor.current !== householdId) {
       useRecipes.getState().reset();
       usePlan.getState().reset();
+      useCurrent.getState().reset();
     }
     loadedFor.current = householdId;
     void usePlan.getState().load();
+    void useCurrent.getState().load();
   }, [householdId]);
 
   useEffect(() => {
@@ -54,6 +58,8 @@ export default function TabsLayout() {
           <Tabs.Screen key={t.route} name={t.route} options={{ title: t.label }} />
         ))}
       </Tabs>
+      {/* Tonight's meal picker opens from Home and from Tonight. */}
+      <TonightPicker />
       <ConsentBanner />
     </>
   );

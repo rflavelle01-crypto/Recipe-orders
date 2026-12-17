@@ -28,6 +28,9 @@ test('finishing: the toast and the Gaps footer name the week', () => {
   // Imported here rather than above: they live with the store and the screen.
   const { finishedToast } = jest.requireActual('@/plan/store') as typeof import('@/plan/store');
   const { repeatLine } = jest.requireActual('@/features/plan/GapsStep') as typeof import('@/features/plan/GapsStep');
-  expect(finishedToast('2026-12-21')).toBe('Week of 21 Dec is set. Home now shows it.');
+  // Finished ahead of its Monday, Home switches on the Monday; on or after it, straight away.
+  expect(finishedToast('2026-12-21', { y: 2026, m: 12, d: 17 })).toBe('Week of 21 Dec is set. Home shows it from Monday.');
+  expect(finishedToast('2026-12-21', { y: 2026, m: 12, d: 21 })).toBe('Week of 21 Dec is set. Home now shows it.');
+  expect(finishedToast('2026-12-14', { y: 2026, m: 12, d: 17 })).toBe('Week of 14 Dec is set. Home now shows it.');
   expect(repeatLine({ y: 2026, m: 12, d: 21 })).toBe('Once you’re done, Home shows this week from Mon 21 Dec.');
 });

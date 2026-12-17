@@ -1,14 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { addDays, cleanSteps, mondayOf, newPlanWeek, todayIn, toISODate, type CurrentWeek, type Draft, type PlanWeek, type Recipe } from '@/domain';
+import { addDays, cleanSteps, emptyWeek, mondayOf, newPlanWeek, todayIn, toISODate, type CurrentWeek, type Draft, type PlanWeek, type Recipe } from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
-import type { Backend, PlanData } from './backend';
+import type { Backend, CurrentData, PlanData } from './backend';
 
 /** Preview mode: the prototype's sample recipes, kept on this device. */
 const KEY = 'preview-recipes-v1';
 const PLAN_KEY = 'preview-plan-v1';
-const CURRENT_KEY = 'preview-current-v1';
+const WEEKS_KEY = 'preview-weeks-v1';
 
 async function read(): Promise<Recipe[]> {
   try {
@@ -66,16 +66,35 @@ async function changePlan(fn: (w: PlanWeek) => PlanWeek) {
   await save(PLAN_KEY, plan);
 }
 
-/** The week a finished plan became (Home and Tonight read it from milestone 6). */
-export type StoredCurrent = CurrentWeek & { weekStart: string };
+/** A finished week, kept on this device. */
+type StoredWeek = CurrentWeek & { weekStart: string };
+let weeks: StoredWeek[] | null = null;
 
-export async function readDemoCurrent(): Promise<StoredCurrent | null> {
+/**
+ * The preview starts part-way through a week, as the prototype does: this week is the usual
+ * week, and coconut milk was missed in the shop.
+ */
+function sampleWeek(): StoredWeek {
+  return { weekStart: toISODate(mondayOf(todayIn())), days: USUAL.map((d) => ({ ...d })), missed: ['coconut'], topped: {} };
+}
+
+async function readWeeks(): Promise<StoredWeek[]> {
   try {
-    const raw = await AsyncStorage.getItem(CURRENT_KEY);
-    return raw ? (JSON.parse(raw) as StoredCurrent) : null;
+    const raw = await AsyncStorage.getItem(WEEKS_KEY);
+    if (raw) {
+      const list = JSON.parse(raw) as StoredWeek[];
+      if (list.length) return list;
+    }
   } catch {
-    return null;
+    // Fall back to the sample week.
   }
+  return [sampleWeek()];
+}
+
+async function changeWeek(weekStart: string, fn: (w: StoredWeek) => StoredWeek) {
+  weeks ??= await readWeeks();
+  weeks = weeks.map((w) => (w.weekStart === weekStart ? fn(w) : w));
+  await save(WEEKS_KEY, weeks);
 }
 
 export const demoBackend: Backend = {
@@ -120,10 +139,40 @@ export const demoBackend: Backend = {
   async finishPlan(_weekId, { missed, carry, stock }) {
     plan ??= await readPlan();
     const [y, m, d] = plan.weekStart.split('-').map(Number);
-    const current: StoredCurrent = { weekStart: plan.weekStart, days: plan.week.days.map((x) => ({ ...x })), missed, topped: {} };
+    const finished: StoredWeek = { weekStart: plan.weekStart, days: plan.week.days.map((x) => ({ ...x })), missed, topped: {} };
     plan = { weekStart: toISODate(addDays({ y: y!, m: m!, d: d! }, 7)), week: newPlanWeek(stock, carry, REGULARS) };
-    await save(CURRENT_KEY, current);
+    weeks ??= await readWeeks();
+    // Keep the last few weeks: the one you're in stays on Home until the finished one's Monday.
+    weeks = [...weeks.filter((w) => w.weekStart !== finished.weekStart), finished].slice(-3);
+    await save(WEEKS_KEY, weeks);
     await save(PLAN_KEY, plan);
+  },
+
+  async loadCurrent(monday): Promise<CurrentData | null> {
+    weeks ??= await readWeeks();
+    let w = weeks.find((x) => x.weekStart === monday);
+    // The preview always has a week to show: a new week starts as the sample again.
+    if (!w && !weeks.some((x) => x.weekStart > monday)) {
+      w = sampleWeek();
+      weeks = [...weeks, w].slice(-3);
+      await save(WEEKS_KEY, weeks);
+    }
+    if (!w) return null;
+    return { weekId: `preview-${w.weekStart}`, weekStart: w.weekStart, week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped } } };
+  },
+  async startCurrent(monday) {
+    weeks ??= await readWeeks();
+    if (!weeks.some((x) => x.weekStart === monday)) {
+      weeks = [...weeks, { weekStart: monday, days: emptyWeek(), missed: [], topped: {} }].slice(-3);
+      await save(WEEKS_KEY, weeks);
+    }
+    return demoBackend.loadCurrent(monday);
+  },
+  async setCurrentDay(weekId, weekday, day) {
+    await changeWeek(weekId.replace('preview-', ''), (w) => ({ ...w, days: w.days.map((d, i) => (i === weekday ? { ...day } : d)) }));
+  },
+  async setTopped(weekId, k, on) {
+    await changeWeek(weekId.replace('preview-', ''), (w) => ({ ...w, topped: { ...w.topped, [k]: on || undefined } }));
   },
 };
 
@@ -131,4 +180,5 @@ export const demoBackend: Backend = {
 export function resetDemoBackend() {
   cache = null;
   plan = null;
+  weeks = null;
 }

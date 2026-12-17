@@ -4,8 +4,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
-import { demoBackend, readDemoCurrent, resetDemoBackend } from '@/data/demoBackend';
-import { addDays, formatShort, mondayOf, todayIn } from '@/domain';
+import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
+import { addDays, formatShort, mondayOf, todayIn, toISODate } from '@/domain';
 import { PlanScreen } from '@/features/plan/PlanScreen';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -158,10 +158,11 @@ describe('step 4: gaps', () => {
       await press('Done · set this week');
     });
     expect(mockNavigate).toHaveBeenCalledWith('/');
-    expect(useToast.getState().text).toBe(`Week of ${formatShort(monday)} is set. Home now shows it.`);
+    // Home keeps this week until next Monday (agreed, milestone 6).
+    expect(useToast.getState().text).toBe(`Week of ${formatShort(monday)} is set. Home shows it from Monday.`);
     expect(events).toContainEqual(['plan_finished', { dinners: 6, missed: 1, carried: 1 }]);
 
-    const current = await readDemoCurrent();
+    const current = (await demoBackend.loadCurrent(toISODate(monday)))?.week;
     expect(current?.missed).toEqual(['coconut']);
     expect(current?.days[1]).toEqual({ meal: 'thai', serves: 2 });
 

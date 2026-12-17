@@ -19,7 +19,7 @@ import {
 } from '@/domain';
 import { supabase } from '@/lib/supabase';
 
-import type { Backend, PlanData } from './backend';
+import type { Backend, CurrentData, PlanData } from './backend';
 
 type IngredientRow = { id: string; name: string; unit: Unit; aisle: Aisle; pack_size: number; pack_label: string };
 type RecipeRow = {
@@ -44,6 +44,13 @@ type WeekRow = {
   carry_over: { ingredient_id: string }[];
   shopping_ticks: { item_key: string; ticked: boolean }[];
   gap_resolutions: { weekday: number; choice: GapChoice }[];
+};
+
+type CurrentRow = {
+  id: string;
+  week_start: string;
+  week_days: DayRow[];
+  missed_items: { ingredient_id: string; position: number; topped_up_at: string | null }[];
 };
 
 /** List keys are ingredient ids, or `rg_<regular id>`; ticks are stored as `ing:<id>` / `reg:<id>`. */
@@ -228,5 +235,39 @@ export const supabaseBackend: Backend = {
         p_stock: stock.map((s) => ({ ingredient_id: s.k, qty: s.q, note: s.note })),
       }),
     );
+  },
+
+  async loadCurrent(monday): Promise<CurrentData | null> {
+    const householdId = useSession.getState().householdId;
+    if (!householdId) throw new Error('No household');
+    const row = must(
+      await supabase
+        .from('weeks')
+        .select('id,week_start,week_days(weekday,kind,recipe_id,serves),missed_items(ingredient_id,position,topped_up_at)')
+        .eq('household_id', householdId)
+        .eq('week_start', monday)
+        .in('status', ['current', 'past'])
+        .maybeSingle<CurrentRow>(),
+    );
+    if (!row) return null;
+    const days = emptyWeek();
+    for (const r of row.week_days) days[r.weekday] = toDay(r);
+    const missed = [...row.missed_items].sort((a, b) => a.position - b.position);
+    const topped: Record<string, boolean> = {};
+    for (const m of missed) if (m.topped_up_at) topped[m.ingredient_id] = true;
+    return { weekId: row.id, weekStart: row.week_start, week: { days, missed: missed.map((m) => m.ingredient_id), topped } };
+  },
+
+  async startCurrent(monday) {
+    const id = must(await supabase.rpc('start_current_week', { p_monday: monday })) as string | null;
+    return id ? supabaseBackend.loadCurrent(monday) : null;
+  },
+
+  async setCurrentDay(weekId, weekday, day) {
+    must(await supabase.from('week_days').upsert({ week_id: weekId, weekday, ...fromDay(day), updated_at: new Date().toISOString() }, { onConflict: 'week_id,weekday' }));
+  },
+
+  async setTopped(weekId, k, on) {
+    must(await supabase.from('missed_items').update({ topped_up_at: on ? new Date().toISOString() : null }).eq('week_id', weekId).eq('ingredient_id', k));
   },
 };

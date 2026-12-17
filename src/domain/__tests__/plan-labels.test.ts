@@ -23,3 +23,11 @@ test('the Plan tab dot shows from the Week step on', () => {
 test('the picker’s empty search', () => {
   expect(noRecipeMatchPicker('katsu')).toBe('No recipes match “katsu”.');
 });
+
+test('finishing: the toast and the Gaps footer name the week', () => {
+  // Imported here rather than above: they live with the store and the screen.
+  const { finishedToast } = jest.requireActual('@/plan/store') as typeof import('@/plan/store');
+  const { repeatLine } = jest.requireActual('@/features/plan/GapsStep') as typeof import('@/features/plan/GapsStep');
+  expect(finishedToast('2026-12-21')).toBe('Week of 21 Dec is set. Home now shows it.');
+  expect(repeatLine({ y: 2026, m: 12, d: 21 })).toBe('Once you’re done, Home shows this week from Mon 21 Dec.');
+});

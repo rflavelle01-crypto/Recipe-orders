@@ -8,10 +8,13 @@ import {
   type Catalogue,
   type Day,
   type Draft,
+  type Fixes,
+  type GapChoice,
   type PlanStep,
   type Recipe,
   type RecipeSource,
   type StockSeed,
+  type Ticks,
   type Unit,
 } from '@/domain';
 import { supabase } from '@/lib/supabase';
@@ -39,7 +42,14 @@ type WeekRow = {
   stock_items: { ingredient_id: string; qty: number; note: string; status: 'have' | 'gone' | null; added_by_user: boolean; position: number; updated_at: string }[];
   week_regulars: { regular_id: string; on: boolean }[];
   carry_over: { ingredient_id: string }[];
+  shopping_ticks: { item_key: string; ticked: boolean }[];
+  gap_resolutions: { weekday: number; choice: GapChoice }[];
 };
+
+/** List keys are ingredient ids, or `rg_<regular id>`; ticks are stored as `ing:<id>` / `reg:<id>`. */
+const REG = 'rg_';
+const toItemKey = (key: string) => (key.startsWith(REG) ? `reg:${key.slice(REG.length)}` : `ing:${key}`);
+const fromItemKey = (k: string) => (k.startsWith('reg:') ? REG + k.slice(4) : k.slice(4));
 
 const toDay = (r: Pick<DayRow, 'kind' | 'recipe_id' | 'serves'>): Day => ({
   meal: r.kind === 'no_meal' ? NO_MEAL : r.kind === 'meal' ? r.recipe_id : null,
@@ -116,7 +126,7 @@ export const supabaseBackend: Backend = {
       supabase
         .from('weeks')
         .select(
-          'id,week_start,plan_step,plan_step_max,week_days(weekday,kind,recipe_id,serves),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id)',
+          'id,week_start,plan_step,plan_step_max,week_days(weekday,kind,recipe_id,serves),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)',
         )
         .eq('id', weekId)
         .single<WeekRow>(),
@@ -137,6 +147,10 @@ export const supabaseBackend: Backend = {
     const seed = (i: WeekRow['stock_items'][number]): StockSeed => ({ k: i.ingredient_id, q: Number(i.qty), note: i.note });
     const answers: Answers = {};
     for (const i of items) if (i.status) answers[i.ingredient_id] = i.status;
+    const ticked: Ticks = {};
+    for (const t of w.shopping_ticks) if (t.ticked) ticked[fromItemKey(t.item_key)] = true;
+    const fixes: Fixes = {};
+    for (const f of w.gap_resolutions) fixes[f.weekday] = f.choice;
     const regularsOn: Record<string, boolean> = {};
     for (const r of regs) regularsOn[r.id] = r.default_on;
     for (const r of w.week_regulars) regularsOn[r.regular_id] = r.on;
@@ -155,8 +169,8 @@ export const supabaseBackend: Backend = {
         answers,
         carry: w.carry_over.map((c) => c.ingredient_id),
         regularsOn,
-        ticked: {},
-        fixes: {},
+        ticked,
+        fixes,
       },
     };
   },
@@ -187,5 +201,32 @@ export const supabaseBackend: Backend = {
 
   async setStep(weekId, step, stepMax) {
     must(await supabase.from('weeks').update({ plan_step: step, plan_step_max: stepMax }).eq('id', weekId));
+  },
+
+  async setTick(weekId, key, ticked) {
+    must(
+      await supabase
+        .from('shopping_ticks')
+        .upsert(
+          { week_id: weekId, item_key: toItemKey(key), ticked, updated_at: new Date().toISOString(), updated_by: useSession.getState().session?.user.id ?? null },
+          { onConflict: 'week_id,item_key' },
+        ),
+    );
+  },
+
+  async setFix(weekId, weekday, choice) {
+    if (choice) must(await supabase.from('gap_resolutions').upsert({ week_id: weekId, weekday, choice }, { onConflict: 'week_id,weekday' }));
+    else must(await supabase.from('gap_resolutions').delete().eq('week_id', weekId).eq('weekday', weekday));
+  },
+
+  async finishPlan(weekId, { missed, carry, stock }) {
+    must(
+      await supabase.rpc('finish_plan_week', {
+        p_week: weekId,
+        p_missed: missed,
+        p_carry: carry,
+        p_stock: stock.map((s) => ({ ingredient_id: s.k, qty: s.q, note: s.note })),
+      }),
+    );
   },
 };

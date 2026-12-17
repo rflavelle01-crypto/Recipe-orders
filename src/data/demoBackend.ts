@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { addDays, cleanSteps, mondayOf, newPlanWeek, todayIn, toISODate, type Draft, type PlanWeek, type Recipe } from '@/domain';
+import { addDays, cleanSteps, mondayOf, newPlanWeek, todayIn, toISODate, type CurrentWeek, type Draft, type PlanWeek, type Recipe } from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
 import type { Backend, PlanData } from './backend';
@@ -8,6 +8,7 @@ import type { Backend, PlanData } from './backend';
 /** Preview mode: the prototype's sample recipes, kept on this device. */
 const KEY = 'preview-recipes-v1';
 const PLAN_KEY = 'preview-plan-v1';
+const CURRENT_KEY = 'preview-current-v1';
 
 async function read(): Promise<Recipe[]> {
   try {
@@ -51,13 +52,29 @@ async function readPlan(): Promise<StoredPlan> {
   return freshPlan();
 }
 
+async function save(key: string, value: unknown) {
+  try {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Keep working in memory.
+  }
+}
+
 async function changePlan(fn: (w: PlanWeek) => PlanWeek) {
   plan ??= await readPlan();
   plan = { ...plan, week: fn(plan.week) };
+  await save(PLAN_KEY, plan);
+}
+
+/** The week a finished plan became (Home and Tonight read it from milestone 6). */
+export type StoredCurrent = CurrentWeek & { weekStart: string };
+
+export async function readDemoCurrent(): Promise<StoredCurrent | null> {
   try {
-    await AsyncStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+    const raw = await AsyncStorage.getItem(CURRENT_KEY);
+    return raw ? (JSON.parse(raw) as StoredCurrent) : null;
   } catch {
-    // Keep working in memory.
+    return null;
   }
 }
 
@@ -93,6 +110,20 @@ export const demoBackend: Backend = {
   },
   async setStep(_weekId, step, stepMax) {
     await changePlan((w) => ({ ...w, step: step as PlanWeek['step'], stepMax: stepMax as PlanWeek['stepMax'] }));
+  },
+  async setTick(_weekId, key, ticked) {
+    await changePlan((w) => ({ ...w, ticked: { ...w.ticked, [key]: ticked || undefined } }));
+  },
+  async setFix(_weekId, weekday, choice) {
+    await changePlan((w) => ({ ...w, fixes: { ...w.fixes, [weekday]: choice ?? undefined } }));
+  },
+  async finishPlan(_weekId, { missed, carry, stock }) {
+    plan ??= await readPlan();
+    const [y, m, d] = plan.weekStart.split('-').map(Number);
+    const current: StoredCurrent = { weekStart: plan.weekStart, days: plan.week.days.map((x) => ({ ...x })), missed, topped: {} };
+    plan = { weekStart: toISODate(addDays({ y: y!, m: m!, d: d! }, 7)), week: newPlanWeek(stock, carry, REGULARS) };
+    await save(CURRENT_KEY, current);
+    await save(PLAN_KEY, plan);
   },
 };
 

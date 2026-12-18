@@ -34,7 +34,7 @@ In the repo: **Settings → Secrets and variables → Actions**.
 | Secret | `SUPABASE_ACCESS_TOKEN` | the access token from step 1.4 |
 | Secret | `SUPABASE_DB_PASSWORD` | the database password from step 1.1 |
 | Variable | `SUPABASE_PROJECT_REF` | optional: the project ref (`nvtgiunfrmabvatomlyn` is built in) |
-| Variable | `SUPABASE_ANON_KEY` | the anon / publishable key |
+| Variable | `SUPABASE_ANON_KEY` | the anon / publishable key. **Never** the secret or service_role key: this one goes into the public website |
 | Variable | `POSTHOG_KEY` | optional: PostHog EU project key |
 
 ### 5. Let recipe import read cookbook photos

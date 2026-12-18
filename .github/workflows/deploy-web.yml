@@ -19,6 +19,8 @@ concurrency:
 env:
   SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
   BASE_PATH: /${{ github.event.repository.name }}
+  # The Supabase project ref is public (it is in the app's API address). A repo variable overrides it.
+  PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'nvtgiunfrmabvatomlyn' }}
 
 jobs:
   database:
@@ -28,13 +30,11 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
           missing=""
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing secret SUPABASE_ACCESS_TOKEN,"
           [ -n "$SUPABASE_DB_PASSWORD" ] || missing="$missing secret SUPABASE_DB_PASSWORD,"
-          [ -n "$SUPABASE_PROJECT_REF" ] || missing="$missing variable SUPABASE_PROJECT_REF,"
           [ -n "$SUPABASE_ANON_KEY" ] || missing="$missing variable SUPABASE_ANON_KEY,"
           if [ -n "$missing" ]; then
             echo "::error title=Deploy settings missing::Add in Settings > Secrets and variables > Actions (docs/deploy.md step 4):${missing%,}"
@@ -51,13 +51,13 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
-          supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+          supabase link --project-ref "${{ env.PROJECT_REF }}"
           supabase db push
       - name: Deploy the recipe import functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         # ANTHROPIC_API_KEY is a Supabase secret, set once by hand (docs/deploy.md); it never passes through GitHub.
-        run: supabase functions deploy import-link import-photo --project-ref "${{ vars.SUPABASE_PROJECT_REF }}" --use-api
+        run: supabase functions deploy import-link import-photo --project-ref "${{ env.PROJECT_REF }}" --use-api
 
   web:
     needs: database
@@ -73,7 +73,7 @@ jobs:
         env:
           EXPO_BASE_URL: ${{ env.BASE_PATH }}
           EXPO_PUBLIC_APP_URL: ${{ env.SITE_URL }}
-          EXPO_PUBLIC_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          EXPO_PUBLIC_SUPABASE_URL: https://${{ env.PROJECT_REF }}.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
         run: |

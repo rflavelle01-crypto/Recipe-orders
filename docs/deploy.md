@@ -33,7 +33,7 @@ In the repo: **Settings → Secrets and variables → Actions**.
 |---|---|---|
 | Secret | `SUPABASE_ACCESS_TOKEN` | the access token from step 1.4 |
 | Secret | `SUPABASE_DB_PASSWORD` | the database password from step 1.1 |
-| Variable | `SUPABASE_PROJECT_REF` | the project ref |
+| Variable | `SUPABASE_PROJECT_REF` | optional: the project ref (`nvtgiunfrmabvatomlyn` is built in) |
 | Variable | `SUPABASE_ANON_KEY` | the anon / publishable key |
 | Variable | `POSTHOG_KEY` | optional: PostHog EU project key |
 

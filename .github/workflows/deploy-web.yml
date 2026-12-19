@@ -67,7 +67,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         # ANTHROPIC_API_KEY is a Supabase secret, set once by hand (docs/deploy.md); it never passes through GitHub.
-        run: supabase functions deploy import-link import-photo --remote="${{ env.PROJECT_REF }}" --use-api
+        run: supabase functions deploy import-link import-photo --remote="${{ env.PROJECT_REF }}" --use-api --yes
 
   web:
     needs: database

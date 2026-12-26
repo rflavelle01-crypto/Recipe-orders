@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { addDays, derivePlanWeek, type CalDate } from '@/domain';
+import { derivePlanWeek, planDates, type CalDate } from '@/domain';
 import { usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 
@@ -9,7 +9,7 @@ export function fromISO(iso: string): CalDate {
   return { y: y!, m: m!, d: d! };
 }
 
-/** The plan week worked out (list, counts, action) plus its seven dates. */
+/** The plan worked out (list, counts, action) plus its dates. */
 export function usePlanView() {
   const week = usePlan((s) => s.week);
   const weekStart = usePlan((s) => s.weekStart);
@@ -24,7 +24,7 @@ export function usePlanView() {
       cat,
       recipes,
       regulars,
-      dates: Array.from({ length: 7 }, (_, i) => addDays(start, i)),
+      dates: planDates(start, week.days.length),
       view: derivePlanWeek(week, { cat, recipes, regulars }),
     };
   }, [week, weekStart, regulars, cat, recipes]);

@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
-import { addDays, formatShort, mondayOf, todayIn } from '@/domain';
+import { addDays, formatRange, formatShort, mondayOf, todayIn } from '@/domain';
 import { PlanScreen } from '@/features/plan/PlanScreen';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -23,6 +23,9 @@ const wrap = () => render(<SafeAreaProvider initialMetrics={metrics}><PlanScreen
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const monday = addDays(mondayOf(todayIn()), 7);
 const tuesday = `Tuesday ${formatShort(addDays(monday, 1))}`;
+const friday = `Friday ${formatShort(addDays(monday, 4))}`;
+const sunday = `Sunday ${formatShort(addDays(monday, 6))}`;
+const mondayLabel = `Monday ${formatShort(monday)}`;
 
 let events: [string, unknown][] = [];
 let off = () => {};
@@ -51,17 +54,17 @@ async function weekStep() {
   await stockTake();
   for (const k of ['chorizo', 'penne', 'spinach', 'sourcream']) await act(() => usePlan.getState().answer(k, 'have'));
   await act(() => usePlan.getState().answer('tortillas', 'gone'));
-  await press('Next: plan the week');
-  await screen.findByText('Plan the week');
+  await press('Next: plan your days');
+  await screen.findByText('Plan your days');
   events = [];
 }
 
 describe('step 1: stock take', () => {
   test('header, step bar, rows and the counter', async () => {
     await stockTake();
-    expect(screen.getByText(`Planning ${formatShort(monday)} · step 1 of 4`)).toBeTruthy();
+    expect(screen.getByText(`Planning ${formatRange(monday, addDays(monday, 6))} · step 1 of 4`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Step 1 of 4: Stock, current' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Step 2 of 4: Week, not started yet' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Step 2 of 4: Days, not started yet' })).toBeTruthy();
     expect(screen.getByText("Check what's left from this week, and add anything else in the cupboard. What you have comes off next week's list.")).toBeTruthy();
     expect(screen.getByText('5 to check')).toBeTruthy();
     expect(screen.getByText('225g · Unopened · pasta was skipped')).toBeTruthy();
@@ -80,8 +83,8 @@ describe('step 1: stock take', () => {
       await fireEvent.press(within(screen.getByLabelText(`Do you have the ${label}?`)).getByRole('button', { name: 'Gone' }));
     }
     expect(screen.getByText('All checked')).toBeTruthy();
-    await press('Next: plan the week');
-    expect(screen.getByText('Plan the week')).toBeTruthy();
+    await press('Next: plan your days');
+    expect(screen.getByText('Plan your days')).toBeTruthy();
     expect(events).toContainEqual(['stock_take_completed', { have: 0, gone: 5 }]);
   });
 
@@ -123,17 +126,17 @@ describe('step 2: plan the week', () => {
     expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeDisabled?.();
     expect(screen.getByRole('button', { name: 'Step 1 of 4: Stock, done' })).toBeTruthy();
 
-    await press('Tuesday: Nothing planned, Tap to add a dinner');
+    await press(`${tuesday}: Nothing planned, Tap to add a dinner`);
     expect(screen.getByRole('heading', { name: tuesday })).toBeTruthy();
     // Unused stock first: the chorizo pasta uses three things from home, the fajitas one.
     expect(screen.getByText('Uses chorizo ring, penne and baby spinach from home')).toBeTruthy();
     await press(/Chicken fajitas/);
 
     expect(useToast.getState().text).toBe('Tuesday: Chicken fajitas');
-    expect(screen.getByRole('button', { name: /^Tuesday: Chicken fajitas, 25 min.*\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${tuesday}: Chicken fajitas, 25 min.*\\. Change$`) })).toBeTruthy();
     expect(screen.getByText('Uses soured cream from home')).toBeTruthy();
     expect(screen.getByText('Tap a day to change it.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Confirm week · \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Confirm · \d+ items$/ })).toBeTruthy();
     expect(events).toContainEqual(['day_meal_set', { source: 'plan', weekday: 1 }]);
 
     await act(() => useToast.getState().runUndo());
@@ -146,18 +149,18 @@ describe('step 2: plan the week', () => {
       usePlan.getState().openPicker(0);
       usePlan.getState().pick('thai');
     });
-    const group = within(screen.getByLabelText('Cooking for 2 people on Monday'));
+    const group = within(screen.getByLabelText(`Cooking for 2 people on ${mondayLabel}`));
     await fireEvent.press(group.getByRole('button', { name: 'One fewer person' }));
-    const one = within(screen.getByLabelText('Cooking for 1 person on Monday'));
+    const one = within(screen.getByLabelText(`Cooking for 1 person on ${mondayLabel}`));
     expect(one.getByRole('button', { name: 'One fewer person' })).toBeDisabled?.();
     for (let i = 0; i < 9; i++) await fireEvent.press(screen.getByRole('button', { name: 'One more person' }));
-    expect(screen.getByLabelText('Cooking for 8 people on Monday')).toBeTruthy();
+    expect(screen.getByLabelText(`Cooking for 8 people on ${mondayLabel}`)).toBeTruthy();
     expect(events.filter(([e]) => e === 'serves_changed')).toHaveLength(8);
   });
 
   test('No meal needed', async () => {
     await weekStep();
-    await press('Friday: Nothing planned, Tap to add a dinner');
+    await press(`${friday}: Nothing planned, Tap to add a dinner`);
     expect(screen.getByText('eating out, away…')).toBeTruthy();
     await press(/No meal needed/);
     expect(useToast.getState().text).toBe('Friday: no meal needed');
@@ -165,17 +168,17 @@ describe('step 2: plan the week', () => {
     expect(events).toContainEqual(['no_meal_set', { source: 'plan', weekday: 4 }]);
     // Still "Add a dinner first": no meal isn't a dinner.
     expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeTruthy();
-    await press('Friday: No meal needed, Nothing to buy. Change');
+    await press(`${friday}: No meal needed, Nothing to buy. Change`);
     expect(screen.queryByText('eating out, away…')).toBeNull();
   });
 
   test('Load usual week, with Undo only when it replaces something', async () => {
     await weekStep();
-    await press('Load usual week');
+    await press('Load usual');
     expect(useToast.getState().text).toBe('Usual week loaded');
     expect(useToast.getState().undo).toBeNull();
-    expect(screen.getByRole('button', { name: /^Sunday: Shepherd's pie, .*\. Change$/ })).toBeTruthy();
-    await press('Load usual week');
+    expect(screen.getByRole('button', { name: new RegExp(`^${sunday}: Shepherd's pie, .*\\. Change$`) })).toBeTruthy();
+    await press('Load usual');
     expect(useToast.getState().undo).not.toBeNull();
     expect(events.filter(([e]) => e === 'usual_week_loaded').map(([, p]) => p)).toEqual([{ replaced: false }, { replaced: true }]);
   });
@@ -202,16 +205,16 @@ describe('step 2: plan the week', () => {
   test('Confirm week moves on to the shop', async () => {
     await weekStep();
     await act(() => usePlan.getState().loadUsual());
-    await press(/^Confirm week/);
+    await press(/^Confirm · /);
     expect(screen.getByRole('heading', { name: 'Shop' })).toBeTruthy();
     expect(events).toContainEqual(['week_confirmed', { dinners: 6, items: expect.any(Number) }]);
-    await press('Step 2 of 4: Week, done');
-    expect(screen.getByText('Plan the week')).toBeTruthy();
+    await press('Step 2 of 4: Days, done');
+    expect(screen.getByText('Plan your days')).toBeTruthy();
   });
 
   test('+ Add a new recipe puts it on that day once saved', async () => {
     await weekStep();
-    await press('Tuesday: Nothing planned, Tap to add a dinner');
+    await press(`${tuesday}: Nothing planned, Tap to add a dinner`);
     await press('+ Add a new recipe for Tuesday');
     expect(mockNavigate).toHaveBeenCalledWith('/recipes');
     const r = useRecipes.getState();
@@ -224,7 +227,7 @@ describe('step 2: plan the week', () => {
     });
     expect(useToast.getState().text).toBe('Saved and put on Tuesday');
     expect(mockNavigate).toHaveBeenLastCalledWith('/plan');
-    expect(screen.getByRole('button', { name: /^Tuesday: Halloumi traybake, .*\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${tuesday}: Halloumi traybake, .*\\. Change$`) })).toBeTruthy();
     expect(useRecipes.getState().returnTo).toBeNull();
   });
 });

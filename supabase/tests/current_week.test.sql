@@ -1,7 +1,7 @@
 -- The current week on Home and Tonight (milestone 6). Run: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(11);
 
 insert into auth.users (id, email, aud, role) values
   ('eeeeeeee-0000-0000-0000-000000000001', 'cook@example.test', 'authenticated', 'authenticated'),
@@ -44,9 +44,9 @@ insert into public.week_days (week_id, weekday, kind, serves) values ((select v 
 on conflict (week_id, weekday) do update set kind = excluded.kind, recipe_id = null;
 select is((select kind from public.week_days where week_id::text = (select v from t where k = 'w1') and weekday = 2), 'no_meal', 'a member can change a day of the current week');
 
--- Home reads the finished week by its Monday
-select is((select id::text from public.weeks where week_start = (select week_start from public.weeks where id::text = (select v from t where k = 'w1')) and status in ('current', 'past')),
-  (select v from t where k = 'w1'), 'the finished week is found by its Monday');
+-- Home reads the finished plan covering today
+select is((select week_id::text from public.calendar_day((select household_id from public.weeks where id::text = (select v from t where k = 'w1')), (select week_start from public.weeks where id::text = (select v from t where k = 'w1')))),
+  (select v from t where k = 'w1'), 'the finished plan covers its first day');
 reset role;
 
 -- A stranger can't see or change it
@@ -57,16 +57,14 @@ select is((select count(*)::int from public.weeks where id::text = (select v fro
 reset role;
 select is((select count(*)::int from public.missed_items where week_id::text = (select v from t where k = 'w1') and topped_up_at is not null), 1, 'nor untick its top-ups');
 
--- Choosing tonight's dinner with no finished week this Monday starts one
+-- Choosing tonight's dinner when no finished plan covers today: a one-day plan for today
 select pg_temp.login('eeeeeeee-0000-0000-0000-000000000002');
-insert into t select 'monday', (date_trunc('week', now() at time zone 'Europe/London'))::date::text;
-insert into t select 's1', public.start_current_week((select v from t where k = 'monday')::date);
-select is((select status from public.weeks where id::text = (select v from t where k = 's1')), 'current', 'a new household can start this week');
-select is((select count(*)::int from public.week_days where week_id::text = (select v from t where k = 's1') and kind is null), 7, 'with seven empty days');
-select is(public.start_current_week((select v from t where k = 'monday')::date)::text, (select v from t where k = 's1'), 'asking again gives the same week');
 insert into t select 'p1', public.ensure_plan_week();
-select is((select week_start from public.weeks where id::text = (select v from t where k = 'p1')), (select v from t where k = 'monday')::date + 7, 'and the plan is the week after');
-select throws_ok(format('select public.start_current_week(%L)', (select v from t where k = 'monday')::date + 1), '22023', null, 'weeks start on a Monday');
+select is(public.start_today(public.plan_today()), null, 'not while the plan in progress covers today');
+select lives_ok(format('select public.set_plan_dates(%L, %L, 3)', (select v from t where k = 'p1'), public.plan_today() + 1), 'the plan can move to tomorrow');
+insert into t select 's1', public.start_today(public.plan_today());
+select is((select status || ' ' || day_count from public.weeks where id::text = (select v from t where k = 's1')), 'current 1', 'then today gets a finished one-day plan');
+select is(public.start_today(public.plan_today())::text, (select v from t where k = 's1'), 'asking again gives the same plan');
 reset role;
 
 select * from finish();

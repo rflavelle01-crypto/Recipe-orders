@@ -2,7 +2,7 @@
 import { plural } from './format';
 import type { PlanStep } from './types';
 
-export const STEP_NAMES = ['Stock', 'Week', 'Shop', 'Gaps'] as const;
+export const STEP_NAMES = ['Stock', 'Days', 'Shop', 'Gaps'] as const;
 
 export type NextState = 'none' | 'progress' | 'ready' | 'done';
 
@@ -21,6 +21,8 @@ export type PlanProgress = {
   anyAnswered: boolean;
   /** Days with anything chosen, "No meal needed" included. */
   planned: number;
+  /** Days in the plan. */
+  days: number;
   /** Planned dinners (recipes, not "No meal needed"). */
   dinners: number;
   /** Stock items still to check. */
@@ -33,7 +35,7 @@ export type PlanProgress = {
 
 export type NextWeek = { state: NextState; label: string; sub: string; button: string; goTo: PlanStep };
 
-/** Home's card for the week being planned. */
+/** Home's card for the plan being made. */
 export function nextWeekStatus(p: PlanProgress): NextWeek {
   let r: Omit<NextWeek, 'label'>;
   if (p.stepMax >= 3) {
@@ -51,7 +53,7 @@ export function nextWeekStatus(p: PlanProgress): NextWeek {
       goTo: 2,
     };
   } else if (p.stepMax >= 1 || p.anyAnswered || p.planned) {
-    r = { state: 'progress', sub: p.step === 0 ? 'Stock take started' : `${p.planned} of 7 days planned`, button: 'Continue', goTo: p.step };
+    r = { state: 'progress', sub: p.step === 0 ? 'Stock take started' : `${p.planned} of ${p.days} days planned`, button: 'Continue', goTo: p.step };
   } else {
     r = { state: 'none', sub: 'Starts with a stock take', button: 'Start', goTo: 0 };
   }
@@ -77,9 +79,9 @@ export function planAction(p: PlanProgress): PlanAction {
     case 0:
       return p.open
         ? { label: `Next · ${p.open} to check`, disabled: true, secondary: 'Save' }
-        : { label: 'Next: plan the week', disabled: false, secondary: 'Save' };
+        : { label: 'Next: plan your days', disabled: false, secondary: 'Save' };
     case 1:
-      return p.dinners ? { label: `Confirm week · ${plural(p.listCount, 'item', 'items')}`, disabled: false } : { label: 'Add a dinner first', disabled: true };
+      return p.dinners ? { label: `Confirm · ${plural(p.listCount, 'item', 'items')}`, disabled: false } : { label: 'Add a dinner first', disabled: true };
     case 2: {
       const notGot = p.listCount - p.ticked;
       return { label: notGot ? `Finish shop · ${notGot} not got` : 'Finish shop', disabled: false };
@@ -87,7 +89,7 @@ export function planAction(p: PlanProgress): PlanAction {
     case 3:
       return p.unresolved
         ? { label: `Sort ${plural(p.unresolved, 'dinner', 'dinners')} to finish`, disabled: true }
-        : { label: 'Done · set this week', disabled: false };
+        : { label: 'Done · set the plan', disabled: false };
   }
 }
 
@@ -101,7 +103,7 @@ export function planHint(planned: number): string {
   return planned ? 'Tap a day to change it.' : 'Tap a day to add a dinner, or start from your usual week.';
 }
 
-export const STEP_TITLES = ["What's at home?", 'Plan the week', 'Shop', 'Anything missing?'] as const;
+export const STEP_TITLES = ["What's at home?", 'Plan your days', 'Shop', 'Anything missing?'] as const;
 
 /** Each step's label in the Plan step bar: "Step 2 of 4: Week, current". */
 export function stepBarLabel(i: number, step: PlanStep, stepMax: PlanStep): string {

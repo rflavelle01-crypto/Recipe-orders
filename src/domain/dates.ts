@@ -53,3 +53,43 @@ export function formatRange(start: CalDate, end: CalDate): string {
 export function toISODate(c: CalDate): string {
   return `${c.y}-${String(c.m).padStart(2, '0')}-${String(c.d).padStart(2, '0')}`;
 }
+
+/** Parses an ISO date ("2026-01-12"). */
+export function fromISODate(s: string): CalDate {
+  const [y, m, d] = s.split('-').map(Number);
+  return { y: y!, m: m!, d: d! };
+}
+
+/** Whole days from `a` to `b` (negative if `b` is earlier). */
+export function daysBetween(a: CalDate, b: CalDate): number {
+  return Math.round((toUTC(b).getTime() - toUTC(a).getTime()) / 86_400_000);
+}
+
+export function compareDates(a: CalDate, b: CalDate): number {
+  return daysBetween(b, a);
+}
+
+/** The dates of a plan: `count` days from `start`. */
+export function planDates(start: CalDate, count: number): CalDate[] {
+  return Array.from({ length: count }, (_, i) => addDays(start, i));
+}
+
+/**
+ * A day's short label in a plan: "Tue", or "Tue 13" when the plan runs over a week, so the same
+ * weekday twice is told apart.
+ */
+export function dayShort(start: CalDate, index: number, count: number): string {
+  const c = addDays(start, index);
+  return count > 7 ? `${DAYS[weekdayIndex(c)]} ${c.d}` : DAYS[weekdayIndex(c)]!;
+}
+
+/** "Tue 13 Jan" */
+export function formatDay(c: CalDate): string {
+  return `${DAYS[weekdayIndex(c)]} ${c.d} ${MONTHS[c.m - 1]}`;
+}
+
+/** A plan's dates: "12–18 Jan · 7 days". */
+export function rangeLabel(start: CalDate, count: number): string {
+  const end = addDays(start, count - 1);
+  return `${count === 1 ? formatShort(start) : formatRange(start, end)} · ${count} ${count === 1 ? 'day' : 'days'}`;
+}

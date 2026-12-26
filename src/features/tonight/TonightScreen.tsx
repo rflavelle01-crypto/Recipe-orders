@@ -81,7 +81,7 @@ export function TonightScreen() {
         ) : (
           <Text style={{ backgroundColor: colour.surface, borderWidth: 1.5, borderStyle: 'dashed', borderColor: DASHED, color: colour.muted, borderRadius: radius.card, padding: 18, fontSize: 15 }}>Nothing planned for tonight.</Text>
         )}
-        <SheetButton kind="outline" label={t.kind === 'empty' ? 'Choose tonight’s dinner' : 'Swap tonight’s dinner'} disabled={!ready} onPress={openPicker} />
+        <SheetButton kind="outline" label={t.kind === 'empty' ? 'Choose tonight’s dinner' : 'Swap tonight’s dinner'} disabled={!ready} onPress={() => openPicker()} />
       </View>
     </Screen>
   );

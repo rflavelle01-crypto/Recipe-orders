@@ -2,7 +2,7 @@
 import { formatQty, listJoin } from './format';
 import { AISLES } from './types';
 import type { Aisle, Catalogue, Day, Pantry, RecipeBook, Regular } from './types';
-import { dinnerOf, scaledQty } from './week';
+import { dayNeeds, dinnerOf } from './week';
 
 export type Demand = Map<string, { q: number; from: string[] }>;
 
@@ -26,17 +26,20 @@ export type ListItem = {
   sub: string;
 };
 
-/** Scaled amounts per ingredient across the week's dinners, with the dinners that need each. */
+/**
+ * Scaled amounts per ingredient across the plan's dinners, with the dinners that need each. Days an
+ * earlier plan already shopped only add what they need beyond what was bought.
+ */
 export function weekDemand(days: readonly Day[], book: RecipeBook): Demand {
   const demand: Demand = new Map();
   for (const d of days) {
     const m = dinnerOf(d, book);
     if (!m) continue;
-    for (const ing of m.ings) {
-      const row = demand.get(ing.k) ?? { q: 0, from: [] };
-      row.q += scaledQty(ing.q, d.serves, m.base);
+    for (const [k, q] of dayNeeds(d, book)) {
+      const row = demand.get(k) ?? { q: 0, from: [] };
+      row.q += q;
       if (!row.from.includes(m.name)) row.from.push(m.name);
-      demand.set(ing.k, row);
+      demand.set(k, row);
     }
   }
   return demand;

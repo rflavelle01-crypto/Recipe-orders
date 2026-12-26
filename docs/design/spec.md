@@ -366,6 +366,16 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - Kept from the prototype: Home's Tonight chips read "For 2" and Tonight's tag "For 2 people"; Tonight's picker title repeats the header's "Tonight · Thursday 17 Dec"; picker rows show the cooking time twice when there's no note (as in planning).
 - Kept from the prototype: a carried-over item also needed this week can read "Need 1 tins", and stock that partly covers a need counts as got in the gap swap picker.
 
+### Plan any dates (agreed, milestone 10)
+
+- **A plan is a first day and 1 to 21 days**, set at the top of the Days step: "From" (today up to four weeks ahead; never in the past) and "For" (days). The step is now "Plan your days"; its bar label is "Days"; the buttons read "Next: plan your days", "Confirm · N items" and "Done · set the plan". The eyebrow reads "Planning 21–27 Dec · step 2 of 4". A new household's first plan starts today; the next plan starts the day after the last finished one ends, as long as it.
+- **Days keep their dates** when the dates change. New dates take the dinner a finished plan has for them, marked **Shopped**. A plan not yet shopped that is left with a past start moves to today.
+- **Changing a shopped day:** keeping it costs nothing (nothing is bought again). Changing it shows "Bought, now not used: …" on the card, and what was bought for it counts as at home for the rest of the plan. There's no warning for a day that wasn't shopped.
+- **Finished plans can overlap.** For any date, the plan finished last wins. Home and Tonight show the finished plan covering today; one finished early waits for its first day ("21–27 Dec is set. Home shows it from Mon 21 Dec.").
+- **Change any day from today on, from Home.** "Coming up" lists the plan's days after today; tap one to change it (past days can't change). What the old dinner would have used goes to the next stock take as Have ("Not used: Chicken fajitas"); what the new dinner needs comes off the stock take where it's there, and the rest goes on the top-up list. Undo puts it all back. A plan being made that covers the same date follows the change, as Shopped.
+- **Save on every step.** The Plan tab's secondary button is Save on all four steps ("Plan saved"; on the stock take, "Stock take saved"). The Plan tab and Home reload each time they open, so someone else in the household sees the plan as it was last saved.
+- Copy trimmed: "Load usual" (loads the usual dinner for each date's weekday, keeping shopped days), "Ticked ones go on the shop.", "Next shop", "So far".
+
 ## 7. Data model (Supabase)
 
 A proposal; the agreed migration is in `supabase/migrations/`.

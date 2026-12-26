@@ -62,7 +62,7 @@ async function home() {
     await Promise.all([useCurrent.getState().load(), usePlan.getState().load()]);
   });
   await wrap(<HomeScreen />);
-  await screen.findByText('Next week’s shop');
+  await screen.findByText('Next shop');
 }
 
 describe('Home', () => {
@@ -140,8 +140,8 @@ describe('Home', () => {
     expect(events).toContainEqual(['next_shop_cta_tapped', { status: 'ready' }]);
   });
 
-  test('a finished plan waits for its Monday', async () => {
-    // A week finished early (for next Monday) doesn't replace this one on Home.
+  test('a finished plan waits for its first day', async () => {
+    // A plan finished early (from next Monday) doesn't replace this one on Home.
     await act(async () => {
       await usePlan.getState().load();
       await demoBackend.finishPlan('preview', { missed: [], carry: [], stock: [] });
@@ -149,10 +149,10 @@ describe('Home', () => {
     await home();
     expect(screen.getByText('Thai green curry')).toBeTruthy();
 
-    // On Monday it does: the finished plan was empty, so nothing is planned.
+    // On Monday it does: the finished plan was empty, so nothing is planned, tonight or after.
     setNow(new Date('2026-12-21T09:00:00Z'));
     await act(() => useCurrent.getState().load());
-    expect(screen.getByText('Nothing planned')).toBeTruthy();
+    expect(screen.getAllByText('Nothing planned')).toHaveLength(7);
     expect(screen.getByText('Choose tonight’s dinner')).toBeTruthy();
   });
 
@@ -263,7 +263,7 @@ describe('no finished week this Monday', () => {
     await act(async () => {
       await press(/^Chicken fajitas/);
     });
-    expect(started).toHaveBeenCalledWith('2026-12-14');
+    expect(started).toHaveBeenCalledWith('2026-12-15');
     expect(screen.getByText('Chicken fajitas')).toBeTruthy();
     expect(useToast.getState().text).toBe('Tuesday: Chicken fajitas');
   });

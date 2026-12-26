@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useOnFocus } from '@/ui/useOnFocus';
 import { ActivityIndicator, View } from 'react-native';
 
-import { formatShort, STEP_TITLES, stockItems } from '@/domain';
+import { formatRange, formatShort, STEP_TITLES, stockItems } from '@/domain';
 import { IngredientSearchSheet } from '@/features/shared/IngredientSearchSheet';
 import { PLAN_LOAD_FAILED, usePlan } from '@/plan/store';
 import { ActionBar } from '@/ui/ActionBar';
@@ -24,11 +24,10 @@ export function PlanScreen() {
   const status = usePlan((s) => s.status);
   const stockSheet = usePlan((s) => s.stockSheet);
   const finishing = usePlan((s) => s.finishing);
-  const { load, next, saveStock, addStock, closeStockSheet } = usePlan();
+  const { load, next, save, addStock, closeStockSheet } = usePlan();
   const p = usePlanView();
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Fresh each time the tab opens, so you see what others in your household saved.
+  useOnFocus(() => void load(true));
 
   if (status !== 'ready' || !p) {
     return (
@@ -49,14 +48,14 @@ export function PlanScreen() {
   const step = week.step;
   const action = view.action;
   const header = (
-    <Header eyebrow={`Planning ${formatShort(p.dates[0]!)} · step ${step + 1} of 4`} title={STEP_TITLES[step]}>
+    <Header eyebrow={`Planning ${p.dates.length === 1 ? formatShort(p.dates[0]!) : formatRange(p.dates[0]!, p.dates[p.dates.length - 1]!)} · step ${step + 1} of 4`} title={STEP_TITLES[step]}>
       <StepBar step={step} stepMax={week.stepMax} />
     </Header>
   );
   const actionBar = (
     <ActionBar
       primary={{ label: action.label, disabled: action.disabled || finishing, onPress: next }}
-      secondary={step === 0 ? { label: 'Save', onPress: saveStock } : undefined}
+      secondary={{ label: 'Save', onPress: () => void save() }}
     />
   );
 

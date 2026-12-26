@@ -2,7 +2,7 @@
 import { listJoin } from './format';
 import type { ListItem } from './list';
 import type { Catalogue, Day, GapChoice, Pantry, Recipe, RecipeBook } from './types';
-import { dinnerOf } from './week';
+import { dayNeeds, dinnerOf } from './week';
 
 export type Ticks = Partial<Record<string, boolean>>;
 export type Fixes = Partial<Record<number, GapChoice>>;
@@ -27,7 +27,9 @@ export function gapList(days: readonly Day[], book: RecipeBook, missing: Readonl
   days.forEach((d, i) => {
     const m = dinnerOf(d, book);
     if (!m) return;
-    const miss = m.ings.filter((ing) => missing.has(ing.k)).map((ing) => ing.k);
+    // Only what this day still had to buy: anything already bought for it isn't missing.
+    const needs = dayNeeds(d, book);
+    const miss = m.ings.filter((ing) => needs.has(ing.k) && missing.has(ing.k)).map((ing) => ing.k);
     if (fixes[i] === 'swapped' || miss.length) out.push({ day: i, recipe: m, missing: miss });
   });
   return out;

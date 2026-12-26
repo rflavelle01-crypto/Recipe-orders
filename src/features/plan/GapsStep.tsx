@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { DAYS, formatShort, FULLDAYS, gapText } from '@/domain';
+import { formatDay, formatShort, FULLDAYS, gapText, weekdayIndex, type CalDate } from '@/domain';
 import { usePlan } from '@/plan/store';
 import { RepeatIcon, TickIcon } from '@/ui/icons';
 import { Tap } from '@/ui/Tap';
@@ -14,7 +14,7 @@ const DASHED = '#A9AFA9';
 const OPEN_BORDER = '#E2A48E';
 
 /** "Once you're done, Home shows this week from Mon 21 Dec." */
-export const repeatLine = (start: { d: number; m: number; y: number }) => `Once you’re done, Home shows this week from ${DAYS[0]} ${formatShort(start)}.`;
+export const repeatLine = (start: CalDate) => `Once you’re done, Home shows this plan from ${formatDay(start)}.`;
 
 /** Step 4: anything missing after the shop. */
 export function GapsStep({ p }: { p: PlanView }) {
@@ -53,12 +53,12 @@ export function GapsStep({ p }: { p: PlanView }) {
           <View
             key={g.day}
             role="region"
-            aria-label={`${FULLDAYS[g.day]}: ${g.recipe.name}`}
+            aria-label={`${FULLDAYS[weekdayIndex(dates[g.day]!)]}: ${g.recipe.name}`}
             style={{ backgroundColor: colour.surface, borderRadius: 16, padding: 14, gap: 10, borderWidth: choice ? 1 : 1.5, borderColor: choice ? colour.border : OPEN_BORDER }}
           >
             <View style={{ gap: 2 }}>
               <Text style={{ fontSize: 12, fontFamily: font.semibold, letterSpacing: 0.6, textTransform: 'uppercase', color: colour.muted }}>
-                {`${FULLDAYS[g.day]} ${formatShort(dates[g.day]!)}`}
+                {`${FULLDAYS[weekdayIndex(dates[g.day]!)]} ${formatShort(dates[g.day]!)}`}
               </Text>
               <Text role="heading" aria-level={2} style={{ fontSize: 17, fontFamily: font.semibold }}>{g.recipe.name}</Text>
               <Text style={{ fontSize: 14, fontFamily: font.medium, color: colour.error }}>{text.missing}</Text>

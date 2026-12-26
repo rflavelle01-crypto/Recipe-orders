@@ -16,13 +16,22 @@ import {
   answer as answerStock,
   defaultServes,
   derivePlanWeek,
-  FULLDAYS,
+  addDays,
+  daysBetween,
+  formatDay,
+  formatRange,
   formatShort,
+  freedLine,
+  fromISODate,
+  FULLDAYS,
   goToStep,
+  isKept,
   leftoverStock,
-  mondayOf,
+  MAX_PLAN_DAYS,
+  MIN_PLAN_DAYS,
   todayIn,
   toISODate,
+  weekdayIndex,
   type CalDate,
   NO_MEAL,
   openCount,
@@ -46,17 +55,24 @@ import { showToast } from '@/ui/toast';
 
 export const PLAN_LOAD_FAILED = 'We couldn’t load your plan. Check your connection and try again.';
 export const STOCK_SAVED = 'Stock take saved';
+export const PLAN_SAVED = 'Plan saved';
 export const USUAL_LOADED = 'Usual week loaded';
+/** The furthest a plan can start: four weeks ahead. */
+export const MAX_START_AHEAD = 27;
 export const ONLINE_SOON = 'Online ordering is coming soon';
 /**
- * After "Done · set this week". Home switches to a finished week on its Monday (agreed,
- * milestone 6), so a week finished ahead of time says when Home will show it.
+ * After "Done · set the plan". Home shows a finished plan from its first day, so a plan finished
+ * ahead of time says when Home will show it: "13–19 Jan is set. Home shows it from Tue 13 Jan."
  */
-export const finishedToast = (weekStart: string, today: CalDate = todayIn()) => {
-  const [y, m, d] = weekStart.split('-').map(Number);
-  const when = weekStart <= toISODate(mondayOf(today)) ? 'Home now shows it.' : 'Home shows it from Monday.';
-  return `Week of ${formatShort({ y: y!, m: m!, d: d! })} is set. ${when}`;
+export const finishedToast = (weekStart: string, count: number, today: CalDate = todayIn()) => {
+  const start = fromISODate(weekStart);
+  const range = count === 1 ? formatShort(start) : formatRange(start, addDays(start, count - 1));
+  const when = weekStart <= toISODate(today) ? 'Home now shows it.' : `Home shows it from ${formatDay(start)}.`;
+  return `${range} is set. ${when}`;
 };
+
+/** A plan day's full weekday name: "Thursday". */
+export const planDayName = (weekStart: string, i: number) => FULLDAYS[weekdayIndex(addDays(fromISODate(weekStart), i))]!;
 
 type State = {
   status: 'idle' | 'loading' | 'ready' | 'error';
@@ -70,20 +86,24 @@ type State = {
   pickDay: number | null;
   /** Swapping a dinner from a gap card: ranks meals by what you've got, and marks the day swapped. */
   pickFix: boolean;
-  /** "Done · set this week" is being saved. */
+  /** "Done · set the plan" is being saved. */
   finishing: boolean;
+  /** New dates are being saved. */
+  dating: boolean;
   /** The "Add to stock take" sheet. */
   stockSheet: boolean;
 };
 
 type Actions = {
   load(force?: boolean): Promise<void>;
+  /** The plan's dates: first day (ISO) and how many days. */
+  setDates(start: string, count: number): Promise<void>;
+  /** Save, on any step: waits for saves, goes Home. Your household sees the plan as it is. */
+  save(): Promise<void>;
   /** Tapping a step already reached in the step bar. */
   goTo(step: PlanStep): void;
   /** The primary action: on to the next step. */
   next(): void;
-  /** Stock take → Save: keeps the answers and goes Home. */
-  saveStock(): void;
   answer(k: string, value: StockAnswer): void;
   openStockSheet(): void;
   closeStockSheet(): void;
@@ -120,6 +140,7 @@ const initial: State = {
   pickDay: null,
   pickFix: false,
   finishing: false,
+  dating: false,
   stockSheet: false,
 };
 
@@ -172,7 +193,12 @@ export const usePlan = create<State & Actions>((set, get) => {
     const before = { days: week().days, fixes: week().fixes };
     const days = setDay(before.days, day, { meal: meal === NO_MEAL ? NO_MEAL : meal.id, serves: defaultServes(meal) });
     putDays(days, [day]);
-    track(meal === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: swap ? 'gap' : 'plan', weekday: day });
+    track(meal === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: swap ? 'gap' : 'plan', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
+    const changed = days[day]!;
+    if (changed.bought && !isKept(changed)) {
+      const book = recipeBook(useRecipes.getState().recipes);
+      track('shopped_day_changed', { where: 'plan', freed: freedLine(changed, book, useRecipes.getState().cat) ? 1 : 0, top_up: 0 });
+    }
     if (swap) {
       putFixes({ ...before.fixes, [day]: 'swapped' }, day);
       track('gap_resolved', { choice: 'swapped' });
@@ -188,12 +214,50 @@ export const usePlan = create<State & Actions>((set, get) => {
 
     async load(force) {
       if (!force && (get().status === 'loading' || get().status === 'ready')) return;
-      set({ status: 'loading' });
+      // A refresh keeps what's on screen until the new copy arrives.
+      if (get().status !== 'ready') set({ status: 'loading' });
       try {
+        await queue;
         const [p] = await Promise.all([backend().loadPlan(), useRecipes.getState().load()]);
         set({ status: 'ready', weekId: p.weekId, weekStart: p.weekStart, regulars: p.regulars, usual: p.usual, week: p.week });
+        // A plan not yet shopped can't start in the past: it moves to today, keeping its days' dates.
+        const today = toISODate(todayIn());
+        if (p.weekStart < today && p.week.stepMax < 2) await get().setDates(today, p.week.days.length);
       } catch {
-        set({ status: 'error' });
+        if (get().status !== 'ready') set({ status: 'error' });
+      }
+    },
+
+    async setDates(start, count) {
+      const today = todayIn();
+      const first = fromISODate(start);
+      const ahead = daysBetween(today, first);
+      if (ahead < 0 || ahead > MAX_START_AHEAD || count < MIN_PLAN_DAYS || count > MAX_PLAN_DAYS || get().dating) return;
+      if (start === get().weekStart && count === week().days.length) return;
+      set({ dating: true });
+      try {
+        await queue;
+        await backend().setDates(id(), start, count);
+        track('plan_dates_changed', { days: count, starts_in: ahead });
+        const p = await backend().loadPlan();
+        set({ weekStart: p.weekStart, week: p.week });
+      } catch {
+        showToast(SAVE_FAILED);
+      } finally {
+        set({ dating: false });
+      }
+    },
+
+    async save() {
+      const w = week();
+      if (w.step === 0) track('stock_take_saved', { open_count: openCount(stockItems(w.stock, w.extra), w.answers) });
+      track('plan_saved', { step: w.step });
+      router.navigate('/');
+      try {
+        await queue;
+        showToast(w.step === 0 ? STOCK_SAVED : PLAN_SAVED);
+      } catch {
+        // persist() has said it couldn't save.
       }
     },
 
@@ -221,13 +285,6 @@ export const usePlan = create<State & Actions>((set, get) => {
         track('shop_finished', { got: view.ticks.got, not_got: view.ticks.notGot });
         changeStep(3);
       } else void get().finish();
-    },
-
-    saveStock() {
-      const w = week();
-      track('stock_take_saved', { open_count: openCount(stockItems(w.stock, w.extra), w.answers) });
-      router.navigate('/');
-      showToast(STOCK_SAVED);
     },
 
     answer(k, value) {
@@ -267,7 +324,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       const undo = putMeal(day, recipe, get().pickFix);
       set({ pickDay: null, pickFix: false });
       const label = recipe === NO_MEAL ? 'no meal needed' : recipe.name;
-      showToast(`${FULLDAYS[day]}: ${label}`, undo);
+      showToast(`${planDayName(get().weekStart, day)}: ${label}`, undo);
     },
 
     serves(day, direction) {
@@ -281,8 +338,11 @@ export const usePlan = create<State & Actions>((set, get) => {
     loadUsual() {
       const before = week().days;
       const replaced = plannedCount(before) > 0;
-      const all = [0, 1, 2, 3, 4, 5, 6];
-      putDays(get().usual.map((d) => ({ ...d })), all);
+      const all = before.map((_, i) => i);
+      const start = fromISODate(get().weekStart);
+      // Each date gets its weekday's usual dinner. Days already shopped keep what was bought.
+      const days = before.map((d, i) => (d.bought ? d : { ...get().usual[weekdayIndex(addDays(start, i))]!, ...(d.bought ? { bought: d.bought } : {}) }));
+      putDays(days, all);
       track('usual_week_loaded', { replaced });
       showToast(USUAL_LOADED, replaced ? () => putDays(before, all) : undefined);
     },
@@ -329,7 +389,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       if (view.progress.unresolved || get().finishing) return;
       const { carry, missed } = finishPlan(view.gaps, w.fixes);
       const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat) });
-      const toast = finishedToast(get().weekStart);
+      const toast = finishedToast(get().weekStart, w.days.length);
       set({ finishing: true });
       try {
         await queue;
@@ -362,6 +422,6 @@ registerReturn('plan', (rt, recipe) => {
   const book = recipeBook(useRecipes.getState().recipes);
   if (book[recipe.id]) s.pick(recipe.id);
   // `pick` showed the picker toast; the save toast replaces it.
-  showToast(`Saved and put on ${FULLDAYS[rt.day]}`);
+  showToast(`Saved and put on ${planDayName(usePlan.getState().weekStart, rt.day)}`);
   router.navigate('/plan');
 });

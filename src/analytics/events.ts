@@ -7,7 +7,7 @@
  */
 export type TabId = 'home' | 'tonight' | 'plan' | 'recipes' | 'usual';
 export type NextShopStatus = 'not_started' | 'in_progress' | 'ready' | 'completed';
-export type MealSource = 'plan' | 'tonight' | 'gap';
+export type MealSource = 'plan' | 'tonight' | 'home' | 'gap';
 export type ShopMode = 'store' | 'online';
 export type GapChoice = 'swapped' | 'later' | 'without';
 export type ImportMethod = 'link' | 'photo' | 'manual';
@@ -36,6 +36,10 @@ export type EventMap = {
   regular_toggled: { on: boolean };
   unused_stock_warning_shown: { count: number };
   week_confirmed: { dinners: number; items: number };
+  // Plan dates and shopped days (milestone 10)
+  plan_dates_changed: { days: number; starts_in: number };
+  plan_saved: { step: number };
+  shopped_day_changed: { where: 'plan' | 'home'; freed: number; top_up: number };
   // Shop
   shop_started: { mode: ShopMode };
   shop_item_ticked: { ticked: boolean };

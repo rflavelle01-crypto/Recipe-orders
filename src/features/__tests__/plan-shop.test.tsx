@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
-import { addDays, formatShort, mondayOf, todayIn, toISODate } from '@/domain';
+import { addDays, formatDay, formatRange, formatShort, mondayOf, todayIn, toISODate } from '@/domain';
 import { PlanScreen } from '@/features/plan/PlanScreen';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -48,7 +48,7 @@ async function shop() {
     s.next();
     s.loadUsual();
   });
-  await press('Confirm week · 22 items');
+  await press('Confirm · 22 items');
   await screen.findByRole('heading', { name: 'Shop' });
 }
 
@@ -69,7 +69,7 @@ describe('step 3: shop', () => {
   test('modes, progress, aisles and ticking', async () => {
     await shop();
     expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
-    expect(screen.getByText('Planning ' + formatShort(monday) + ' · step 3 of 4')).toBeTruthy();
+    expect(screen.getByText(`Planning ${formatRange(monday, addDays(monday, 6))} · step 3 of 4`)).toBeTruthy();
     expect(screen.getByText('Tick as you shop')).toBeTruthy();
     expect(screen.getByText('0 of 22 got')).toBeTruthy();
     expect(screen.getByText('Tick each item as it goes in the trolley. Leave anything you can’t get.')).toBeTruthy();
@@ -108,8 +108,8 @@ describe('step 4: gaps', () => {
   test('everything got: every recipe is covered', async () => {
     await gaps([]);
     expect(screen.getByText('Every recipe is covered')).toBeTruthy();
-    expect(screen.getByText(`Once you’re done, Home shows this week from Mon ${formatShort(monday)}.`)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Done · set this week' })).toBeTruthy();
+    expect(screen.getByText(`Once you’re done, Home shows this plan from Mon ${formatShort(monday)}.`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done · set the plan' })).toBeTruthy();
   });
 
   test('a missing ingredient: Buy later and Cook without resolve the card', async () => {
@@ -122,7 +122,7 @@ describe('step 4: gaps', () => {
     const card = within(screen.getByLabelText('What to do about Thai green curry'));
     await fireEvent.press(card.getByRole('button', { name: 'Buy later' }));
     expect(screen.getByText('Added to the following week’s list')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Done · set this week' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done · set the plan' })).toBeTruthy();
     await fireEvent.press(card.getByRole('button', { name: 'Cook without' }));
     expect(screen.getByText('Cooking without it')).toBeTruthy();
     await fireEvent.press(card.getByRole('button', { name: 'Cook without' }));
@@ -151,15 +151,15 @@ describe('step 4: gaps', () => {
     expect(screen.getByRole('button', { name: 'Sort 1 dinner to finish' })).toBeTruthy();
   });
 
-  test('Done · set this week: the plan becomes this week and a fresh plan starts', async () => {
+  test('Done · set the plan: the plan becomes this week and a fresh plan starts', async () => {
     await gaps(['Coconut milk']);
     await fireEvent.press(within(screen.getByLabelText('What to do about Thai green curry')).getByRole('button', { name: 'Buy later' }));
     await act(async () => {
-      await press('Done · set this week');
+      await press('Done · set the plan');
     });
     expect(mockNavigate).toHaveBeenCalledWith('/');
     // Home keeps this week until next Monday (agreed, milestone 6).
-    expect(useToast.getState().text).toBe(`Week of ${formatShort(monday)} is set. Home shows it from Monday.`);
+    expect(useToast.getState().text).toBe(`${formatRange(monday, addDays(monday, 6))} is set. Home shows it from ${formatDay(monday)}.`);
     expect(events).toContainEqual(['plan_finished', { dinners: 6, missed: 1, carried: 1 }]);
 
     const current = (await demoBackend.loadCurrent(toISODate(monday)))?.week;
@@ -168,7 +168,7 @@ describe('step 4: gaps', () => {
 
     // The fresh plan: the week after, a stock take of leftovers, coconut milk carried over.
     await screen.findByText("What's at home?");
-    expect(screen.getByText(`Planning ${formatShort(addDays(monday, 7))} · step 1 of 4`)).toBeTruthy();
+    expect(screen.getByText(`Planning ${formatRange(addDays(monday, 7), addDays(monday, 13))} · step 1 of 4`)).toBeTruthy();
     expect(screen.getByText('Carried over: Coconut milk. Already on the list.')).toBeTruthy();
     expect(screen.getAllByText(/ · Left after /).length).toBeGreaterThan(0);
     expect(usePlan.getState().week?.ticked).toEqual({});

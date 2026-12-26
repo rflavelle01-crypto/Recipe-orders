@@ -1,7 +1,7 @@
 /**
- * The current week: the finished week you're living in, shown on Home and Tonight.
- * Which week: the finished week that starts on this Monday (agreed, milestone 6). A plan
- * finished early waits for its Monday, so Home keeps showing the week you're in.
+ * The current plan: the finished plan you're living in, shown on Home and Tonight. Which plan: the
+ * one finished last that covers today (agreed, milestone 10). A plan finished early waits for its
+ * first day, so Home keeps showing the days you're in.
  * Changes show at once and are saved in the background, in order.
  */
 import { router } from 'expo-router';
@@ -10,55 +10,71 @@ import { create } from 'zustand';
 import { track } from '@/analytics';
 import { backend } from '@/data';
 import {
+  addDays,
+  changeDay,
+  daysBetween,
   defaultServes,
+  fromISODate,
   FULLDAYS,
-  mondayOf,
   NO_MEAL,
   recipeBook,
   setDay,
+  stockItems,
   todayIn,
   toggleTopped,
   toISODate,
   weekdayIndex,
   type CurrentWeek,
   type Day,
-  type Recipe,
+  type DayChange,
 } from '@/domain';
+import { usePlan } from '@/plan/store';
 import { registerReturn, SAVE_FAILED, useRecipes } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
-export const CURRENT_LOAD_FAILED = 'We couldn’t load this week. Check your connection and try again.';
+export const CURRENT_LOAD_FAILED = 'We couldn’t load your plan. Check your connection and try again.';
 
 type State = {
   status: 'idle' | 'loading' | 'ready' | 'error';
-  /** The Monday this was loaded for (ISO date): a new week loads afresh. */
-  monday: string;
+  /** The day this was loaded for (ISO date): a new day loads afresh. */
+  today: string;
   weekId: string;
-  /** Null when no finished week starts this Monday: "Nothing planned". */
+  /** The plan's first day (ISO date). */
+  weekStart: string;
+  /** Null when no finished plan covers today: "Nothing planned". */
   week: CurrentWeek | null;
-  /** Tonight's meal picker is open. */
-  picking: boolean;
+  /** The day the meal picker is open for (index in the plan), or null. */
+  pickDay: number | null;
 };
 
 type Actions = {
-  /** Loads this week; again if forced, or once Monday comes round. */
+  /** Loads the plan for today; again if forced, or once a new day comes round. */
   load(force?: boolean): Promise<void>;
   /** Home's top-up list: tick a missed item bought, or untick it. */
   toggleTop(k: string): void;
-  openPicker(): void;
+  /** Opens the picker for a day of the plan (today by default). */
+  openPicker(day?: number): void;
   closePicker(): void;
-  /** Tonight's picker: a recipe id, or NO_MEAL. With no week yet, this week starts. */
+  /** The picker: a recipe id, or NO_MEAL. With no plan covering today, a one-day plan starts. */
   pick(meal: string): Promise<void>;
   /** Picker → "+ Add a new recipe for Thursday". */
   addNewRecipe(): void;
   reset(): void;
 };
 
-const initial: State = { status: 'idle', monday: '', weekId: '', week: null, picking: false };
+const initial: State = { status: 'idle', today: '', weekId: '', weekStart: '', week: null, pickDay: null };
 
-/** Today's index in the week, 0 = Monday. */
-export const todayIndex = () => weekdayIndex(todayIn());
-const thisMonday = () => toISODate(mondayOf(todayIn()));
+const todayISO = () => toISODate(todayIn());
+
+/** Today's index in the current plan (its first day is 0). With no plan, today's weekday (0 = Monday). */
+export function todayIndex(weekStart = useCurrent.getState().weekStart): number {
+  return weekStart ? daysBetween(fromISODate(weekStart), todayIn()) : weekdayIndex(todayIn());
+}
+
+/** A plan day's full weekday name: "Thursday". */
+export function dayFullName(weekStart: string, i: number): string {
+  return FULLDAYS[weekdayIndex(weekStart ? addDays(fromISODate(weekStart), i) : todayIn())]!;
+}
 
 let queue: Promise<unknown> = Promise.resolve();
 function persist(write: () => Promise<void>) {
@@ -71,35 +87,55 @@ export const currentSaved = () => queue;
 export const useCurrent = create<State & Actions>((set, get) => {
   const week = () => get().week!;
 
-  const putDay = (day: number, d: Day) => {
-    set({ week: { ...week(), days: setDay(week().days, day, d) } });
-    const id = get().weekId;
-    persist(() => backend().setCurrentDay(id, day, d));
+  /** The next stock take, to work out what a change takes from it or adds to it. */
+  const nextStock = async () => {
+    const plan = usePlan.getState();
+    if (plan.status !== 'ready') await plan.load();
+    const w = usePlan.getState().week;
+    return w ? { stock: stockItems(w.stock, w.extra), answers: w.answers } : { stock: [], answers: {} };
   };
 
-  /** Puts a meal on tonight; the toast offers Undo. */
-  const putTonight = (meal: Recipe | typeof NO_MEAL) => {
-    const day = todayIndex();
+  /** Changes a day: the day, the next stock take and the top-up list. Returns an undo. */
+  const putDay = async (day: number, d: Day) => {
     const before = week().days[day]!;
-    putDay(day, { meal: meal === NO_MEAL ? NO_MEAL : meal.id, serves: defaultServes(meal) });
-    track(meal === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: 'tonight', weekday: day });
-    return { day, undo: () => putDay(day, before) };
+    const book = recipeBook(useRecipes.getState().recipes);
+    const change: DayChange = changeDay({ before, after: d, book, cat: useRecipes.getState().cat, ...(await nextStock()) });
+    track('shopped_day_changed', { where: 'home', freed: change.stock.filter((x) => x.q > 0).length, top_up: change.topUp.length });
+    const added = change.topUp.filter((k) => !week().missed.includes(k));
+    const topped = { ...week().topped };
+    for (const k of change.topUp) delete topped[k];
+    set({ week: { days: setDay(week().days, day, d), missed: [...week().missed, ...added], topped } });
+    const id = get().weekId;
+    persist(async () => {
+      await backend().changeDay(id, day, d, change);
+      // The stock take (and a plan covering the same day) changed too.
+      await usePlan.getState().load(true);
+    });
+    return async () => {
+      const back = changeDay({ before: d, after: before, book, cat: useRecipes.getState().cat, ...(await nextStock()) });
+      set({ week: { ...week(), days: setDay(week().days, day, before), missed: week().missed.filter((k) => !added.includes(k)) } });
+      persist(async () => {
+        await backend().changeDay(id, day, before, { stock: back.stock, topUp: [] }, added);
+        await usePlan.getState().load(true);
+      });
+    };
   };
 
   return {
     ...initial,
 
     async load(force) {
-      const monday = thisMonday();
+      const today = todayISO();
       const s = get();
-      // Once per week unless forced: a failed load waits for "Try again".
-      if (!force && s.monday === monday && s.status !== 'idle') return;
-      set({ status: 'loading', monday });
+      // Once a day unless forced: a failed load waits for "Try again".
+      if (!force && s.today === today && s.status !== 'idle') return;
+      if (s.status !== 'ready' || s.today !== today) set({ status: 'loading', today });
       try {
-        const [c] = await Promise.all([backend().loadCurrent(monday), useRecipes.getState().load()]);
-        set({ status: 'ready', weekId: c?.weekId ?? '', week: c?.week ?? null });
+        await queue;
+        const [c] = await Promise.all([backend().loadCurrent(today), useRecipes.getState().load()]);
+        set({ status: 'ready', today, weekId: c?.weekId ?? '', weekStart: c?.weekStart ?? '', week: c?.week ?? null });
       } catch {
-        set({ status: 'error' });
+        if (get().status !== 'ready') set({ status: 'error' });
       }
     },
 
@@ -112,30 +148,35 @@ export const useCurrent = create<State & Actions>((set, get) => {
       persist(() => backend().setTopped(id, k, on));
     },
 
-    openPicker: () => set({ picking: true }),
-    closePicker: () => set({ picking: false }),
+    openPicker: (day) => set({ pickDay: day ?? todayIndex() }),
+    closePicker: () => set({ pickDay: null }),
 
     async pick(meal) {
       const recipe = meal === NO_MEAL ? NO_MEAL : recipeBook(useRecipes.getState().recipes)[meal];
       if (!recipe) return;
-      set({ picking: false });
+      let day = get().pickDay ?? todayIndex();
+      set({ pickDay: null });
       if (!get().week) {
         try {
-          const c = await backend().startCurrent(get().monday || thisMonday());
-          // The plan week starts this Monday: it's finished from the Plan tab.
+          const c = await backend().startCurrent(get().today || todayISO());
+          // The plan being made covers today: it's finished from the Plan tab.
           if (!c) return void router.navigate('/plan');
-          set({ status: 'ready', weekId: c.weekId, week: c.week });
+          set({ status: 'ready', weekId: c.weekId, weekStart: c.weekStart, week: c.week });
+          day = todayIndex(c.weekStart);
         } catch {
           return showToast(SAVE_FAILED);
         }
       }
-      const { day, undo } = putTonight(recipe);
-      showToast(`${FULLDAYS[day]}: ${recipe === NO_MEAL ? 'no meal needed' : recipe.name}`, undo);
+      const tonightPick = day === todayIndex();
+      const undo = await putDay(day, { meal: recipe === NO_MEAL ? NO_MEAL : recipe.id, serves: defaultServes(recipe) });
+      track(recipe === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: tonightPick ? 'tonight' : 'home', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
+      showToast(`${dayFullName(get().weekStart, day)}: ${recipe === NO_MEAL ? 'no meal needed' : recipe.name}`, () => void undo());
     },
 
     addNewRecipe() {
-      set({ picking: false });
-      useRecipes.getState().openAddFor({ ctx: 'cur', day: todayIndex() });
+      const day = get().pickDay ?? todayIndex();
+      set({ pickDay: null });
+      useRecipes.getState().openAddFor({ ctx: 'cur', day });
       router.navigate('/recipes');
     },
 
@@ -149,12 +190,13 @@ export const useCurrent = create<State & Actions>((set, get) => {
 // A recipe saved from Tonight's "+ Add a new recipe for Thursday" becomes tonight's dinner,
 // and you go back to Tonight (prototype).
 registerReturn('cur', (rt, recipe) => {
+  useCurrent.setState({ pickDay: rt.day });
   void useCurrent
     .getState()
     .pick(recipe.id)
     .then(() => {
       // `pick` showed the picker toast; the save toast replaces it.
-      showToast(`Saved and put on ${FULLDAYS[rt.day]}`);
-      router.navigate('/tonight');
+      showToast(`Saved and put on ${dayFullName(useCurrent.getState().weekStart, rt.day)}`);
+      router.navigate(rt.day === todayIndex() ? '/tonight' : '/');
     });
 });

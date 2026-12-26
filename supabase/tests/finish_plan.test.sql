@@ -60,9 +60,9 @@ select is((select note from public.stock_items where week_id::text = (select v f
 select is((select count(*)::int from public.shopping_ticks where week_id::text = (select v from t where k = 'w2')), 0, 'nothing is ticked on the fresh plan');
 select throws_ok(format('select public.finish_plan_week(%L, %L, %L, %L)', (select v from t where k = 'w1'), '{}', '{}', '[]'), 'P0002', null, 'a plan can only be finished once');
 
--- Finishing again: the old current week becomes past
+-- Finishing again: finished plans can overlap, so the earlier one stays finished
 insert into t select 'w3', public.finish_plan_week((select v from t where k = 'w2')::uuid, '{}', '{}', '[]');
-select is((select status from public.weeks where id::text = (select v from t where k = 'w1')), 'past', 'the old current week is past');
+select is((select status from public.weeks where id::text = (select v from t where k = 'w1')), 'current', 'the earlier plan stays finished');
 select is((select week_start from public.weeks where id::text = (select v from t where k = 'w3')),
   (select week_start + 7 from public.weeks where id::text = (select v from t where k = 'w2')), 'and the next plan follows the new current week');
 

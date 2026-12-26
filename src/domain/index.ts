@@ -13,4 +13,5 @@ export * from './recipes';
 export * from './plan';
 export * from './draft';
 export * from './leftovers';
+export * from './change';
 export * from './importing';

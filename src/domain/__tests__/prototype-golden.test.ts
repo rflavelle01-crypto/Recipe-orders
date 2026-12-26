@@ -89,6 +89,17 @@ const currentOf = (s: ProtoState) => ({ days: s.cur.week, book, cat: CAT, missed
 const planMonday = (s: ProtoState) => addDays(FIRST_MONDAY, 7 * (s.curNo + 1));
 const curMonday = (s: ProtoState) => addDays(FIRST_MONDAY, 7 * s.curNo);
 
+/**
+ * Agreed copy changes since the prototype. Milestone 10 (plan any dates): "Week" becomes "Days",
+ * and buttons no longer say "week".
+ */
+const AGREED: Record<string, string> = {
+  Week: 'Days',
+  'Next: plan the week': 'Next: plan your days',
+  'Done · set this week': 'Done · set the plan',
+};
+const agreed = (s: string) => AGREED[s] ?? s.replace(/^Confirm week · /, 'Confirm · ');
+
 describe.each(scenarios)('prototype scenario %s', (_name, f) => {
   const s = f.state;
   const v = derivePlanWeek(planOf(s), kitchen);
@@ -105,7 +116,7 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
   });
 
   test('Plan tab action bar', () => {
-    expect(v.action).toEqual({ label: f.cta!.label, disabled: f.cta!.disabled, ...(f.cta!.secondary ? { secondary: f.cta!.secondary } : {}) });
+    expect(v.action).toEqual({ label: agreed(f.cta!.label), disabled: f.cta!.disabled, ...(f.cta!.secondary ? { secondary: f.cta!.secondary } : {}) });
   });
 
   test('stock take', () => {
@@ -147,7 +158,7 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     const monday = planMonday(s);
     expect(formatRange(monday, addDays(monday, 6))).toBe(f.home.nextRange);
     expect({ status: v.next.label, sub: v.next.sub, btn: v.next.button }).toEqual({ status: f.home.nextStatus, sub: f.home.nextSub, btn: f.home.nextBtn });
-    expect(v.segments).toEqual(f.home.nextSegs);
+    expect(v.segments).toEqual(f.home.nextSegs.map((g) => ({ ...g, label: agreed(g.label) })));
     expect(stockSummary(v.items, s.left)).toBe(f.home.stockSub);
   });
 

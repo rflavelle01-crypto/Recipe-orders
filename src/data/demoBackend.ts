@@ -199,6 +199,8 @@ export const demoBackend: Backend = {
     plan = { weekStart: start, week: moveDays(plan, start, count) };
     await save(PLAN_KEY, plan);
   },
+  // The preview has no one to hand over to.
+  async handOver() {},
   async setAnswer(_weekId, k, value) {
     await changePlan((w) => ({ ...w, answers: { ...w.answers, [k]: value ?? undefined } }));
   },

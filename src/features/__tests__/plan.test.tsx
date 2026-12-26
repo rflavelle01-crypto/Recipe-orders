@@ -128,8 +128,10 @@ describe('step 2: plan the week', () => {
 
     await press(`${tuesday}: Nothing planned, Tap to add a dinner`);
     expect(screen.getByRole('heading', { name: tuesday })).toBeTruthy();
-    // Unused stock first: the chorizo pasta uses three things from home, the fajitas one.
-    expect(screen.getByText('Uses chorizo ring, penne and baby spinach from home')).toBeTruthy();
+    // From your stock first (agreed, milestone 11): the chorizo pasta has half its ingredients at home.
+    expect(screen.getByRole('heading', { name: 'From your stock' })).toBeTruthy();
+    expect(screen.getByText('Have 3 of 6 · need 3 things')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'All recipes' })).toBeTruthy();
     await press(/Chicken fajitas/);
 
     expect(useToast.getState().text).toBe('Tuesday: Chicken fajitas');

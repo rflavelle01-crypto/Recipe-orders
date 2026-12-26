@@ -40,6 +40,9 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Plan dates (milestone 10) | `plan_dates_changed` | `days`: 1–21, `starts_in`: days from today |
 | | `plan_saved` | `step`: 0–3 (Save on any step) |
 | | `shopped_day_changed` | `where`: plan, home; `freed`, `top_up`: counts |
+| Hand over the shop (milestone 11) | `shop_handed_over` | `items`, `method`: share, copy |
+| | `handover_opened` | `from`: home, link |
+| | `handover_banner_shown` | `kind`: ready (shopper), done (planner) |
 | Gaps and finishing | `gap_resolved` | `choice`: swapped, later, without |
 | | `plan_finished` | `dinners`, `missed`, `carried` |
 | Recipes | `recipe_import_started` | `method`: link, photo, manual |

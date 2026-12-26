@@ -11,7 +11,11 @@ export type PlanData = {
   /** The usual week, Monday first. */
   usual: Day[];
   week: PlanWeek;
+  /** "Send to shopper" (milestone 11): who handed the shop over, and who finished it. User ids. */
+  handover?: Handover;
 };
+
+export type Handover = { by: string | null; doneBy: string | null };
 
 /** A photo picked for import, ready to upload (a JPEG at most 1600 px wide). */
 export type Photo = { uri: string; mimeType: 'image/jpeg' };
@@ -65,6 +69,8 @@ export interface Backend {
    * and a fresh plan starts with the carried-over items and the leftovers as its stock take.
    */
   finishPlan(weekId: string, done: FinishedPlan): Promise<void>;
+  /** "Send to shopper", or the shop finished after one was handed over. */
+  handOver(weekId: string, event: 'handed_over' | 'shop_done'): Promise<void>;
 
   /**
    * The finished plan that covers `today` (ISO date), or null. Where finished plans overlap, the

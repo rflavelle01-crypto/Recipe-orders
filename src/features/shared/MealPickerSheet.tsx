@@ -6,7 +6,7 @@ import { BottomSheet } from '@/ui/BottomSheet';
 import { BagIcon } from '@/ui/icons';
 import { SearchField } from '@/ui/SearchField';
 import { Tap } from '@/ui/Tap';
-import { Text } from '@/ui/Text';
+import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
 
 const BAG = '#6B4A06';
@@ -23,6 +23,8 @@ type Props = {
   /** A line above the search box (gap-fix mode). */
   note?: string;
   options(query: string): PickerOption[];
+  /** "From your stock": recipes you can mostly make with what's at home, listed first. */
+  suggested?(query: string): PickerOption[];
   /** A recipe id, or NO_MEAL. */
   onPick(meal: string): void;
   onAddNew(): void;
@@ -30,13 +32,28 @@ type Props = {
 };
 
 /** The meal picker (spec 4.4): for a day of the plan week, or tonight in the current week. */
-export function MealPickerSheet({ visible, title, dayName, current, note, options, onPick, onAddNew, onClose }: Props) {
+export function MealPickerSheet({ visible, title, dayName, current, note, options, suggested, onPick, onAddNew, onClose }: Props) {
   const [query, setQuery] = useState('');
-  const list = visible ? options(query) : [];
+  const top = visible && suggested ? suggested(query) : [];
+  const topIds = new Set(top.map((o) => o.id));
+  const list = visible ? options(query).filter((o) => !topIds.has(o.id)) : [];
   const done = (fn: () => void) => () => {
     setQuery('');
     fn();
   };
+  const row = (o: PickerOption) => (
+    <Tap
+      key={o.id}
+      onPress={done(() => onPick(o.id))}
+      style={{ minHeight: 56, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={{ fontFamily: font.semibold }}>{o.name}</Text>
+        <Text style={[{ fontSize: 12 }, tone[o.tone]]}>{o.note}</Text>
+      </View>
+      <Text style={{ fontSize: 13, color: colour.muted }}>{o.time}</Text>
+    </Tap>
+  );
 
   return (
     <BottomSheet visible={visible} title={title} onClose={done(onClose)}>
@@ -53,20 +70,21 @@ export function MealPickerSheet({ visible, title, dayName, current, note, option
             <Text style={{ fontSize: 12, color: BAG }}>eating out, away…</Text>
           </Tap>
         ) : null}
-        {list.map((o) => (
-          <Tap
-            key={o.id}
-            onPress={done(() => onPick(o.id))}
-            style={{ minHeight: 56, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
-          >
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={{ fontFamily: font.semibold }}>{o.name}</Text>
-              <Text style={[{ fontSize: 12 }, tone[o.tone]]}>{o.note}</Text>
-            </View>
-            <Text style={{ fontSize: 13, color: colour.muted }}>{o.time}</Text>
-          </Tap>
-        ))}
-        {query.trim() && !list.length ? <Text style={{ fontSize: 14, color: colour.muted, paddingVertical: 4, paddingHorizontal: 2 }}>{noRecipeMatchPicker(query)}</Text> : null}
+        {top.length ? (
+          <>
+            <Eyebrow size={12} role="heading" aria-level={3}>
+              From your stock
+            </Eyebrow>
+            {top.map(row)}
+            {list.length ? (
+              <Eyebrow size={12} role="heading" aria-level={3}>
+                All recipes
+              </Eyebrow>
+            ) : null}
+          </>
+        ) : null}
+        {list.map(row)}
+        {query.trim() && !list.length && !top.length ? <Text style={{ fontSize: 14, color: colour.muted, paddingVertical: 4, paddingHorizontal: 2 }}>{noRecipeMatchPicker(query)}</Text> : null}
         <Tap
           onPress={done(onAddNew)}
           style={{ minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colour.primary, alignItems: 'center', justifyContent: 'center' }}

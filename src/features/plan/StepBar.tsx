@@ -2,14 +2,17 @@ import { View } from 'react-native';
 
 import { STEP_NAMES, stepBarLabel, type PlanStep } from '@/domain';
 import { usePlan } from '@/plan/store';
+import { TickIcon } from '@/ui/icons';
 import { Tap } from '@/ui/Tap';
 import { Text } from '@/ui/Text';
 import { colour, font, minTarget } from '@/ui/tokens';
 
-const REACHED = '#E2A48E';
 const TODO = '#DADDD5';
 
-/** Stock · Week · Shop · Gaps. Steps already reached can be tapped. */
+/**
+ * Stock · Days · Shop · Gaps, as buttons (agreed, milestone 11): the current step filled, steps you
+ * can go back to outlined with a tick, steps not reached yet greyed out.
+ */
 export function StepBar({ step, stepMax }: { step: PlanStep; stepMax: PlanStep }) {
   const goTo = usePlan((s) => s.goTo);
   return (
@@ -21,12 +24,25 @@ export function StepBar({ step, stepMax }: { step: PlanStep; stepMax: PlanStep }
             <View role="listitem" key={label} style={{ flex: 1, minWidth: 0 }}>
               <Tap
                 current={current ? 'step' : undefined}
+                disabled={i > stepMax}
                 accessibilityLabel={stepBarLabel(i, step, stepMax)}
                 onPress={() => goTo(i as PlanStep)}
-                style={{ minHeight: minTarget, justifyContent: 'center', gap: 6 }}
+                style={{
+                  minHeight: minTarget,
+                  borderRadius: minTarget / 2,
+                  borderWidth: 1.5,
+                  borderColor: current ? colour.primary : i <= stepMax ? colour.primary : TODO,
+                  borderStyle: i <= stepMax ? 'solid' : 'dashed',
+                  backgroundColor: current ? colour.primary : colour.surface,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  paddingHorizontal: 4,
+                }}
               >
-                <View style={{ height: 4, borderRadius: 2, backgroundColor: i <= step ? colour.primary : i <= stepMax ? REACHED : TODO }} />
-                <Text numberOfLines={1} style={{ fontSize: 12, fontFamily: current ? font.bold : font.semibold, color: current ? colour.ink : colour.muted }}>
+                {i < stepMax && !current ? <TickIcon color={colour.primary} /> : null}
+                <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: current ? font.bold : font.semibold, color: current ? colour.surface : i <= stepMax ? colour.primary : colour.muted }}>
                   {label}
                 </Text>
               </Tap>

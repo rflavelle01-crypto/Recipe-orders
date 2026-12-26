@@ -1,5 +1,8 @@
 import { useOnFocus } from '@/ui/useOnFocus';
+import { useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+
+import { track } from '@/analytics';
 
 import { formatRange, formatShort, STEP_TITLES, stockItems } from '@/domain';
 import { IngredientSearchSheet } from '@/features/shared/IngredientSearchSheet';
@@ -20,14 +23,26 @@ import { usePlanView } from './usePlanView';
 import { WeekStep } from './WeekStep';
 
 /** Plan tab: the 4-step loop for the following week. */
-export function PlanScreen() {
+export function PlanScreen({ openStep }: { openStep?: 2 } = {}) {
   const status = usePlan((s) => s.status);
   const stockSheet = usePlan((s) => s.stockSheet);
   const finishing = usePlan((s) => s.finishing);
   const { load, next, save, addStock, closeStockSheet } = usePlan();
   const p = usePlanView();
   // Fresh each time the tab opens, so you see what others in your household saved.
-  useOnFocus(() => void load(true));
+  // Opened from the shopper's link: straight to the list, once the fresh copy is in.
+  const opened = useRef(false);
+  useOnFocus(() => {
+    void load(true).then(() => {
+      const w = usePlan.getState().week;
+      if (!openStep || opened.current || !w) return;
+      opened.current = true;
+      if (w.stepMax >= openStep) {
+        usePlan.getState().goTo(openStep);
+        track('handover_opened', { from: 'link' });
+      }
+    });
+  });
 
   if (status !== 'ready' || !p) {
     return (

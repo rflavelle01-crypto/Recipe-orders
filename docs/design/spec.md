@@ -376,6 +376,15 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - **Save on every step.** The Plan tab's secondary button is Save on all four steps ("Plan saved"; on the stock take, "Stock take saved"). The Plan tab and Home reload each time they open, so someone else in the household sees the plan as it was last saved.
 - Copy trimmed: "Load usual" (loads the usual dinner for each date's weekday, keeping shopped days), "Ticked ones go on the shop.", "Next shop", "So far".
 
+### Hand over the shop, and stock suggestions (agreed, milestone 11)
+
+- **Send to shopper.** When two people share the planner, the Shop step shows "Sam doing the shop?" with **Send to shopper**. It records the handover and opens the phone's share sheet with "Shopping list ready: 22 items." and a link to `/plan?step=shop`; without a share sheet it copies that message ("Link copied. Send it to them."). Afterwards it reads "Sent to Sam. Their Home shows the list." with **Send again**. The shopper doesn't see it once the list is handed to them.
+- **The shopper's Home** shows "Shopping list ready · From Alex · 22 items" with **Start shop** (the Shop step) until the shop is finished. The link opens the Shop step too, once the list is confirmed.
+- **The planner's Home** shows "Shop done · Sam got 19 of 22 · 3 not got" with **Check gaps** (the Gaps step) once the shopper finishes, until the plan is set.
+- **From your stock.** When planning a day, the meal picker lists first the recipes with at least half their ingredients at home and not already used by the other planned days: "Have everything", "Have 5 of 6 · need limes", "Have 3 of 6 · need 3 things". Fewest missing first. "All recipes" follow. Not shown when swapping from a gap card, which already ranks by what you got. (Home and Tonight get this with live stock, milestone 12.)
+- The **Kitchen** section is removed from Home; the stock take opens from the Plan tab.
+- **The step bar is buttons.** Each step is a rounded button: the current one filled, steps you can go back to outlined with a tick, steps not reached yet dashed grey and not tappable (they were thin bars with labels).
+
 ## 7. Data model (Supabase)
 
 A proposal; the agreed migration is in `supabase/migrations/`.

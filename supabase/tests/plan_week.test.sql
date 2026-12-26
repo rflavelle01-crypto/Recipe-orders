@@ -29,9 +29,9 @@ select pg_temp.login('cccccccc-0000-0000-0000-000000000001');
 insert into t select 'h', public.ensure_household();
 insert into t select 'w', public.ensure_plan_week();
 
--- First plan: next week, empty, regulars at their defaults, nothing to check
+-- First plan: from today for 7 days, empty, regulars at their defaults, nothing to check
 select is((select week_start from public.weeks where id::text = (select v from t where k = 'w')),
-  date_trunc('week', now() at time zone 'Europe/London')::date + 7, 'a new household plans next week');
+  public.plan_today(), 'a new household plans from today');
 select is((select status from public.weeks where id::text = (select v from t where k = 'w')), 'plan', 'status is plan');
 select is((select count(*)::int from public.week_days where week_id::text = (select v from t where k = 'w') and kind is null and serves = 2), 7, 'seven empty days for 2');
 select is((select count(*)::int from public.week_regulars where week_id::text = (select v from t where k = 'w')), 6, 'every regular is listed');

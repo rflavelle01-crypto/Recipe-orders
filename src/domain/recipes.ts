@@ -9,12 +9,12 @@ export function recipeSub(r: Recipe): string {
   return `${r.time} · makes ${r.base} · ${plural(r.ings.length, 'ingredient', 'ingredients')}`;
 }
 
-/** Days each recipe is on in the planned week: { fajitas: ['Mon'] }. */
-export function weekUse(days: readonly Day[], book: RecipeBook): Record<string, string[]> {
+/** Days each recipe is on in the plan: { fajitas: ['Mon'] }. `labels`: each day's short label. */
+export function weekUse(days: readonly Day[], book: RecipeBook, labels: readonly string[] = DAYS): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   days.forEach((d, i) => {
     const m = dinnerOf(d, book);
-    if (m) (out[m.id] ??= []).push(DAYS[i]!);
+    if (m) (out[m.id] ??= []).push(labels[i]!);
   });
   return out;
 }

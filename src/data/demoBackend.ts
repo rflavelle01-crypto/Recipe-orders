@@ -1,6 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { addDays, cleanSteps, emptyWeek, mondayOf, newPlanWeek, todayIn, toISODate, type CurrentWeek, type Draft, type PlanWeek, type Recipe } from '@/domain';
+import {
+  addDays,
+  cleanSteps,
+  daysBetween,
+  fromISODate,
+  mondayOf,
+  newPlanWeek,
+  todayIn,
+  toISODate,
+  type CurrentWeek,
+  type Day,
+  type Draft,
+  type PlanWeek,
+  type Recipe,
+  type StockSeed,
+} from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
 import type { Backend, CurrentData, PlanData } from './backend';
@@ -36,6 +51,10 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type StoredPlan = { weekStart: string; week: PlanWeek };
 let plan: StoredPlan | null = null;
 
+const todayISO = () => toISODate(todayIn());
+const iso = (start: string, i: number) => toISODate(addDays(fromISODate(start), i));
+const endOf = (w: { weekStart: string; days: unknown[] }) => iso(w.weekStart, w.days.length - 1);
+
 /** The preview plans next week, starting from the prototype's sample stock take. */
 function freshPlan(): StoredPlan {
   return { weekStart: toISODate(addDays(mondayOf(todayIn()), 7)), week: newPlanWeek(LEFTOVERS.map((l) => ({ ...l })), [], REGULARS) };
@@ -47,12 +66,55 @@ async function readPlan(): Promise<StoredPlan> {
     if (raw) {
       const p = JSON.parse(raw) as StoredPlan;
       // A plan left over from an earlier week starts again.
-      if (p.weekStart >= toISODate(addDays(mondayOf(todayIn()), 7))) return p;
+      if (p.weekStart >= todayISO()) return p;
     }
   } catch {
     // Fall back to a fresh plan.
   }
   return freshPlan();
+}
+
+/** The finished plan, newest first, that covers a date. */
+function covering(date: string): StoredWeek | undefined {
+  return [...(weeks ?? [])].reverse().find((w) => w.weekStart <= date && endOf(w) >= date);
+}
+
+/** A plan's days for new dates (as set_plan_dates does): days keep their dates; new ones take a finished plan's dinner as bought. */
+function moveDays(p: StoredPlan, start: string, count: number): PlanWeek {
+  const shift = daysBetween(fromISODate(p.weekStart), fromISODate(start));
+  const days: Day[] = Array.from({ length: count }, (_, i) => {
+    const old = p.week.days[i + shift];
+    if (old) return { ...old };
+    const date = iso(start, i);
+    const w = covering(date);
+    const d = w?.days[daysBetween(fromISODate(w.weekStart), fromISODate(date))];
+    return d?.meal ? { meal: d.meal, serves: d.serves, bought: { meal: d.meal, serves: d.serves } } : { meal: null, serves: 2 };
+  });
+  const fixes: PlanWeek['fixes'] = {};
+  for (const [k, v] of Object.entries(p.week.fixes)) if (v && Number(k) - shift >= 0 && Number(k) - shift < count) fixes[Number(k) - shift] = v;
+  return { ...p.week, days, fixes };
+}
+
+/** Adds (or takes away) amounts on the plan's stock take; added rows are marked Have. */
+function applyStock(w: PlanWeek, rows: StockSeed[]): PlanWeek {
+  let stock = [...w.stock];
+  let extra = [...w.extra];
+  const answers = { ...w.answers };
+  for (const r of rows) {
+    const inStock = stock.find((x) => x.k === r.k);
+    const inExtra = extra.find((x) => x.k === r.k);
+    const row = inStock ?? inExtra;
+    if (row) {
+      const q = row.q + r.q;
+      const put = (list: StockSeed[]) => (q > 0 ? list.map((x) => (x.k === r.k ? { ...x, q } : x)) : list.filter((x) => x.k !== r.k));
+      if (inStock) stock = put(stock);
+      else extra = put(extra);
+    } else if (r.q > 0) {
+      stock = [...stock, { ...r }];
+      answers[r.k] = 'have';
+    }
+  }
+  return { ...w, stock, extra, answers };
 }
 
 async function save(key: string, value: unknown) {
@@ -94,9 +156,9 @@ async function readWeeks(): Promise<StoredWeek[]> {
   return [sampleWeek()];
 }
 
-async function changeWeek(weekStart: string, fn: (w: StoredWeek) => StoredWeek) {
+async function changeWeek(n: number, fn: (w: StoredWeek) => StoredWeek) {
   weeks ??= await readWeeks();
-  weeks = weeks.map((w) => (w.weekStart === weekStart ? fn(w) : w));
+  weeks = weeks.map((w, i) => (i === n ? fn(w) : w));
   await save(WEEKS_KEY, weeks);
 }
 
@@ -131,6 +193,12 @@ export const demoBackend: Backend = {
   async setDays(_weekId, days) {
     await changePlan((w) => ({ ...w, days: w.days.map((d, i) => ({ ...(days.find((x) => x.weekday === i)?.day ?? d) })) }));
   },
+  async setDates(_weekId, start, count) {
+    plan ??= await readPlan();
+    weeks ??= await readWeeks();
+    plan = { weekStart: start, week: moveDays(plan, start, count) };
+    await save(PLAN_KEY, plan);
+  },
   async setAnswer(_weekId, k, value) {
     await changePlan((w) => ({ ...w, answers: { ...w.answers, [k]: value ?? undefined } }));
   },
@@ -151,41 +219,60 @@ export const demoBackend: Backend = {
   },
   async finishPlan(_weekId, { missed, carry, stock }) {
     plan ??= await readPlan();
-    const [y, m, d] = plan.weekStart.split('-').map(Number);
-    const finished: StoredWeek = { weekStart: plan.weekStart, days: plan.week.days.map((x) => ({ ...x })), missed, topped: {} };
-    plan = { weekStart: toISODate(addDays({ y: y!, m: m!, d: d! }, 7)), week: newPlanWeek(stock, carry, REGULARS) };
+    const finished: StoredWeek = { weekStart: plan.weekStart, days: plan.week.days.map(({ meal, serves }) => ({ meal, serves })), missed, topped: {} };
+    const next = endOf(finished) >= todayISO() ? iso(endOf(finished), 1) : todayISO();
+    plan = { weekStart: next, week: newPlanWeek(stock, carry, REGULARS, finished.days.length) };
     weeks ??= await readWeeks();
-    // Keep the last few weeks: the one you're in stays on Home until the finished one's Monday.
-    weeks = [...weeks.filter((w) => w.weekStart !== finished.weekStart), finished].slice(-3);
+    // Keep the last few plans, newest last: the one you're in stays on Home until the finished one starts.
+    weeks = [...weeks, finished].slice(-4);
     await save(WEEKS_KEY, weeks);
     await save(PLAN_KEY, plan);
   },
 
-  async loadCurrent(monday): Promise<CurrentData | null> {
+  async loadCurrent(today): Promise<CurrentData | null> {
     weeks ??= await readWeeks();
-    let w = weeks.find((x) => x.weekStart === monday);
-    // The preview always has a week to show: a new week starts as the sample again.
-    if (!w && !weeks.some((x) => x.weekStart > monday)) {
+    let w = covering(today);
+    // The preview always has something to show: with nothing planned ahead, the sample starts again.
+    if (!w && !weeks.some((x) => x.weekStart > today)) {
       w = sampleWeek();
-      weeks = [...weeks, w].slice(-3);
+      weeks = [...weeks, w].slice(-4);
       await save(WEEKS_KEY, weeks);
     }
     if (!w) return null;
-    return { weekId: `preview-${w.weekStart}`, weekStart: w.weekStart, week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped } } };
+    return { weekId: `preview-${w.weekStart}-${weeks.indexOf(w)}`, weekStart: w.weekStart, week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped } } };
   },
-  async startCurrent(monday) {
+  async startCurrent(today) {
     weeks ??= await readWeeks();
-    if (!weeks.some((x) => x.weekStart === monday)) {
-      weeks = [...weeks, { weekStart: monday, days: emptyWeek(), missed: [], topped: {} }].slice(-3);
+    plan ??= await readPlan();
+    if (!covering(today)) {
+      if (plan.weekStart <= today && iso(plan.weekStart, plan.week.days.length - 1) >= today) return null;
+      weeks = [...weeks, { weekStart: today, days: [{ meal: null, serves: 2 }], missed: [], topped: {} }].slice(-4);
       await save(WEEKS_KEY, weeks);
     }
-    return demoBackend.loadCurrent(monday);
+    return demoBackend.loadCurrent(today);
   },
-  async setCurrentDay(weekId, weekday, day) {
-    await changeWeek(weekId.replace('preview-', ''), (w) => ({ ...w, days: w.days.map((d, i) => (i === weekday ? { ...day } : d)) }));
+  async changeDay(weekId, index, day, change, drop = []) {
+    weeks ??= await readWeeks();
+    plan ??= await readPlan();
+    const n = Number(weekId.split('-').pop());
+    const w = weeks[n];
+    if (!w) return;
+    const missed = w.missed.filter((k) => !drop.includes(k));
+    const topped = { ...w.topped };
+    for (const k of change.topUp) {
+      if (!missed.includes(k)) missed.push(k);
+      delete topped[k];
+    }
+    weeks = weeks.map((x, i) => (i === n ? { ...x, days: x.days.map((d, j) => (j === index ? { meal: day.meal, serves: day.serves } : d)), missed, topped } : x));
+    let week = applyStock(plan.week, change.stock);
+    const p = daysBetween(fromISODate(plan.weekStart), addDays(fromISODate(w.weekStart), index));
+    if (week.days[p]) week = { ...week, days: week.days.map((d, j) => (j === p ? { meal: day.meal, serves: day.serves, bought: { meal: day.meal, serves: day.serves } } : d)) };
+    plan = { ...plan, week };
+    await save(WEEKS_KEY, weeks);
+    await save(PLAN_KEY, plan);
   },
   async setTopped(weekId, k, on) {
-    await changeWeek(weekId.replace('preview-', ''), (w) => ({ ...w, topped: { ...w.topped, [k]: on || undefined } }));
+    await changeWeek(Number(weekId.split('-').pop()), (w) => ({ ...w, topped: { ...w.topped, [k]: on || undefined } }));
   },
 };
 

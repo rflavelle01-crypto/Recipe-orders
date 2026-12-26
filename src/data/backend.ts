@@ -1,11 +1,11 @@
-import type { Catalogue, CurrentWeek, ImportFailure, RawRecipe, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
+import type { Catalogue, CurrentWeek, DayChange, ImportFailure, RawRecipe, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
 
 export type KitchenData = { cat: Catalogue; recipes: Recipe[] };
 
-/** The week being planned, with what it needs from the household. */
+/** The plan being made, with what it needs from the household. Its days run from `weekStart`. */
 export type PlanData = {
   weekId: string;
-  /** The plan week's Monday, as an ISO date. */
+  /** The plan's first day, as an ISO date. */
   weekStart: string;
   regulars: Regular[];
   /** The usual week, Monday first. */
@@ -23,10 +23,10 @@ export class ImportError extends Error {
   }
 }
 
-/** A finished week being lived: what Home and Tonight show. */
+/** A finished plan being lived: what Home and Tonight show. */
 export type CurrentData = {
   weekId: string;
-  /** Its Monday, as an ISO date. */
+  /** Its first day, as an ISO date. */
   weekStart: string;
   week: CurrentWeek;
 };
@@ -44,7 +44,13 @@ export interface Backend {
 
   /** The plan week, created the first time it's asked for. */
   loadPlan(): Promise<PlanData>;
+  /** Days by index from the plan's first day. What was bought for a day isn't changed here. */
   setDays(weekId: string, days: { weekday: number; day: Day }[]): Promise<void>;
+  /**
+   * The plan's dates: from `start` (ISO, today or later), 1 to 21 days. Days keep their dates;
+   * new dates take a finished plan's dinner as already bought, or start empty.
+   */
+  setDates(weekId: string, start: string, count: number): Promise<void>;
   setAnswer(weekId: string, k: string, value: StockAnswer | null): Promise<void>;
   /** A stock-take item added by hand (marked Have). */
   addStock(weekId: string, item: StockSeed): Promise<void>;
@@ -61,17 +67,20 @@ export interface Backend {
   finishPlan(weekId: string, done: FinishedPlan): Promise<void>;
 
   /**
-   * The finished week that starts on `monday` (ISO date), or null. A plan finished early
-   * waits until its Monday, so Home keeps showing the week you're in.
+   * The finished plan that covers `today` (ISO date), or null. Where finished plans overlap, the
+   * one finished last. A plan finished early waits for its first day.
    */
-  loadCurrent(monday: string): Promise<CurrentData | null>;
+  loadCurrent(today: string): Promise<CurrentData | null>;
   /**
-   * Choosing tonight's dinner with no finished week this Monday: starts an empty one.
-   * Null if the plan week starts this Monday (it's finished from the Plan tab).
+   * Choosing tonight's dinner when no finished plan covers today: starts a one-day plan for it.
+   * Null if the plan being made covers today (it's finished from the Plan tab).
    */
-  startCurrent(monday: string): Promise<CurrentData | null>;
-  /** Tonight's picker: a day of the current week. */
-  setCurrentDay(weekId: string, weekday: number, day: Day): Promise<void>;
+  startCurrent(today: string): Promise<CurrentData | null>;
+  /**
+   * Changes a day of a finished plan (today or later): the day, the next stock take and the
+   * top-up list, as `change` works out (spec section 6). `drop`: top-up items to take off (Undo).
+   */
+  changeDay(weekId: string, index: number, day: Day, change: DayChange, drop?: string[]): Promise<void>;
   /** Home's top-up list: a missed item bought (or unticked). */
   setTopped(weekId: string, k: string, on: boolean): Promise<void>;
 }

@@ -40,7 +40,7 @@ select lives_ok($$insert into public.week_days (week_id, weekday, kind, recipe_i
   select w.id, 0, 'meal', r.id, 2 from public.weeks w, public.recipes r where r.household_id is not null and r.name = 'Chicken fajitas' limit 1$$, 'A plans a dinner');
 select throws_ok($$insert into public.week_days (week_id, weekday, kind, recipe_id, serves)
   select w.id, 1, 'meal', r.id, 2 from public.weeks w, public.recipes r where r.household_id is null limit 1$$, 'P0001', null, 'A cannot plan a starter recipe directly');
-select throws_ok($$insert into public.weeks (household_id, week_start, status) values ((select id from ha), '2026-11-17', 'past')$$, '23514', null, 'weeks start on a Monday');
+select throws_ok($$insert into public.weeks (household_id, week_start, day_count, status) values ((select id from ha), '2026-11-17', 22, 'past')$$, '23514', null, 'plans run at most 21 days');
 reset role;
 
 -- User B: separate household, can't see or touch A's data

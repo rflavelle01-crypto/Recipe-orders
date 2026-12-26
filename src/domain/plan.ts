@@ -7,7 +7,7 @@ import { regularsDefault, shoppingList, tickProgress, unusedStock, type ListItem
 import { anyAnswered, openCount, pantryOf, stockItems, type Answers } from './stock';
 import { nextWeekStatus, planAction, stepSegments, type NextWeek, type PlanAction, type PlanProgress } from './status';
 import type { Catalogue, Day, Pantry, PlanStep, Recipe, RecipeBook, Regular, StockSeed } from './types';
-import { dinnerCount, emptyWeek, plannedCount, recipeBook } from './week';
+import { dinnerCount, emptyDays, freedStock, plannedCount, recipeBook } from './week';
 
 export type Kitchen = {
   cat: Catalogue;
@@ -34,8 +34,8 @@ export type PlanWeek = {
 export type CurrentWeek = { days: Day[]; missed: string[]; topped: Partial<Record<string, boolean>> };
 
 /** A fresh plan: empty days, nothing answered, ticked or fixed, regulars at their defaults. */
-export function newPlanWeek(stock: StockSeed[], carry: string[], regulars: readonly Regular[]): PlanWeek {
-  return { step: 0, stepMax: 0, days: emptyWeek(), stock, extra: [], answers: {}, carry, regularsOn: regularsDefault(regulars), ticked: {}, fixes: {} };
+export function newPlanWeek(stock: StockSeed[], carry: string[], regulars: readonly Regular[], count = 7): PlanWeek {
+  return { step: 0, stepMax: 0, days: emptyDays(count), stock, extra: [], answers: {}, carry, regularsOn: regularsDefault(regulars), ticked: {}, fixes: {} };
 }
 
 export type PlanWeekView = {
@@ -54,10 +54,17 @@ export type PlanWeekView = {
   ticks: ReturnType<typeof tickProgress>;
 };
 
+function addPantry(a: Pantry, b: Pantry): Pantry {
+  const out = { ...a };
+  for (const [k, q] of Object.entries(b)) out[k] = (out[k] ?? 0) + q;
+  return out;
+}
+
 export function derivePlanWeek(w: PlanWeek, k: Kitchen): PlanWeekView {
   const book = recipeBook(k.recipes);
   const items = stockItems(w.stock, w.extra);
-  const pantry = pantryOf(items, w.answers);
+  // At home: stock marked Have, plus anything bought for a shopped day that's since been changed.
+  const pantry = addPantry(pantryOf(items, w.answers), freedStock(w.days, book));
   const list = shoppingList({ days: w.days, book, cat: k.cat, pantry, carry: w.carry, regulars: k.regulars, regularsOn: w.regularsOn });
   const missing = missingKeys(list, w.ticked);
   const gaps = gapList(w.days, book, missing, w.fixes);
@@ -67,6 +74,7 @@ export function derivePlanWeek(w: PlanWeek, k: Kitchen): PlanWeekView {
     stepMax: w.stepMax,
     anyAnswered: anyAnswered(w.answers),
     planned: plannedCount(w.days),
+    days: w.days.length,
     dinners: dinnerCount(w.days, book),
     open: openCount(items, w.answers),
     listCount: list.length,

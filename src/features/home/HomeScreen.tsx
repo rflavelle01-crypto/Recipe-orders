@@ -1,12 +1,31 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { track } from '@/analytics';
 import type { NextShopStatus } from '@/analytics/events';
 import { useCurrent } from '@/current/store';
 import { DEMO } from '@/data/mode';
-import { formatLong, formatRange, missedChip, stockItems, stockSummary, todayIn, tonightLink, tonightName, topUpCount, type NextState, type PlanStep } from '@/domain';
+import {
+  addDays,
+  dayName,
+  DAYS,
+  formatLong,
+  formatRange,
+  formatShort,
+  fromISODate,
+  FULLDAYS,
+  missedChip,
+  recipeBook,
+  stockItems,
+  stockSummary,
+  todayIn,
+  tonightLink,
+  tonightName,
+  topUpCount,
+  weekdayIndex,
+  type NextState,
+  type PlanStep,
+} from '@/domain';
 import { LoadFailed } from '@/features/current/LoadFailed';
 import { useCurrentView, type CurrentView } from '@/features/current/useCurrentView';
 import { HouseholdSection } from '@/features/household/HouseholdSection';
@@ -17,6 +36,7 @@ import { ArrowIcon, BoxIcon, ChevronIcon, TickIcon } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
+import { useOnFocus } from '@/ui/useOnFocus';
 import { colour, font, radius } from '@/ui/tokens';
 
 const DARK_TEXT = '#C9CDC5';
@@ -45,9 +65,10 @@ export function HomeScreen() {
   const v = useCurrentView();
   const p = usePlanView();
   const status = useCurrent((s) => s.status);
-  useEffect(() => {
-    // Loads this week, or the new one once Monday comes round.
-    void useCurrent.getState().load();
+  // Fresh each time Home opens, so you see what others in your household changed.
+  useOnFocus(() => {
+    void useCurrent.getState().load(true);
+    void usePlan.getState().load(true);
   });
 
   return (
@@ -55,6 +76,11 @@ export function HomeScreen() {
       <View style={{ gap: 24, paddingTop: 4 }}>
         {status === 'error' ? <LoadFailed /> : null}
         <TonightCard v={v} ready={status === 'ready'} />
+        {v.weekStart && v.today + 1 < v.week.days.length ? (
+          <Section title="Coming up">
+            <ComingUp v={v} />
+          </Section>
+        ) : null}
         <Section title="Shopping">
           {v.topUp.length ? <TopUpCard v={v} /> : null}
           {p ? <NextShopCard p={p} /> : null}
@@ -64,7 +90,7 @@ export function HomeScreen() {
             <KitchenRow p={p} />
           </Section>
         ) : null}
-        <Section title="This week so far">
+        <Section title="So far">
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Tile value={v.progress.itemsUsed.value} total={v.progress.itemsUsed.total} pct={v.progress.itemsUsed.pct} label="items used" />
             <Tile value={v.progress.dinnersCooked.value} total={v.progress.dinnersCooked.total} pct={v.progress.dinnersCooked.pct} label="dinners cooked" />
@@ -165,6 +191,34 @@ function TopUpCard({ v }: { v: CurrentView }) {
   );
 }
 
+/** The plan's days after today: tap one to change it. Past days can't be changed. */
+function ComingUp({ v }: { v: CurrentView }) {
+  const book = recipeBook(v.recipes);
+  const start = fromISODate(v.weekStart);
+  const days = v.week.days.map((d, i) => ({ d, i })).filter(({ i }) => i > v.today);
+  return (
+    <View role="list" style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, overflow: 'hidden' }}>
+      {days.map(({ d, i }, n) => {
+        const date = addDays(start, i);
+        const name = dayName(d, book);
+        return (
+          <View role="listitem" key={i}>
+            <Tap
+              accessibilityLabel={`${FULLDAYS[weekdayIndex(date)]} ${formatShort(date)}: ${name}. Change`}
+              onPress={() => useCurrent.getState().openPicker(i)}
+              style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: n ? 1 : 0, borderTopColor: colour.divider }}
+            >
+              <Text style={{ width: 64, fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{`${DAYS[weekdayIndex(date)]} ${date.d}`}</Text>
+              <Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium }}>{name}</Text>
+              <ChevronIcon color={colour.muted} />
+            </Tap>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function NextShopCard({ p }: { p: PlanView }) {
   const next = p.view.next;
   const pill = NEXT_PILL[next.state];
@@ -177,9 +231,9 @@ function NextShopCard({ p }: { p: PlanView }) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <View style={{ gap: 2 }}>
           <Text role="heading" aria-level={3} style={{ fontSize: 16, fontFamily: font.semibold }}>
-            Next week’s shop
+            Next shop
           </Text>
-          <Text style={{ fontSize: 13, color: colour.muted }}>{formatRange(p.dates[0]!, p.dates[6]!)}</Text>
+          <Text style={{ fontSize: 13, color: colour.muted }}>{p.dates.length === 1 ? formatShort(p.dates[0]!) : formatRange(p.dates[0]!, p.dates[p.dates.length - 1]!)}</Text>
         </View>
         <Text style={{ fontSize: 12, fontFamily: font.bold, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: pill.bg, color: pill.fg }}>{next.label}</Text>
       </View>

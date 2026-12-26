@@ -1,6 +1,7 @@
 import { useSession } from '@/auth/session';
 import {
   cleanSteps,
+  emptyDays,
   emptyWeek,
   NO_MEAL,
   type Aisle,
@@ -34,10 +35,20 @@ type RecipeRow = {
   recipe_steps: { position: number; text: string }[];
 };
 
-type DayRow = { weekday: number; kind: 'meal' | 'no_meal' | null; recipe_id: string | null; serves: number };
+type DayRow = {
+  weekday: number;
+  kind: 'meal' | 'no_meal' | null;
+  recipe_id: string | null;
+  serves: number;
+  bought_kind?: 'meal' | 'no_meal' | null;
+  bought_recipe_id?: string | null;
+  bought_serves?: number | null;
+};
+const DAY_COLS = 'weekday,kind,recipe_id,serves,bought_kind,bought_recipe_id,bought_serves';
 type WeekRow = {
   id: string;
   week_start: string;
+  day_count: number;
   plan_step: number;
   plan_step_max: number;
   week_days: DayRow[];
@@ -51,6 +62,7 @@ type WeekRow = {
 type CurrentRow = {
   id: string;
   week_start: string;
+  day_count: number;
   week_days: DayRow[];
   missed_items: { ingredient_id: string; position: number; topped_up_at: string | null }[];
 };
@@ -68,10 +80,20 @@ const REG = 'rg_';
 const toItemKey = (key: string) => (key.startsWith(REG) ? `reg:${key.slice(REG.length)}` : `ing:${key}`);
 const fromItemKey = (k: string) => (k.startsWith('reg:') ? REG + k.slice(4) : k.slice(4));
 
-const toDay = (r: Pick<DayRow, 'kind' | 'recipe_id' | 'serves'>): Day => ({
-  meal: r.kind === 'no_meal' ? NO_MEAL : r.kind === 'meal' ? r.recipe_id : null,
+const mealOf = (kind: DayRow['kind'] | undefined, recipe: string | null | undefined) => (kind === 'no_meal' ? NO_MEAL : kind === 'meal' ? (recipe ?? null) : null);
+
+const toDay = (r: DayRow): Day => ({
+  meal: mealOf(r.kind, r.recipe_id),
   serves: r.serves,
+  ...(r.bought_kind ? { bought: { meal: mealOf(r.bought_kind, r.bought_recipe_id), serves: r.bought_serves ?? r.serves } } : {}),
 });
+
+/** A plan's days from its rows: one per day, in order. */
+function daysOf(rows: DayRow[], count: number): Day[] {
+  const days = emptyDays(count);
+  for (const r of rows) if (r.weekday < count) days[r.weekday] = toDay(r);
+  return days;
+}
 
 const fromDay = (d: Day) => ({
   kind: d.meal === NO_MEAL ? 'no_meal' : d.meal ? 'meal' : null,
@@ -163,7 +185,7 @@ export const supabaseBackend: Backend = {
       supabase
         .from('weeks')
         .select(
-          'id,week_start,plan_step,plan_step_max,week_days(weekday,kind,recipe_id,serves),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)',
+          `id,week_start,day_count,plan_step,plan_step_max,week_days(${DAY_COLS}),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)`,
         )
         .eq('id', weekId)
         .single<WeekRow>(),
@@ -174,8 +196,7 @@ export const supabaseBackend: Backend = {
     const regs = must(regulars) as { id: string; name: string; pack_label: string; default_on: boolean }[];
     const usualRows = must(usual) as DayRow[];
 
-    const days = emptyWeek();
-    for (const r of w.week_days) days[r.weekday] = toDay(r);
+    const days = daysOf(w.week_days, w.day_count);
     const usualWeek = emptyWeek();
     for (const r of usualRows) usualWeek[r.weekday] = toDay(r);
 
@@ -218,6 +239,10 @@ export const supabaseBackend: Backend = {
         .from('week_days')
         .upsert(days.map(({ weekday, day }) => ({ week_id: weekId, weekday, ...fromDay(day), updated_at: new Date().toISOString() })), { onConflict: 'week_id,weekday' }),
     );
+  },
+
+  async setDates(weekId, start, count) {
+    must(await supabase.rpc('set_plan_dates', { p_week: weekId, p_start: start, p_count: count }));
   },
 
   async setAnswer(weekId, k, value) {
@@ -267,34 +292,47 @@ export const supabaseBackend: Backend = {
     );
   },
 
-  async loadCurrent(monday): Promise<CurrentData | null> {
+  async loadCurrent(today): Promise<CurrentData | null> {
     const householdId = useSession.getState().householdId;
     if (!householdId) throw new Error('No household');
     const row = must(
       await supabase
         .from('weeks')
-        .select('id,week_start,week_days(weekday,kind,recipe_id,serves),missed_items(ingredient_id,position,topped_up_at)')
+        .select(`id,week_start,day_count,week_days(${DAY_COLS}),missed_items(ingredient_id,position,topped_up_at)`)
         .eq('household_id', householdId)
-        .eq('week_start', monday)
+        .lte('week_start', today)
+        .gte('week_end', today)
         .in('status', ['current', 'past'])
+        .order('finished_at', { ascending: false, nullsFirst: false })
+        .limit(1)
         .maybeSingle<CurrentRow>(),
     );
     if (!row) return null;
-    const days = emptyWeek();
-    for (const r of row.week_days) days[r.weekday] = toDay(r);
     const missed = [...row.missed_items].sort((a, b) => a.position - b.position);
     const topped: Record<string, boolean> = {};
     for (const m of missed) if (m.topped_up_at) topped[m.ingredient_id] = true;
-    return { weekId: row.id, weekStart: row.week_start, week: { days, missed: missed.map((m) => m.ingredient_id), topped } };
+    return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped } };
   },
 
-  async startCurrent(monday) {
-    const id = must(await supabase.rpc('start_current_week', { p_monday: monday })) as string | null;
-    return id ? supabaseBackend.loadCurrent(monday) : null;
+  async startCurrent(today) {
+    const id = must(await supabase.rpc('start_today', { p_date: today })) as string | null;
+    return id ? supabaseBackend.loadCurrent(today) : null;
   },
 
-  async setCurrentDay(weekId, weekday, day) {
-    must(await supabase.from('week_days').upsert({ week_id: weekId, weekday, ...fromDay(day), updated_at: new Date().toISOString() }, { onConflict: 'week_id,weekday' }));
+  async changeDay(weekId, index, day, change, drop = []) {
+    const d = fromDay(day);
+    must(
+      await supabase.rpc('change_finished_day', {
+        p_week: weekId,
+        p_index: index,
+        p_kind: d.kind,
+        p_recipe: d.recipe_id,
+        p_serves: d.serves,
+        p_stock: change.stock.map((x) => ({ ingredient_id: x.k, qty: x.q, note: x.note })),
+        p_topup: change.topUp,
+        p_drop: drop,
+      }),
+    );
   },
 
   async setTopped(weekId, k, on) {

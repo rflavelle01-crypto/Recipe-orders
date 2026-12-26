@@ -13,8 +13,10 @@ export type CurrentWeekInput = {
   /** Ingredients missed in the shop, in the order they were recorded. */
   missed: readonly string[];
   topped: Topped;
-  /** Today's index, 0 = Monday. */
+  /** Today's index in `days`. */
   today: number;
+  /** Each day's short label ("Tue", or "Tue 13" in a plan over a week). Defaults to Mon–Sun. */
+  labels?: readonly string[];
 };
 
 export type TopUpItem = { k: string; name: string; packLabel: string; on: boolean; forDays: string[]; sub: string };
@@ -31,7 +33,7 @@ export function lastUse(days: readonly Day[], book: RecipeBook): Map<string, num
 }
 
 /** Missed items whose last use is today or later, with the days they're for ("For tonight and Thu"). */
-export function topUpList({ days, book, cat, missed, topped, today }: CurrentWeekInput): TopUpItem[] {
+export function topUpList({ days, book, cat, missed, topped, today, labels = DAYS }: CurrentWeekInput): TopUpItem[] {
   const last = lastUse(days, book);
   return missed
     .filter((k) => (last.get(k) ?? -1) >= today)
@@ -40,7 +42,7 @@ export function topUpList({ days, book, cat, missed, topped, today }: CurrentWee
       const forDays: string[] = [];
       days.forEach((d, i) => {
         const m = dinnerOf(d, book);
-        if (i >= today && m && m.ings.some((x) => x.k === k)) forDays.push(i === today ? 'tonight' : DAYS[i]!);
+        if (i >= today && m && m.ings.some((x) => x.k === k)) forDays.push(i === today ? 'tonight' : labels[i]!);
       });
       return { k, name: cat[k]?.label ?? k, packLabel: cat[k]?.packLabel ?? '', on, forDays, sub: `For ${listJoin(forDays)}${on ? ' · got it' : ''}` };
     });

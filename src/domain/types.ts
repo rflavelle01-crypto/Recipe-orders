@@ -27,8 +27,14 @@ export type Recipe = {
   steps: string[];
 };
 
-/** A day in a week. `meal` is a recipe id, 'none' for "No meal needed", or null when empty. */
-export type Day = { meal: string | 'none' | null; serves: number };
+/** What a day's meal is: a recipe id, 'none' for "No meal needed", or null when empty. */
+export type Meal = string | 'none' | null;
+
+/**
+ * A day in a plan. `bought`: what an earlier, finished plan already shopped for this date (agreed,
+ * milestone 10). Keeping it costs nothing; changing it frees what was bought.
+ */
+export type Day = { meal: Meal; serves: number; bought?: { meal: Meal; serves: number } };
 
 export type Regular = { k: string; label: string; packLabel: string; on: boolean };
 
@@ -46,5 +52,5 @@ export type Pantry = Record<string, number>;
 /** How a gap card was resolved on the Gaps step. */
 export type GapChoice = 'swapped' | 'later' | 'without';
 
-/** Plan steps: 0 Stock, 1 Week, 2 Shop, 3 Gaps. */
+/** Plan steps: 0 Stock, 1 Days, 2 Shop, 3 Gaps. */
 export type PlanStep = 0 | 1 | 2 | 3;

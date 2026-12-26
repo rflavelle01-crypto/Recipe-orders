@@ -27,7 +27,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `stock_take_saved` | `open_count` |
 | | `stock_take_completed` | `have`, `gone` |
 | Planning | `usual_week_loaded` | `replaced` |
-| | `day_meal_set` | `source`: plan, tonight, gap; `weekday` 0–6 |
+| | `day_meal_set` | `source`: plan, tonight, home, gap; `weekday` 0–6 (Monday first) |
 | | `no_meal_set` | `source`; `weekday` |
 | | `serves_changed` | `serves` |
 | | `regular_toggled` | `on` |
@@ -37,6 +37,9 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `shop_item_ticked` | `ticked` |
 | | `online_coming_soon_tapped` | |
 | | `shop_finished` | `got`, `not_got` |
+| Plan dates (milestone 10) | `plan_dates_changed` | `days`: 1–21, `starts_in`: days from today |
+| | `plan_saved` | `step`: 0–3 (Save on any step) |
+| | `shopped_day_changed` | `where`: plan, home; `freed`, `top_up`: counts |
 | Gaps and finishing | `gap_resolved` | `choice`: swapped, later, without |
 | | `plan_finished` | `dinners`, `missed`, `carried` |
 | Recipes | `recipe_import_started` | `method`: link, photo, manual |

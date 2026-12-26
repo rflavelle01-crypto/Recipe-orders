@@ -285,7 +285,7 @@ describe('the plan week end to end', () => {
 });
 
 describe('next week status', () => {
-  const base: PlanProgress = { step: 0, stepMax: 0, anyAnswered: false, planned: 0, dinners: 0, open: 5, listCount: 0, ticked: 0, unresolved: 0 };
+  const base: PlanProgress = { step: 0, stepMax: 0, anyAnswered: false, planned: 0, days: 7, dinners: 0, open: 5, listCount: 0, ticked: 0, unresolved: 0 };
   test.each([
     [{}, 'Not started', 'Starts with a stock take', 'Start'],
     [{ anyAnswered: true }, 'In progress', 'Stock take started', 'Continue'],

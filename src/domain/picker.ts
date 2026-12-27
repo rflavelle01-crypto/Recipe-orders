@@ -1,7 +1,7 @@
 /** The meal picker: which recipes it offers, in what order, with what note. */
 import { listJoin, plural, shortName } from './format';
-import type { Catalogue, Recipe } from './types';
-import { NO_MEAL } from './week';
+import type { Catalogue, Day, Pantry, Recipe, RecipeBook } from './types';
+import { dayNeeds, NO_MEAL } from './week';
 
 /**
  * - `fix`: swapping a dinner on the Gaps step; recipes that need fewest things not bought come first.
@@ -68,4 +68,45 @@ export function offerNoMeal(current: string | null, query = ''): boolean {
 /** The picker's empty search: "No recipes match “katsu”." */
 export function noRecipeMatchPicker(query: string): string {
   return `No recipes match “${query}”.`;
+}
+
+export type StockMatchInput = {
+  recipes: readonly Recipe[];
+  cat: Catalogue;
+  book: RecipeBook;
+  /** What's at home: stock marked Have, plus anything bought and now not used. */
+  pantry: Pantry;
+  days: readonly Day[];
+  /** The day being picked for: its own dinner doesn't count against the stock. */
+  day: number;
+  /** The day's meal now: left out. */
+  current: string | null;
+  query?: string;
+};
+
+/**
+ * "From your stock" at the top of the meal picker (agreed, milestone 11): recipes you can mostly
+ * make with what's at home that the other planned days don't already use. A recipe is listed when
+ * at least half of its ingredients are there; fewest missing first, then most from stock, then
+ * recipe order. Notes read "Have everything", "Have 5 of 6 · need limes" or "Have 3 of 6 · need 3 things".
+ */
+export function stockMatches({ recipes, cat, book, pantry, days, day, current, query = '' }: StockMatchInput): PickerOption[] {
+  const left: Pantry = { ...pantry };
+  days.forEach((d, i) => {
+    if (i === day) return;
+    for (const [k, q] of dayNeeds(d, book)) left[k] = (left[k] ?? 0) - q;
+  });
+  const q = query.trim().toLowerCase();
+  const rows = recipes
+    .filter((m) => m.id !== current && (!q || m.name.toLowerCase().includes(q)) && m.ings.length)
+    .map((m) => {
+      const keys = [...new Set(m.ings.map((i) => i.k))];
+      const missing = keys.filter((k) => !((left[k] ?? 0) > 0));
+      const have = keys.length - missing.length;
+      const need = missing.length <= 2 ? listJoin(missing.map((k) => shortName(cat[k]?.label ?? k))) : plural(missing.length, 'thing', 'things');
+      const note = missing.length ? `Have ${have} of ${keys.length} · need ${need}` : 'Have everything';
+      return { have, missing: missing.length, option: { id: m.id, name: m.name, time: m.time, note, tone: 'good' as const } };
+    })
+    .filter((r) => r.have > 0 && r.have * 2 >= r.have + r.missing);
+  return rows.sort((a, b) => a.missing - b.missing || b.have - a.have).map((r) => r.option);
 }

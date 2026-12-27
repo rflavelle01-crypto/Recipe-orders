@@ -1,7 +1,15 @@
-import { View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect } from 'react';
+import { Platform, Share, View } from 'react-native';
 
-import { byAisle, packText } from '@/domain';
-import { usePlan } from '@/plan/store';
+import { track } from '@/analytics';
+import { DEMO } from '@/data/mode';
+import { byAisle, packText, plural } from '@/domain';
+import { useHousehold } from '@/household/store';
+import { appUrl } from '@/lib/appUrl';
+import { myId, usePlan } from '@/plan/store';
+import { SheetButton } from '@/ui/SheetButton';
+import { showToast } from '@/ui/toast';
 import { TickIcon } from '@/ui/icons';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
@@ -15,6 +23,52 @@ export const NOTHING_TO_BUY = 'Nothing to buy. Everything this week needs is alr
 const DASHED = '#A9AFA9';
 const TICKED_ROW = '#F6F8F5';
 
+const canShare = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+
+/** The link the shopper gets: straight to this list. */
+export const shopLink = () => appUrl('/plan?step=shop');
+
+/**
+ * "Send to shopper" (agreed, milestone 11): when someone shares the planner, either of you can
+ * hand the list over. It opens the share sheet (or copies the link) and their Home says it's ready.
+ */
+function SendToShopper({ items }: { items: number }) {
+  const members = useHousehold((s) => s.members);
+  const loaded = useHousehold((s) => s.loaded);
+  const handover = usePlan((s) => s.handover);
+  useEffect(() => {
+    if (!DEMO && !loaded) void useHousehold.getState().load();
+  }, [loaded]);
+  const other = members.find((m) => !m.isYou);
+  // Hidden from the shopper once it's handed to them.
+  if (DEMO || !other || (handover.by && handover.by !== myId() && !handover.doneBy)) return null;
+  const sent = handover.by === myId() && !handover.doneBy;
+
+  async function send() {
+    if (!(await usePlan.getState().handOver())) return;
+    const message = `Shopping list ready: ${plural(items, 'item', 'items')}. ${shopLink()}`;
+    if (canShare) {
+      try {
+        const res = await Share.share({ message });
+        if (res.action !== Share.dismissedAction) track('shop_handed_over', { items, method: 'share' });
+      } catch {
+        // Cancelled: their Home still says it's ready.
+      }
+    } else {
+      await Clipboard.setStringAsync(message);
+      track('shop_handed_over', { items, method: 'copy' });
+      showToast('Link copied. Send it to them.');
+    }
+  }
+
+  return (
+    <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 10 }}>
+      <Text style={{ fontSize: 14, lineHeight: 20 }}>{sent ? `Sent to ${other.email}. Their Home shows the list.` : `${other.email} doing the shop?`}</Text>
+      <SheetButton kind="outline" label={sent ? 'Send again' : 'Send to shopper'} onPress={() => void send()} />
+    </View>
+  );
+}
+
 /** Step 3: the shop, ticked off aisle by aisle. */
 export function ShopStep({ p }: { p: PlanView }) {
   const { tick, online } = usePlan();
@@ -22,6 +76,7 @@ export function ShopStep({ p }: { p: PlanView }) {
 
   return (
     <View style={{ gap: 16 }}>
+      <SendToShopper items={view.list.length} />
       <View role="group" aria-label="How are you shopping?" style={{ flexDirection: 'row', gap: 8 }}>
         <Tap pressed onPress={() => {}} style={{ flex: 1, minHeight: 60, borderRadius: 14, borderWidth: 2, borderColor: colour.ink, backgroundColor: colour.ink, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
           <Text style={{ fontFamily: font.semibold, color: colour.surface }}>In store</Text>

@@ -40,6 +40,10 @@ export type EventMap = {
   plan_dates_changed: { days: number; starts_in: number };
   plan_saved: { step: number };
   shopped_day_changed: { where: 'plan' | 'home'; freed: number; top_up: number };
+  // Hand over the shop (milestone 11)
+  shop_handed_over: { items: number; method: 'share' | 'copy' };
+  handover_opened: { from: 'home' | 'link' };
+  handover_banner_shown: { kind: 'ready' | 'done' };
   // Shop
   shop_started: { mode: ShopMode };
   shop_item_ticked: { ticked: boolean };

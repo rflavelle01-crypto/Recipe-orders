@@ -51,6 +51,8 @@ type WeekRow = {
   day_count: number;
   plan_step: number;
   plan_step_max: number;
+  handed_over_by: string | null;
+  shop_done_by: string | null;
   week_days: DayRow[];
   stock_items: { ingredient_id: string; qty: number; note: string; status: 'have' | 'gone' | null; added_by_user: boolean; position: number; updated_at: string }[];
   week_regulars: { regular_id: string; on: boolean }[];
@@ -185,7 +187,7 @@ export const supabaseBackend: Backend = {
       supabase
         .from('weeks')
         .select(
-          `id,week_start,day_count,plan_step,plan_step_max,week_days(${DAY_COLS}),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)`,
+          `id,week_start,day_count,plan_step,plan_step_max,handed_over_by,shop_done_by,week_days(${DAY_COLS}),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)`,
         )
         .eq('id', weekId)
         .single<WeekRow>(),
@@ -218,6 +220,7 @@ export const supabaseBackend: Backend = {
       weekStart: w.week_start,
       regulars: regs.map((r) => ({ k: r.id, label: r.name, packLabel: r.pack_label, on: r.default_on })),
       usual: usualWeek,
+      handover: { by: w.handed_over_by, doneBy: w.shop_done_by },
       week: {
         step: w.plan_step as PlanStep,
         stepMax: w.plan_step_max as PlanStep,
@@ -243,6 +246,10 @@ export const supabaseBackend: Backend = {
 
   async setDates(weekId, start, count) {
     must(await supabase.rpc('set_plan_dates', { p_week: weekId, p_start: start, p_count: count }));
+  },
+
+  async handOver(weekId, event) {
+    must(await supabase.rpc('shop_handover', { p_week: weekId, p_event: event }));
   },
 
   async setAnswer(weekId, k, value) {

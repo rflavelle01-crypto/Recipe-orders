@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { track } from '@/analytics';
@@ -15,9 +16,8 @@ import {
   fromISODate,
   FULLDAYS,
   missedChip,
+  plural,
   recipeBook,
-  stockItems,
-  stockSummary,
   todayIn,
   tonightLink,
   tonightName,
@@ -30,9 +30,11 @@ import { LoadFailed } from '@/features/current/LoadFailed';
 import { useCurrentView, type CurrentView } from '@/features/current/useCurrentView';
 import { HouseholdSection } from '@/features/household/HouseholdSection';
 import { usePlanView, type PlanView } from '@/features/plan/usePlanView';
-import { usePlan } from '@/plan/store';
+import { useHousehold } from '@/household/store';
+import { myId, usePlan } from '@/plan/store';
+import { SheetButton } from '@/ui/SheetButton';
 import { Header } from '@/ui/Header';
-import { ArrowIcon, BoxIcon, ChevronIcon, TickIcon } from '@/ui/icons';
+import { ArrowIcon, ChevronIcon, TickIcon } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
@@ -82,14 +84,10 @@ export function HomeScreen() {
           </Section>
         ) : null}
         <Section title="Shopping">
+          {p ? <HandoverCard p={p} /> : null}
           {v.topUp.length ? <TopUpCard v={v} /> : null}
           {p ? <NextShopCard p={p} /> : null}
         </Section>
-        {p ? (
-          <Section title="Kitchen">
-            <KitchenRow p={p} />
-          </Section>
-        ) : null}
         <Section title="So far">
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Tile value={v.progress.itemsUsed.value} total={v.progress.itemsUsed.total} pct={v.progress.itemsUsed.pct} label="items used" />
@@ -219,6 +217,47 @@ function ComingUp({ v }: { v: CurrentView }) {
   );
 }
 
+/**
+ * Hand over the shop (agreed, milestone 11). The shopper's Home: "Shopping list ready", until the
+ * shop is finished. The planner's Home: "Shop done" once the shopper finishes, until the plan is set.
+ */
+function HandoverCard({ p }: { p: PlanView }) {
+  const handover = usePlan((s) => s.handover);
+  const members = useHousehold((s) => s.members);
+  const me = myId();
+  const kind =
+    handover.by && handover.by !== me && !handover.doneBy && p.week.stepMax >= 2 && p.week.step <= 2
+      ? 'ready'
+      : handover.by === me && handover.doneBy && handover.doneBy !== me
+        ? 'done'
+        : null;
+  useEffect(() => {
+    if (kind) track('handover_banner_shown', { kind });
+  }, [kind]);
+  if (!kind) return null;
+  const who = (uid: string | null) => members.find((m) => m.userId === uid)?.email;
+  const t = p.view.ticks;
+  const sub =
+    kind === 'ready'
+      ? `From ${who(handover.by) ?? 'your household'} · ${plural(p.view.list.length, 'item', 'items')}`
+      : `${who(handover.doneBy) ?? 'They'} got ${t.got} of ${p.view.list.length}${p.view.list.length - t.got ? ` · ${p.view.list.length - t.got} not got` : ''}`;
+  const go = () => {
+    if (kind === 'ready') track('handover_opened', { from: 'home' });
+    goToPlan(kind === 'ready' ? 2 : 3);
+  };
+  return (
+    <View role="status" style={{ backgroundColor: colour.infoTint, borderRadius: radius.card, padding: 14, gap: 10 }}>
+      <View style={{ gap: 2 }}>
+        <Text role="heading" aria-level={3} style={{ fontSize: 16, fontFamily: font.semibold, color: colour.infoText }}>
+          {kind === 'ready' ? 'Shopping list ready' : 'Shop done'}
+        </Text>
+        <Text style={{ fontSize: 14, color: colour.infoText }}>{sub}</Text>
+      </View>
+      <SheetButton label={kind === 'ready' ? 'Start shop' : 'Check gaps'} onPress={go} />
+    </View>
+  );
+}
+
 function NextShopCard({ p }: { p: PlanView }) {
   const next = p.view.next;
   const pill = NEXT_PILL[next.state];
@@ -250,25 +289,6 @@ function NextShopCard({ p }: { p: PlanView }) {
         <Text style={{ fontSize: 15, fontFamily: font.semibold, color: colour.surface }}>{next.button}</Text>
       </Tap>
     </View>
-  );
-}
-
-function KitchenRow({ p }: { p: PlanView }) {
-  const sub = stockSummary(stockItems(p.week.stock, p.week.extra), p.week.answers);
-  return (
-    <Tap
-      onPress={() => goToPlan(0)}
-      style={{ minHeight: 64, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
-    >
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colour.background, alignItems: 'center', justifyContent: 'center' }}>
-        <BoxIcon color={colour.ink} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ fontFamily: font.semibold }}>Update stock take</Text>
-        <Text style={{ fontSize: 13, color: colour.muted }}>{sub}</Text>
-      </View>
-      <ChevronIcon color={colour.muted} />
-    </Tap>
   );
 }
 

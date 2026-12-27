@@ -1,15 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Linking from 'expo-linking';
-import { Platform } from 'react-native';
+
+import { appUrl } from '@/lib/appUrl';
 
 const PENDING = 'pending-invite';
 
 /** The link to send. A public web address when configured, so it opens for anyone. */
 export function inviteUrl(token: string): string {
-  const base = process.env.EXPO_PUBLIC_APP_URL;
-  if (base) return `${base.replace(/\/$/, '')}/join/${token}`;
-  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}/join/${token}`;
-  return Linking.createURL(`/join/${token}`);
+  return appUrl(`/join/${token}`);
 }
 
 /** Remember an invite across sign-in (the magic link may open in a new tab). */

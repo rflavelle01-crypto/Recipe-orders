@@ -102,20 +102,18 @@ describe('Home', () => {
     expect(screen.getByText('Spaghetti bolognese')).toBeTruthy();
   });
 
-  test("next week's shop, the stock take and the week so far", async () => {
+  test('the next shop and the plan so far; no Kitchen section (milestone 11)', async () => {
     await home();
     expect(screen.getByText('21–27 Dec')).toBeTruthy();
     expect(screen.getByText('Not started')).toBeTruthy();
     expect(screen.getByText('Starts with a stock take')).toBeTruthy();
     expect(screen.getByLabelText('Stock: not started')).toBeTruthy();
-    expect(screen.getByText('5 items to check')).toBeTruthy();
+    expect(screen.queryByText('Update stock take')).toBeNull();
     expect(screen.getByLabelText('1 of 6 dinners cooked')).toBeTruthy();
     expect(screen.getByLabelText(/^\d+ of \d+ items used$/)).toBeTruthy();
     await press('Start');
     expect(events).toContainEqual(['next_shop_cta_tapped', { status: 'not_started' }]);
     expect(mockNavigate).toHaveBeenCalledWith('/plan');
-    await press(/^Update stock take.*5 items to check/);
-    expect(usePlan.getState().week?.step).toBe(0);
   });
 
   test('the card follows the plan: in progress, then ready to shop', async () => {
@@ -126,7 +124,6 @@ describe('Home', () => {
     });
     expect(screen.getByText('In progress')).toBeTruthy();
     expect(screen.getByText('Stock take started')).toBeTruthy();
-    expect(screen.getByText('4 items at home · 1 to check')).toBeTruthy();
     await act(() => {
       const s = usePlan.getState();
       s.answer('tortillas', 'have');

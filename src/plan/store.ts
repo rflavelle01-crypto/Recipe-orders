@@ -49,7 +49,9 @@ import {
   type Regular,
   type StockAnswer,
 } from '@/domain';
+import { useSession } from '@/auth/session';
 import { useCurrent } from '@/current/store';
+import type { Handover } from '@/data/backend';
 import { registerReturn, SAVE_FAILED, useRecipes } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
@@ -92,6 +94,8 @@ type State = {
   dating: boolean;
   /** The "Add to stock take" sheet. */
   stockSheet: boolean;
+  /** Who handed the shop over, and who finished it (user ids). */
+  handover: Handover;
 };
 
 type Actions = {
@@ -121,6 +125,8 @@ type Actions = {
   tick(key: string): void;
   /** Shop: the greyed-out Online mode. */
   online(): void;
+  /** Shop: "Send to shopper". Records the handover; sharing the link is up to the screen. */
+  handOver(): Promise<boolean>;
   /** Gaps: Buy later / Cook without (tap again to clear). */
   fix(day: number, choice: Exclude<GapChoice, 'swapped'>): void;
   /** Gaps: Swap meal opens the picker in fix mode. */
@@ -142,7 +148,11 @@ const initial: State = {
   finishing: false,
   dating: false,
   stockSheet: false,
+  handover: { by: null, doneBy: null },
 };
+
+/** The signed-in user's id ('' in the preview). */
+export const myId = () => useSession.getState().session?.user.id ?? '';
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -219,7 +229,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       try {
         await queue;
         const [p] = await Promise.all([backend().loadPlan(), useRecipes.getState().load()]);
-        set({ status: 'ready', weekId: p.weekId, weekStart: p.weekStart, regulars: p.regulars, usual: p.usual, week: p.week });
+        set({ status: 'ready', weekId: p.weekId, weekStart: p.weekStart, regulars: p.regulars, usual: p.usual, week: p.week, handover: p.handover ?? initial.handover });
         // A plan not yet shopped can't start in the past: it moves to today, keeping its days' dates.
         const today = toISODate(todayIn());
         if (p.weekStart < today && p.week.stepMax < 2) await get().setDates(today, p.week.days.length);
@@ -283,6 +293,12 @@ export const usePlan = create<State & Actions>((set, get) => {
         changeStep(2);
       } else if (w.step === 2) {
         track('shop_finished', { got: view.ticks.got, not_got: view.ticks.notGot });
+        // Handed over: the planner's Home says the shop is done.
+        if (get().handover.by) {
+          set({ handover: { ...get().handover, doneBy: myId() } });
+          const wid = id();
+          persist(() => backend().handOver(wid, 'shop_done'));
+        }
         changeStep(3);
       } else void get().finish();
     },
@@ -367,6 +383,18 @@ export const usePlan = create<State & Actions>((set, get) => {
       setWeek({ ticked: { ...week().ticked, [key]: ticked || undefined } });
       track('shop_item_ticked', { ticked });
       persist(() => backend().setTick(id(), key, ticked));
+    },
+
+    async handOver() {
+      try {
+        await queue;
+        await backend().handOver(id(), 'handed_over');
+        set({ handover: { by: myId(), doneBy: null } });
+        return true;
+      } catch {
+        showToast(SAVE_FAILED);
+        return false;
+      }
     },
 
     online() {

@@ -5,7 +5,7 @@
  * Properties are numbers, booleans or fixed string values only. No recipe
  * text, free-text names, URLs or other personal data, ever.
  */
-export type TabId = 'home' | 'tonight' | 'plan' | 'recipes' | 'usual';
+export type TabId = 'home' | 'stock' | 'plan' | 'shop' | 'setup';
 export type NextShopStatus = 'not_started' | 'in_progress' | 'ready' | 'completed';
 export type MealSource = 'plan' | 'tonight' | 'home' | 'gap';
 export type ShopMode = 'store' | 'online';
@@ -40,6 +40,10 @@ export type EventMap = {
   plan_dates_changed: { days: number; starts_in: number };
   plan_saved: { step: number };
   shopped_day_changed: { where: 'plan' | 'home'; freed: number; top_up: number };
+  // My setup (milestone 12)
+  household_item_saved: { is_new: boolean; on: boolean };
+  household_item_deleted: None;
+  usual_day_set: { weekday: number; cleared: boolean };
   // Hand over the shop (milestone 11)
   shop_handed_over: { items: number; method: 'share' | 'copy' };
   handover_opened: { from: 'home' | 'link' };

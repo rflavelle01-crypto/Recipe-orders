@@ -1,0 +1,95 @@
+/**
+ * The Plan calendar's confirmed days (agreed, milestone 12): days of finished plans, so the
+ * calendar can show what's already shopped for, and change any of them from today on.
+ */
+import { create } from 'zustand';
+
+import { track } from '@/analytics';
+import { useCurrent } from '@/current/store';
+import { backend } from '@/data';
+import type { ConfirmedDay } from '@/data/backend';
+import { addDays, changeDay, defaultServes, fromISODate, FULLDAYS, NO_MEAL, recipeBook, stockItems, toISODate, weekdayIndex } from '@/domain';
+import { SAVE_FAILED, useRecipes } from '@/recipes/store';
+import { showToast } from '@/ui/toast';
+
+import { usePlan } from './store';
+
+type State = {
+  /** By ISO date. */
+  days: Record<string, ConfirmedDay>;
+  /** The confirmed day the picker is open for. */
+  picking: ConfirmedDay | null;
+};
+
+type Actions = {
+  /** Loads confirmed days from `from` to `to` (ISO dates). */
+  load(from: string, to: string): Promise<void>;
+  openPicker(c: ConfirmedDay): void;
+  closePicker(): void;
+  /** A recipe id or NO_MEAL for the open day: stock and the top-up list follow, with Undo. */
+  pick(meal: string): Promise<void>;
+  reset(): void;
+};
+
+export const useCalendar = create<State & Actions>((set, get) => {
+  /** Changes a confirmed day: the next stock take gets what isn't used, the top-up list what's needed. */
+  const put = async (c: ConfirmedDay, after: ConfirmedDay['day'], undo?: { drop: string[] }) => {
+    const plan = usePlan.getState().week;
+    const r = useRecipes.getState();
+    const change = changeDay({
+      before: c.day,
+      after,
+      book: recipeBook(r.recipes),
+      cat: r.cat,
+      stock: plan ? stockItems(plan.stock, plan.extra) : [],
+      answers: plan?.answers ?? {},
+    });
+    // Undo takes back what went on the top-up list rather than adding more.
+    if (undo) change.topUp = [];
+    await backend().changeDay(c.weekId, c.index, after, change, undo?.drop ?? []);
+    set({ days: { ...get().days, [c.date]: { ...c, day: after } } });
+    // The stock take, Home and Tonight change too.
+    await Promise.all([usePlan.getState().load(true), useCurrent.getState().load(true)]);
+    return change;
+  };
+
+  return {
+    days: {},
+    picking: null,
+
+    async load(from, to) {
+      try {
+        const list = await backend().loadCalendar(from, to);
+        const days = { ...get().days };
+        for (let d = fromISODate(from), s = from; s <= to; d = addDays(d, 1), s = toISODate(d)) delete days[s];
+        for (const c of list) days[c.date] = c;
+        set({ days });
+      } catch {
+        // The calendar shows the plan alone until it loads.
+      }
+    },
+
+    openPicker: (c) => set({ picking: c }),
+    closePicker: () => set({ picking: null }),
+
+    async pick(meal) {
+      const c = get().picking;
+      set({ picking: null });
+      const recipe = meal === NO_MEAL ? NO_MEAL : recipeBook(useRecipes.getState().recipes)[meal];
+      if (!c || !recipe) return;
+      const after = { meal: recipe === NO_MEAL ? NO_MEAL : recipe.id, serves: defaultServes(recipe) };
+      const name = FULLDAYS[weekdayIndex(fromISODate(c.date))];
+      try {
+        const change = await put(c, after);
+        track('shopped_day_changed', { where: 'plan', freed: change.stock.filter((x) => x.q > 0).length, top_up: change.topUp.length });
+        showToast(`${name}: ${recipe === NO_MEAL ? 'no meal needed' : recipe.name}`, () => {
+          void put({ ...c, day: after }, c.day, { drop: change.topUp }).catch(() => showToast(SAVE_FAILED));
+        });
+      } catch {
+        showToast(SAVE_FAILED);
+      }
+    },
+
+    reset: () => set({ days: {}, picking: null }),
+  };
+});

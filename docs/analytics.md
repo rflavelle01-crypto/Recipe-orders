@@ -17,7 +17,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 
 | Area | Event | Properties |
 |---|---|---|
-| Navigation | `tab_viewed` | `tab`: home, tonight, plan, recipes, usual |
+| Navigation | `tab_viewed` | `tab`: home, stock, plan, shop, setup (milestone 12; was home, tonight, plan, recipes, usual) |
 | Home | `home_tonight_opened` | |
 | | `topup_item_ticked` | `ticked` |
 | | `next_shop_cta_tapped` | `status`: not_started, in_progress, ready, completed |
@@ -43,6 +43,9 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Hand over the shop (milestone 11) | `shop_handed_over` | `items`, `method`: share, copy |
 | | `handover_opened` | `from`: home, link |
 | | `handover_banner_shown` | `kind`: ready (shopper), done (planner) |
+| My setup (milestone 12) | `household_item_saved` | `is_new`, `on` |
+| | `household_item_deleted` | |
+| | `usual_day_set` | `weekday`: 0–6, `cleared` |
 | Gaps and finishing | `gap_resolved` | `choice`: swapped, later, without |
 | | `plan_finished` | `dinners`, `missed`, `carried` |
 | Recipes | `recipe_import_started` | `method`: link, photo, manual |

@@ -17,6 +17,9 @@ export type PlanData = {
 
 export type Handover = { by: string | null; doneBy: string | null };
 
+/** A day of a finished plan, for the Plan calendar. Where finished plans overlap, the one finished last. */
+export type ConfirmedDay = { date: string; weekId: string; index: number; day: Day };
+
 /** A photo picked for import, ready to upload (a JPEG at most 1600 px wide). */
 export type Photo = { uri: string; mimeType: 'image/jpeg' };
 
@@ -87,6 +90,15 @@ export interface Backend {
    * top-up list, as `change` works out (spec section 6). `drop`: top-up items to take off (Undo).
    */
   changeDay(weekId: string, index: number, day: Day, change: DayChange, drop?: string[]): Promise<void>;
+  /** The Plan calendar: finished plans' days from `from` to `to` (ISO dates). */
+  loadCalendar(from: string, to: string): Promise<ConfirmedDay[]>;
+
+  /** My setup: a household item, new (no `k`) or changed. Returns it saved. */
+  saveRegular(item: Omit<Regular, 'k'> & { k?: string }): Promise<Regular>;
+  deleteRegular(k: string): Promise<void>;
+  /** My setup: a weekday's usual dinner (0 = Monday), or null to clear it. */
+  setUsualDay(weekday: number, day: Day | null): Promise<void>;
+
   /** Home's top-up list: a missed item bought (or unticked). */
   setTopped(weekId: string, k: string, on: boolean): Promise<void>;
 }

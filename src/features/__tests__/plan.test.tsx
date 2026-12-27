@@ -6,7 +6,7 @@ import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { addDays, formatRange, formatShort, mondayOf, todayIn } from '@/domain';
-import { PlanScreen } from '@/features/plan/PlanScreen';
+import { PlanFlow } from '@/test/PlanFlow';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 import { useToast } from '@/ui/toast';
@@ -19,7 +19,7 @@ jest.mock('expo-router', () => ({
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-const wrap = () => render(<SafeAreaProvider initialMetrics={metrics}><PlanScreen /></SafeAreaProvider>);
+const wrap = () => render(<SafeAreaProvider initialMetrics={metrics}><PlanFlow /></SafeAreaProvider>);
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const monday = addDays(mondayOf(todayIn()), 7);
 const tuesday = `Tuesday ${formatShort(addDays(monday, 1))}`;
@@ -60,11 +60,9 @@ async function weekStep() {
 }
 
 describe('step 1: stock take', () => {
-  test('header, step bar, rows and the counter', async () => {
+  test('header, rows and the counter', async () => {
     await stockTake();
-    expect(screen.getByText(`Planning ${formatRange(monday, addDays(monday, 6))} · step 1 of 4`)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Step 1 of 4: Stock, current' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Step 2 of 4: Days, not started yet' })).toBeTruthy();
+    expect(screen.getByText(`Planning ${formatRange(monday, addDays(monday, 6))}`)).toBeTruthy();
     expect(screen.getByText("Check what's left from this week, and add anything else in the cupboard. What you have comes off next week's list.")).toBeTruthy();
     expect(screen.getByText('5 to check')).toBeTruthy();
     expect(screen.getByText('225g · Unopened · pasta was skipped')).toBeTruthy();
@@ -124,7 +122,9 @@ describe('step 2: plan the week', () => {
     expect(screen.getByText('Tap a day to add a dinner, or start from your usual week.')).toBeTruthy();
     expect(screen.getAllByText('Tap to add a dinner')).toHaveLength(7);
     expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeDisabled?.();
-    expect(screen.getByRole('button', { name: 'Step 1 of 4: Stock, done' })).toBeTruthy();
+    // The calendar opens on the plan's week, with Confirmed and Planned tags (agreed, milestone 12).
+    expect(screen.getByRole('heading', { name: 'Next week' })).toBeTruthy();
+    expect(mockNavigate).toHaveBeenCalledWith('/plan');
 
     await press(`${tuesday}: Nothing planned, Tap to add a dinner`);
     expect(screen.getByRole('heading', { name: tuesday })).toBeTruthy();
@@ -170,7 +170,7 @@ describe('step 2: plan the week', () => {
     expect(events).toContainEqual(['no_meal_set', { source: 'plan', weekday: 4 }]);
     // Still "Add a dinner first": no meal isn't a dinner.
     expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeTruthy();
-    await press(`${friday}: No meal needed, Nothing to buy. Change`);
+    await press(`${friday}: No meal needed, Nothing to buy, Planned. Change`);
     expect(screen.queryByText('eating out, away…')).toBeNull();
   });
 
@@ -208,10 +208,13 @@ describe('step 2: plan the week', () => {
     await weekStep();
     await act(() => usePlan.getState().loadUsual());
     await press(/^Confirm · /);
+    expect(mockNavigate).toHaveBeenLastCalledWith('/shop');
     expect(screen.getByRole('heading', { name: 'Shop' })).toBeTruthy();
     expect(events).toContainEqual(['week_confirmed', { dinners: 6, items: expect.any(Number) }]);
-    await press('Step 2 of 4: Days, done');
+    // Back on the Plan tab, the button goes to the list it made.
+    await act(() => usePlan.getState().goTo(1));
     expect(screen.getByText('Plan your days')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Go to shop · / })).toBeTruthy();
   });
 
   test('+ Add a new recipe puts it on that day once saved', async () => {

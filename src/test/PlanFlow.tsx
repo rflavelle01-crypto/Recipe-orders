@@ -1,0 +1,10 @@
+import { PlanCalendar } from '@/features/plan/PlanCalendar';
+import { ShopScreen } from '@/features/shop/ShopScreen';
+import { StockScreen } from '@/features/stock/StockScreen';
+import { usePlan } from '@/plan/store';
+
+/** Tests: the tab the plan's step belongs to (Stock, Plan, then Shop), as navigating would show. */
+export function PlanFlow({ fromLink }: { fromLink?: boolean } = {}) {
+  const step = usePlan((s) => s.week?.step ?? 0);
+  return step === 0 ? <StockScreen /> : step === 1 ? <PlanCalendar /> : <ShopScreen fromLink={fromLink} />;
+}

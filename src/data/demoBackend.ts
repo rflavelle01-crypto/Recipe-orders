@@ -14,11 +14,12 @@ import {
   type Draft,
   type PlanWeek,
   type Recipe,
+  type Regular,
   type StockSeed,
 } from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
-import type { Backend, CurrentData, PlanData } from './backend';
+import type { Backend, ConfirmedDay, CurrentData, PlanData } from './backend';
 import { DEMO_LINK_IMPORT, DEMO_PHOTO_IMPORT } from './demoImports';
 
 /** Preview mode: the prototype's sample recipes, kept on this device. */
@@ -117,6 +118,27 @@ function applyStock(w: PlanWeek, rows: StockSeed[]): PlanWeek {
   return { ...w, stock, extra, answers };
 }
 
+const SETUP_KEY = 'preview-setup-v1';
+/** The preview's household items and usual week, changed from My setup. */
+type Setup = { regulars: Regular[]; usual: Day[] };
+let setup: Setup | null = null;
+
+async function readSetup(): Promise<Setup> {
+  try {
+    const raw = await AsyncStorage.getItem(SETUP_KEY);
+    if (raw) return JSON.parse(raw) as Setup;
+  } catch {
+    // Fall back to the samples.
+  }
+  return { regulars: REGULARS.map((r) => ({ ...r })), usual: USUAL.map((d) => ({ ...d })) };
+}
+
+async function changeSetup(fn: (s: Setup) => Setup) {
+  setup ??= await readSetup();
+  setup = fn(setup);
+  await save(SETUP_KEY, setup);
+}
+
 async function save(key: string, value: unknown) {
   try {
     await AsyncStorage.setItem(key, JSON.stringify(value));
@@ -188,7 +210,8 @@ export const demoBackend: Backend = {
 
   async loadPlan(): Promise<PlanData> {
     plan ??= await readPlan();
-    return { weekId: 'preview', weekStart: plan.weekStart, regulars: REGULARS, usual: USUAL.map((d) => ({ ...d })), week: plan.week };
+    setup ??= await readSetup();
+    return { weekId: 'preview', weekStart: plan.weekStart, regulars: setup.regulars.map((r) => ({ ...r })), usual: setup.usual.map((d) => ({ ...d })), week: plan.week };
   },
   async setDays(_weekId, days) {
     await changePlan((w) => ({ ...w, days: w.days.map((d, i) => ({ ...(days.find((x) => x.weekday === i)?.day ?? d) })) }));
@@ -229,6 +252,31 @@ export const demoBackend: Backend = {
     weeks = [...weeks, finished].slice(-4);
     await save(WEEKS_KEY, weeks);
     await save(PLAN_KEY, plan);
+  },
+
+  async loadCalendar(from, to) {
+    weeks ??= await readWeeks();
+    const out = new Map<string, ConfirmedDay>();
+    weeks.forEach((w, n) => {
+      w.days.forEach((day, index) => {
+        const date = iso(w.weekStart, index);
+        if (date >= from && date <= to) out.set(date, { date, weekId: `preview-${w.weekStart}-${n}`, index, day: { ...day } });
+      });
+    });
+    return [...out.values()];
+  },
+
+  async saveRegular(item) {
+    const saved: Regular = { ...item, k: item.k ?? `own-${Date.now().toString(36)}`, label: item.label.trim(), packLabel: item.packLabel.trim() };
+    await changeSetup((s) => ({ ...s, regulars: item.k ? s.regulars.map((r) => (r.k === item.k ? saved : r)) : [...s.regulars, saved] }));
+    if (!item.k) await changePlan((w) => ({ ...w, regularsOn: { ...w.regularsOn, [saved.k]: saved.on } }));
+    return saved;
+  },
+  async deleteRegular(k) {
+    await changeSetup((s) => ({ ...s, regulars: s.regulars.filter((r) => r.k !== k) }));
+  },
+  async setUsualDay(weekday, day) {
+    await changeSetup((s) => ({ ...s, usual: s.usual.map((d, i) => (i === weekday ? (day ? { ...day } : { meal: null, serves: 2 }) : d)) }));
   },
 
   async loadCurrent(today): Promise<CurrentData | null> {
@@ -283,4 +331,5 @@ export function resetDemoBackend() {
   cache = null;
   plan = null;
   weeks = null;
+  setup = null;
 }

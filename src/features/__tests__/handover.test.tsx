@@ -10,7 +10,8 @@ import { useCurrent } from '@/current/store';
 import { setBackend, type Backend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { HomeScreen } from '@/features/home/HomeScreen';
-import { PlanScreen } from '@/features/plan/PlanScreen';
+import { ShopScreen } from '@/features/shop/ShopScreen';
+import { PlanFlow } from '@/test/PlanFlow';
 import { useHousehold } from '@/household/store';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -86,7 +87,7 @@ afterEach(() => off());
 
 /** The plan on the Shop step: stock checked, the usual week loaded, list confirmed. */
 async function shopStep() {
-  await wrap(<PlanScreen />);
+  await wrap(<PlanFlow />);
   await screen.findByText("What's at home?");
   await act(async () => {
     const s = usePlan.getState();
@@ -105,7 +106,7 @@ test('Send to shopper records the handover and sends a link to the list', async 
   await act(async () => press('Send to shopper'));
   expect(handOver).toHaveBeenCalledWith('preview', 'handed_over');
   // The phone's share sheet, with a link straight to the list.
-  expect(mockShare).toHaveBeenCalledWith({ message: expect.stringMatching(/^Shopping list ready: \d+ items\. https:\/\/example\.test\/app\/plan\?step=shop$/) });
+  expect(mockShare).toHaveBeenCalledWith({ message: expect.stringMatching(/^Shopping list ready: \d+ items\. https:\/\/example\.test\/app\/shop\?from=link$/) });
   expect(events).toContainEqual(['shop_handed_over', expect.objectContaining({ method: 'share' })]);
   expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
   expect(screen.getByText('Sent to sam@example.test. Their Home shows the list.')).toBeTruthy();
@@ -130,7 +131,7 @@ test('the shopper’s Home says the list is ready; finishing the shop tells the 
   expect(screen.getByText(/^From alex@example\.test · \d+ items$/)).toBeTruthy();
   expect(events).toContainEqual(['handover_banner_shown', { kind: 'ready' }]);
   await press('Start shop');
-  expect(mockNavigate).toHaveBeenCalledWith('/plan');
+  expect(mockNavigate).toHaveBeenCalledWith('/shop');
   expect(usePlan.getState().week!.step).toBe(2);
   expect(events).toContainEqual(['handover_opened', { from: 'home' }]);
 
@@ -150,7 +151,7 @@ test('the planner’s Home says the shop is done', async () => {
   expect(await screen.findByText('Shop done')).toBeTruthy();
   expect(screen.getByText(/^sam@example\.test got 0 of \d+ · \d+ not got$/)).toBeTruthy();
   await press('Check gaps');
-  expect(mockNavigate).toHaveBeenCalledWith('/plan');
+  expect(mockNavigate).toHaveBeenCalledWith('/shop');
 });
 
 test('the shopper’s link opens the shop list', async () => {
@@ -164,7 +165,7 @@ test('the shopper’s link opens the shop list', async () => {
     s.goTo(0);
     await planSaved();
   });
-  await wrap(<PlanScreen openStep={2} />);
+  await wrap(<ShopScreen fromLink />);
   expect(await screen.findByRole('heading', { name: 'Shop' })).toBeTruthy();
   expect(usePlan.getState().week!.step).toBe(2);
   expect(events).toContainEqual(['handover_opened', { from: 'link' }]);

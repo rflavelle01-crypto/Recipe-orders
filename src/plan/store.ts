@@ -106,6 +106,17 @@ type Actions = {
   save(): Promise<void>;
   /** Tapping a step already reached in the step bar. */
   goTo(step: PlanStep): void;
+  /**
+   * The Plan calendar: plan a date (ISO, today or later) that isn't a confirmed day outside the
+   * plan. The plan grows to take it in (21 days at most), then the picker opens for it.
+   */
+  planDate(date: string): Promise<void>;
+  /** "Confirm · N items": empty days at either end are dropped, and the list is ready to shop. */
+  confirmPlan(): Promise<void>;
+  /** My setup: household items and the usual week. */
+  saveRegular(item: Omit<Regular, 'k'> & { k?: string }): Promise<boolean>;
+  deleteRegular(k: string): Promise<boolean>;
+  setUsualDay(weekday: number, day: Day | null): Promise<boolean>;
   /** The primary action: on to the next step. */
   next(): void;
   answer(k: string, value: StockAnswer): void;
@@ -274,6 +285,75 @@ export const usePlan = create<State & Actions>((set, get) => {
     goTo(step) {
       const w = week();
       if (step <= w.stepMax && step !== w.step) changeStep(step);
+    },
+
+    async planDate(date) {
+      const w = week();
+      const start = fromISODate(get().weekStart);
+      const at = daysBetween(start, fromISODate(date));
+      if (at >= 0 && at < w.days.length) return get().openPicker(at);
+      if (date < toISODate(todayIn())) return;
+      // Before the plan: it starts earlier. After it: it runs longer. Days keep their dates.
+      const first = at < 0 ? date : get().weekStart;
+      const count = at < 0 ? w.days.length - at : at + 1;
+      if (count > MAX_PLAN_DAYS) return showToast(`A plan can run ${MAX_PLAN_DAYS} days at most. Confirm this one first.`);
+      await get().setDates(first, count);
+      if (get().weekStart !== first || week().days.length !== count) return;
+      get().openPicker(daysBetween(fromISODate(first), fromISODate(date)));
+    },
+
+    async confirmPlan() {
+      const w = week();
+      const view = derivePlanWeek(w, kitchen());
+      if (!view.progress.dinners) return;
+      // Empty days at either end don't belong to the plan.
+      const used = w.days.map((d, i) => (d.meal || d.bought ? i : -1)).filter((i) => i >= 0);
+      const lo = used[0] ?? 0;
+      const hi = used[used.length - 1] ?? w.days.length - 1;
+      if (lo > 0 || hi < w.days.length - 1) await get().setDates(toISODate(addDays(fromISODate(get().weekStart), lo)), hi - lo + 1);
+      const after = derivePlanWeek(week(), kitchen());
+      track('week_confirmed', { dinners: after.progress.dinners, items: after.list.length });
+      if (week().stepMax < 2) track('shop_started', { mode: 'store' });
+      if (week().step < 2) changeStep(2);
+      router.navigate('/shop');
+    },
+
+    async saveRegular(item) {
+      try {
+        const saved = await backend().saveRegular(item);
+        const regulars = item.k ? get().regulars.map((r) => (r.k === saved.k ? saved : r)) : [...get().regulars, saved];
+        set({ regulars });
+        if (!item.k && get().week) setWeek({ regularsOn: { ...week().regularsOn, [saved.k]: saved.on } });
+        track('household_item_saved', { is_new: !item.k, on: saved.on });
+        return true;
+      } catch {
+        showToast(SAVE_FAILED);
+        return false;
+      }
+    },
+
+    async deleteRegular(k) {
+      try {
+        await backend().deleteRegular(k);
+        set({ regulars: get().regulars.filter((r) => r.k !== k) });
+        track('household_item_deleted');
+        return true;
+      } catch {
+        showToast(SAVE_FAILED);
+        return false;
+      }
+    },
+
+    async setUsualDay(weekday, day) {
+      try {
+        await backend().setUsualDay(weekday, day);
+        set({ usual: get().usual.map((d, i) => (i === weekday ? (day ?? { meal: null, serves: 2 }) : d)) });
+        track('usual_day_set', { weekday, cleared: !day });
+        return true;
+      } catch {
+        showToast(SAVE_FAILED);
+        return false;
+      }
     },
 
     next() {
@@ -451,5 +531,5 @@ registerReturn('plan', (rt, recipe) => {
   if (book[recipe.id]) s.pick(recipe.id);
   // `pick` showed the picker toast; the save toast replaces it.
   showToast(`Saved and put on ${planDayName(usePlan.getState().weekStart, rt.day)}`);
-  router.navigate('/plan');
+  router.navigate(usePlan.getState().week!.step === 3 ? '/shop' : '/plan');
 });

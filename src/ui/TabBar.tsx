@@ -5,19 +5,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { TabId } from '@/analytics/events';
 
-import { HomeIcon, PlanIcon, RecipesIcon, TonightIcon, UsualIcon } from './icons';
+import { HomeIcon, PlanIcon, SetupIcon, ShopIcon, StockIcon } from './icons';
 import { Tap } from './Tap';
 import { Text } from './Text';
 import { ToastHost } from './Toast';
 import { colour, font } from './tokens';
 
+/** The tab bar (agreed, milestone 12): Home · Stock · Plan · Shop · My setup. */
 export const TABS: { route: string; id: TabId; label: string; Icon: ComponentType<{ color: string }> }[] = [
   { route: 'index', id: 'home', label: 'Home', Icon: HomeIcon },
-  { route: 'tonight', id: 'tonight', label: 'Tonight', Icon: TonightIcon },
+  { route: 'stock', id: 'stock', label: 'Stock', Icon: StockIcon },
   { route: 'plan', id: 'plan', label: 'Plan', Icon: PlanIcon },
-  { route: 'recipes', id: 'recipes', label: 'Recipes', Icon: RecipesIcon },
-  { route: 'usual', id: 'usual', label: 'Usual', Icon: UsualIcon },
+  { route: 'shop', id: 'shop', label: 'Shop', Icon: ShopIcon },
+  { route: 'setup', id: 'setup', label: 'My setup', Icon: SetupIcon },
 ];
+
+/** Screens without a tab of their own, and the tab they sit under. */
+export const PARENT_TAB: Record<string, string> = { tonight: 'index', recipes: 'setup', usual: 'setup', items: 'setup' };
 
 /** Dots and their screen-reader notes, keyed by tab id. */
 export type TabDots = Partial<Record<TabId, string>>;
@@ -26,7 +30,8 @@ type Props = BottomTabBarProps & { dots: TabDots };
 
 export function TabBar({ state, navigateToTab, dots }: Props) {
   const insets = useSafeAreaInsets();
-  const currentRoute = state.routes[state.index]?.name;
+  const shown = state.routes[state.index]?.name ?? '';
+  const currentRoute = PARENT_TAB[shown] ?? shown;
   return (
     <View style={{ backgroundColor: colour.surface, borderTopWidth: 1, borderTopColor: colour.border }}>
       <ToastHost />

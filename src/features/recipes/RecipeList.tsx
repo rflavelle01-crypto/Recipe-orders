@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -24,7 +25,7 @@ export function RecipeList() {
   const weekTags = useMemo(() => (planDays ? weekUse(planDays, recipeBook(recipes)) : {}), [planDays, recipes]);
 
   return (
-    <Screen header={<Header eyebrow={status === 'ready' ? recipesEyebrow(recipes.length) : 'Recipes'} title="Recipes" onNew={status === 'ready' ? openAdd : undefined} />}>
+    <Screen header={<Header eyebrow={status === 'ready' ? recipesEyebrow(recipes.length) : 'Recipes'} title="Recipes" back={{ label: 'Back to My setup', onPress: () => router.navigate('/setup') }} onNew={status === 'ready' ? openAdd : undefined} />}>
       {status === 'error' ? (
         <View style={{ gap: 12 }}>
           <Text role="alert" style={{ color: colour.muted, lineHeight: 21 }}>{LOAD_FAILED}</Text>

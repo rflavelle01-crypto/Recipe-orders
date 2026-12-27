@@ -6,7 +6,7 @@ import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { addDays, formatDay, formatRange, formatShort, mondayOf, todayIn, toISODate } from '@/domain';
-import { PlanScreen } from '@/features/plan/PlanScreen';
+import { PlanFlow } from '@/test/PlanFlow';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 import { useToast } from '@/ui/toast';
@@ -19,7 +19,7 @@ jest.mock('expo-router', () => ({
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-const wrap = () => render(<SafeAreaProvider initialMetrics={metrics}><PlanScreen /></SafeAreaProvider>);
+const wrap = () => render(<SafeAreaProvider initialMetrics={metrics}><PlanFlow /></SafeAreaProvider>);
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const monday = addDays(mondayOf(todayIn()), 7);
 
@@ -69,7 +69,7 @@ describe('step 3: shop', () => {
   test('modes, progress, aisles and ticking', async () => {
     await shop();
     expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
-    expect(screen.getByText(`Planning ${formatRange(monday, addDays(monday, 6))} · step 3 of 4`)).toBeTruthy();
+    expect(screen.getByText(`Shopping for ${formatRange(monday, addDays(monday, 6))}`)).toBeTruthy();
     expect(screen.getByText('Tick as you shop')).toBeTruthy();
     expect(screen.getByText('0 of 22 got')).toBeTruthy();
     expect(screen.getByText('Tick each item as it goes in the trolley. Leave anything you can’t get.')).toBeTruthy();
@@ -168,7 +168,7 @@ describe('step 4: gaps', () => {
 
     // The fresh plan: the week after, a stock take of leftovers, coconut milk carried over.
     await screen.findByText("What's at home?");
-    expect(screen.getByText(`Planning ${formatRange(addDays(monday, 7), addDays(monday, 13))} · step 1 of 4`)).toBeTruthy();
+    expect(screen.getByText(`Planning ${formatRange(addDays(monday, 7), addDays(monday, 13))}`)).toBeTruthy();
     expect(screen.getByText('Carried over: Coconut milk. Already on the list.')).toBeTruthy();
     expect(screen.getAllByText(/ · Left after /).length).toBeGreaterThan(0);
     expect(usePlan.getState().week?.ticked).toEqual({});

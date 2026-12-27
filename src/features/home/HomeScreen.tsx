@@ -5,7 +5,6 @@ import { View } from 'react-native';
 import { track } from '@/analytics';
 import type { NextShopStatus } from '@/analytics/events';
 import { useCurrent } from '@/current/store';
-import { DEMO } from '@/data/mode';
 import {
   addDays,
   dayName,
@@ -28,7 +27,6 @@ import {
 } from '@/domain';
 import { LoadFailed } from '@/features/current/LoadFailed';
 import { useCurrentView, type CurrentView } from '@/features/current/useCurrentView';
-import { HouseholdSection } from '@/features/household/HouseholdSection';
 import { usePlanView, type PlanView } from '@/features/plan/usePlanView';
 import { useHousehold } from '@/household/store';
 import { myId, usePlan } from '@/plan/store';
@@ -57,10 +55,10 @@ const NEXT_PILL: Record<NextState, { bg: string; fg: string }> = {
 };
 const NEXT_EVENT: Record<NextState, NextShopStatus> = { none: 'not_started', progress: 'in_progress', ready: 'ready', done: 'completed' };
 
-/** Opens the Plan tab on a step. */
+/** Opens the tab for a step of the plan: Stock, Plan, or Shop (list, then anything missing). */
 function goToPlan(step: PlanStep) {
   usePlan.getState().goTo(step);
-  router.navigate('/plan');
+  router.navigate(step === 0 ? '/stock' : step === 1 ? '/plan' : '/shop');
 }
 
 export function HomeScreen() {
@@ -94,7 +92,6 @@ export function HomeScreen() {
             <Tile value={v.progress.dinnersCooked.value} total={v.progress.dinnersCooked.total} pct={v.progress.dinnersCooked.pct} label="dinners cooked" />
           </View>
         </Section>
-        {DEMO ? null : <HouseholdSection />}
       </View>
     </Screen>
   );

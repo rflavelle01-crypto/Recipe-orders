@@ -113,7 +113,8 @@ describe('Home', () => {
     expect(screen.getByLabelText(/^\d+ of \d+ items used$/)).toBeTruthy();
     await press('Start');
     expect(events).toContainEqual(['next_shop_cta_tapped', { status: 'not_started' }]);
-    expect(mockNavigate).toHaveBeenCalledWith('/plan');
+    // Not started: the stock take comes first, on its own tab (agreed, milestone 12).
+    expect(mockNavigate).toHaveBeenCalledWith('/stock');
   });
 
   test('the card follows the plan: in progress, then ready to shop', async () => {

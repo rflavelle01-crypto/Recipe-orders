@@ -28,6 +28,15 @@ export const RecipesIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
 export const UsualIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Path d="M17 2l4 4-4 4" /><Path d="M3 11V9a3 3 0 013-3h15" /><Path d="M7 22l-4-4 4-4" /><Path d="M21 13v2a3 3 0 01-3 3H3" /></Svg>
 );
+export const StockIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M3 7l9-4 9 4-9 4z" /><Path d="M3 7v10l9 4 9-4V7" /><Path d="M12 11v10" /></Svg>
+);
+export const ShopIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M3 4h2l2.4 11.2a2 2 0 002 1.6h7.7a2 2 0 002-1.5L21 8H6.2" /><Circle cx="10" cy="20" r="1.4" /><Circle cx="17" cy="20" r="1.4" /></Svg>
+);
+export const SetupIcon = ({ size = 24, color, strokeWidth = 2 }: P) => (
+  <Svg {...base(size, color, strokeWidth)}><Path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><Circle cx="16" cy="6" r="2" /><Circle cx="10" cy="12" r="2" /><Circle cx="18" cy="18" r="2" /></Svg>
+);
 export const BackIcon = ({ size = 20, color, strokeWidth = 2 }: P) => (
   <Svg {...base(size, color, strokeWidth)}><Path d="M15 18l-6-6 6-6" /></Svg>
 );

@@ -8,20 +8,22 @@ import { ConsentBanner } from '@/features/consent/ConsentBanner';
 import { planDotNote } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { TonightPicker } from '@/features/current/TonightPicker';
+import { useCalendar } from '@/plan/calendar';
 import { usePlan } from '@/plan/store';
 import { useDraftDirty, useRecipes } from '@/recipes/store';
-import { TabBar, TABS, type TabDots } from '@/ui/TabBar';
+import { PARENT_TAB, TabBar, TABS, type TabDots } from '@/ui/TabBar';
 import { colour } from '@/ui/tokens';
 
 export default function TabsLayout() {
   const pathname = usePathname();
-  const route = pathname === '/' ? 'index' : pathname.split('/')[1] ?? '';
-  // Dots: the plan past the stock take, and a recipe with unsaved changes.
+  const route = pathname === '/' ? 'index' : (pathname.split('/')[1] ?? '');
+  // Dots: a shopping list on the go, and a recipe with unsaved changes.
   const draftDirty = useDraftDirty();
-  const planNote = usePlan((s) => (s.week ? planDotNote(s.week.step) : null));
+  // The Shop tab's dot: a list is made and the plan isn't finished.
+  const planNote = usePlan((s) => (s.week && s.week.stepMax >= 2 ? planDotNote(s.week.step) : null));
   const dots: TabDots = {};
-  if (planNote) dots.plan = planNote;
-  if (draftDirty) dots.recipes = 'has unsaved changes';
+  if (planNote) dots.shop = planNote;
+  if (draftDirty) dots.setup = 'a recipe has unsaved changes';
 
   const householdId = useSession((s) => s.householdId);
   useEffect(() => {
@@ -37,6 +39,7 @@ export default function TabsLayout() {
       useRecipes.getState().reset();
       usePlan.getState().reset();
       useCurrent.getState().reset();
+      useCalendar.getState().reset();
     }
     loadedFor.current = householdId;
     void usePlan.getState().load();
@@ -56,6 +59,10 @@ export default function TabsLayout() {
       >
         {TABS.map((t) => (
           <Tabs.Screen key={t.route} name={t.route} options={{ title: t.label }} />
+        ))}
+        {/* Reached from Home and My setup; no tab of their own. */}
+        {Object.keys(PARENT_TAB).map((r) => (
+          <Tabs.Screen key={r} name={r} />
         ))}
       </Tabs>
       {/* Tonight's meal picker opens from Home and from Tonight. */}

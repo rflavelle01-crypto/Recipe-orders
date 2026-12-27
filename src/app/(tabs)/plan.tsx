@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { PlanScreen } from '@/features/plan/PlanScreen';
+import { PlanCalendar } from '@/features/plan/PlanCalendar';
 
-/** `/plan?step=shop` (the link 'Send to shopper' sends) opens the shop list. */
+/** The Plan calendar. `/plan?step=shop` (links sent before milestone 12) opens the Shop tab. */
 export default function PlanRoute() {
   const { step } = useLocalSearchParams<{ step?: string }>();
-  return <PlanScreen openStep={step === 'shop' ? 2 : undefined} />;
+  if (step === 'shop') return <Redirect href="/shop?from=link" />;
+  return <PlanCalendar />;
 }

@@ -1,9 +1,12 @@
 import { useSession } from '@/auth/session';
 import {
+  addDays,
   cleanSteps,
   emptyDays,
   emptyWeek,
+  fromISODate,
   NO_MEAL,
+  toISODate,
   type Aisle,
   type Answers,
   type Catalogue,
@@ -22,7 +25,7 @@ import {
 } from '@/domain';
 import { supabase } from '@/lib/supabase';
 
-import { ImportError, type Backend, type CurrentData, type PlanData } from './backend';
+import { ImportError, type Backend, type ConfirmedDay, type CurrentData, type PlanData } from './backend';
 
 type IngredientRow = { id: string; name: string; unit: Unit; aisle: Aisle; pack_size: number; pack_label: string };
 type RecipeRow = {
@@ -297,6 +300,65 @@ export const supabaseBackend: Backend = {
         p_stock: stock.map((s) => ({ ingredient_id: s.k, qty: s.q, note: s.note })),
       }),
     );
+  },
+
+  async loadCalendar(from, to) {
+    const householdId = useSession.getState().householdId;
+    if (!householdId) throw new Error('No household');
+    const rows = must(
+      await supabase
+        .from('weeks')
+        .select(`id,week_start,day_count,week_days(${DAY_COLS})`)
+        .eq('household_id', householdId)
+        .lte('week_start', to)
+        .gte('week_end', from)
+        .in('status', ['current', 'past'])
+        .order('finished_at', { ascending: true, nullsFirst: true }),
+    ) as CurrentRow[];
+    const out = new Map<string, ConfirmedDay>();
+    // Finished last wins.
+    for (const w of rows) {
+      const start = fromISODate(w.week_start);
+      daysOf(w.week_days, w.day_count).forEach((day, index) => {
+        const date = toISODate(addDays(start, index));
+        if (date >= from && date <= to) out.set(date, { date, weekId: w.id, index, day });
+      });
+    }
+    return [...out.values()];
+  },
+
+  async saveRegular(item) {
+    const householdId = useSession.getState().householdId;
+    if (!householdId) throw new Error('No household');
+    const cols = { name: item.label.trim(), pack_label: item.packLabel.trim(), default_on: item.on };
+    if (item.k) {
+      must(await supabase.from('regulars').update(cols).eq('id', item.k));
+      return { k: item.k, label: cols.name, packLabel: cols.pack_label, on: cols.default_on };
+    }
+    const last = must(await supabase.from('regulars').select('position').eq('household_id', householdId).order('position', { ascending: false }).limit(1)) as { position: number }[];
+    const row = must(
+      await supabase
+        .from('regulars')
+        .insert({ ...cols, household_id: householdId, slug: `own-${Date.now().toString(36)}`, position: (last[0]?.position ?? 0) + 1 })
+        .select('id')
+        .single(),
+    ) as { id: string };
+    return { k: row.id, label: cols.name, packLabel: cols.pack_label, on: cols.default_on };
+  },
+
+  async deleteRegular(k) {
+    must(await supabase.from('regulars').delete().eq('id', k));
+  },
+
+  async setUsualDay(weekday, day) {
+    const householdId = useSession.getState().householdId;
+    if (!householdId) throw new Error('No household');
+    if (!day || !day.meal) {
+      must(await supabase.from('usual_week').delete().eq('household_id', householdId).eq('weekday', weekday));
+      return;
+    }
+    const d = fromDay(day);
+    must(await supabase.from('usual_week').upsert({ household_id: householdId, weekday, kind: d.kind, recipe_id: d.recipe_id, serves: d.serves }));
   },
 
   async loadCurrent(today): Promise<CurrentData | null> {

@@ -26,7 +26,7 @@ const TICKED_ROW = '#F6F8F5';
 const canShare = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
 
 /** The link the shopper gets: straight to this list. */
-export const shopLink = () => appUrl('/plan?step=shop');
+export const shopLink = () => appUrl('/shop?from=link');
 
 /**
  * "Send to shopper" (agreed, milestone 11): when someone shares the planner, either of you can

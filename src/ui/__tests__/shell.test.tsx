@@ -70,7 +70,7 @@ describe('BottomSheet', () => {
 describe('TabBar', () => {
   const state = {
     index: 2,
-    routes: ['index', 'tonight', 'plan', 'recipes', 'usual'].map((name) => ({ key: `${name}-k`, name })),
+    routes: ['index', 'stock', 'plan', 'shop', 'setup', 'tonight', 'recipes', 'usual', 'items'].map((name) => ({ key: `${name}-k`, name })),
   };
 
   it('has five labelled tabs, marks the current one and shows dots on others', async () => {
@@ -79,14 +79,17 @@ describe('TabBar', () => {
       <TabBar
         {...({ state, descriptors: {}, emitter: {}, insets: metrics.insets } as unknown as BottomTabBarProps)}
         navigateToTab={go}
-        dots={{ plan: 'in progress: Week', recipes: 'has unsaved changes' }}
+        dots={{ shop: 'in progress: Shop', setup: 'a recipe has unsaved changes' }}
       />,
     );
-    for (const l of ['Home', 'Tonight', 'Plan', 'Usual']) expect(screen.getByRole('button', { name: l })).toBeTruthy();
+    // Home · Stock · Plan · Shop · My setup (agreed, milestone 12). Tonight, Recipes and Usual open from Home and My setup.
+    expect(screen.getAllByRole('button')).toHaveLength(5);
+    for (const l of ['Home', 'Stock', 'Plan']) expect(screen.getByRole('button', { name: l })).toBeTruthy();
     // The current tab hides its own dot; others announce theirs.
     expect(screen.getByRole('button', { name: 'Plan' })).toBeSelected();
-    await fireEvent.press(screen.getByRole('button', { name: 'Recipes, has unsaved changes' }));
-    expect(go).toHaveBeenCalledWith('recipes-k');
+    await fireEvent.press(screen.getByRole('button', { name: 'My setup, a recipe has unsaved changes' }));
+    expect(go).toHaveBeenCalledWith('setup-k');
+    expect(screen.getByRole('button', { name: 'Shop, in progress: Shop' })).toBeTruthy();
   });
 });
 
@@ -97,13 +100,13 @@ describe('tabs layout', () => {
     const { default: TabsLayout } = jest.requireActual('../../app/(tabs)/_layout');
     const Blank = () => null;
     await renderRouter(
-      { '(tabs)/_layout': TabsLayout, '(tabs)/index': Blank, '(tabs)/tonight': Blank, '(tabs)/plan': Blank, '(tabs)/recipes': Blank, '(tabs)/usual': Blank },
+      { '(tabs)/_layout': TabsLayout, '(tabs)/index': Blank, '(tabs)/tonight': Blank, '(tabs)/stock': Blank, '(tabs)/plan': Blank, '(tabs)/shop': Blank, '(tabs)/setup': Blank, '(tabs)/recipes': Blank, '(tabs)/usual': Blank, '(tabs)/items': Blank },
       { initialUrl: '/' },
     );
-    await screen.findByRole('button', { name: 'Tonight' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Tonight' }));
+    await screen.findByRole('button', { name: 'Stock' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Stock' }));
     await act(async () => {});
     off();
-    expect(seen).toEqual([['tab_viewed', { tab: 'home' }], ['tab_viewed', { tab: 'tonight' }]]);
+    expect(seen).toEqual([['tab_viewed', { tab: 'home' }], ['tab_viewed', { tab: 'stock' }]]);
   });
 });

@@ -381,9 +381,28 @@ The prototype's usual week with every leftover marked Have and default regulars 
 - **Send to shopper.** When two people share the planner, the Shop step shows "Sam doing the shop?" with **Send to shopper**. It records the handover and opens the phone's share sheet with "Shopping list ready: 22 items." and a link to `/plan?step=shop`; without a share sheet it copies that message ("Link copied. Send it to them."). Afterwards it reads "Sent to Sam. Their Home shows the list." with **Send again**. The shopper doesn't see it once the list is handed to them.
 - **The shopper's Home** shows "Shopping list ready · From Alex · 22 items" with **Start shop** (the Shop step) until the shop is finished. The link opens the Shop step too, once the list is confirmed.
 - **The planner's Home** shows "Shop done · Sam got 19 of 22 · 3 not got" with **Check gaps** (the Gaps step) once the shopper finishes, until the plan is set.
-- **From your stock.** When planning a day, the meal picker lists first the recipes with at least half their ingredients at home and not already used by the other planned days: "Have everything", "Have 5 of 6 · need limes", "Have 3 of 6 · need 3 things". Fewest missing first. "All recipes" follow. Not shown when swapping from a gap card, which already ranks by what you got. (Home and Tonight get this with live stock, milestone 12.)
+- **From your stock.** When planning a day, the meal picker lists first the recipes with at least half their ingredients at home and not already used by the other planned days: "Have everything", "Have 5 of 6 · need limes", "Have 3 of 6 · need 3 things". Fewest missing first. "All recipes" follow. Not shown when swapping from a gap card, which already ranks by what you got. (Home and Tonight get this with live stock, milestone 13.)
 - The **Kitchen** section is removed from Home; the stock take opens from the Plan tab.
 - **The step bar is buttons.** Each step is a rounded button: the current one filled, steps you can go back to outlined with a tick, steps not reached yet dashed grey and not tappable (they were thin bars with labels).
+
+### Tabs, Plan calendar and My setup (agreed, milestone 12)
+
+These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usual) and the 4-step Plan screen with its step bar.
+
+- **Tabs: Home · Stock · Plan · Shop · My setup.** Tonight opens from Home. Recipes, Household items and Usual week open from My setup, each with a back button; while one is open, My setup is the tab shown as current.
+- **Stock** is the stock take ("What's at home?") on its own tab. Its button is "Next: plan your days" (disabled with "Next · 3 to check" until everything is answered), which opens Plan. Once past the stock take it reads "Plan your days". Save sits to its left.
+- **Plan is a calendar.** A week at a time: "‹ This week ›" (or "Next week", or the dates), a strip of seven days with a dot (green Confirmed, amber Planned), then the seven days listed with a **Confirmed** or **Planned** tag.
+  - Confirmed: days already shopped for, from this plan or a finished one. Planned: a dinner chosen but not shopped for.
+  - Tap any day from today on to choose or change its dinner. Past days are view only. The picker lists "From your stock" first, as in milestone 11.
+  - Tapping a day after the plan's last day, or before its first (not before today), takes the plan to that day; a plan runs 21 days at most. This replaces the From and For controls of milestone 10.
+  - Changing a confirmed day from a finished plan works as it does from Home (milestone 10): what isn't used goes to the next stock take, what's needed to the top-up list, with Undo.
+  - Load usual, the unused stock warning and the household items to tick for this shop stay under the days.
+  - The button is "Confirm · 22 items" ("Add a dinner first" with no dinners). It drops empty days at either end of the plan, makes the list and opens Shop. Once confirmed it reads "Go to shop · 22 items". Save sits to its left.
+- **Shop** is always on the tab bar. Before the plan is confirmed: "Confirm your plan to make the shopping list." with **Go to Plan**. After: "Shopping for 28 Dec–3 Jan", the list with Send to shopper (milestone 11) and **Finish shop**, then "Anything missing?" with **Done · set the plan** and **Back to list** to its left. The link Send to shopper sends is now `/shop?from=link`; old `/plan?step=shop` links still open the list.
+- **My setup** ("Set once, change any time") lists Recipes, Household items and Usual week, then Household (who you share the planner with, moved from Home).
+  - **Household items** (the regulars): tick which go on every shop; tap one to change its name or how much ("1 jar", "4 pints"), or to remove it; **Add an item** adds your own. A new item ticked for every shop goes on the plan being made too.
+  - **Usual week** is changeable: tap a day to pick its dinner (or No meal needed), and set how many it's for.
+- Home's buttons open the tab for where the plan is: Stock, Plan or Shop.
 
 ## 7. Data model (Supabase)
 

@@ -53,3 +53,10 @@ export function changeDay({ before, after, book, cat, stock, answers }: DayChang
   }
   return { stock: rows, topUp };
 }
+
+/** After changing a confirmed day (milestone 15): "Swapped: Tuesday is now Chorizo pasta · 2 to buy". */
+export function changedToast(dayName: string, before: Day, after: Day, dinner: string | null, toBuy: number): string {
+  const swapped = !!before.meal && before.meal !== after.meal;
+  const text = !swapped ? `${dayName}: ${dinner ?? 'no meal needed'}` : dinner ? `Swapped: ${dayName} is now ${dinner}` : `Swapped: ${dayName}, no meal needed`;
+  return toBuy ? `${text} · ${toBuy} to buy` : text;
+}

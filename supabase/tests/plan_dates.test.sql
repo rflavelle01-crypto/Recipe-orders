@@ -1,7 +1,7 @@
 -- Plan any dates (milestone 10). Run: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(20);
 
 insert into auth.users (id, email, aud, role) values
   ('dddddddd-0000-0000-0000-000000000001', 'dates@example.test', 'authenticated', 'authenticated'),
@@ -58,6 +58,9 @@ select lives_ok(format('select public.change_finished_day(%L, 0, %L, null, 2, %L
   jsonb_build_array(jsonb_build_object('ingredient_id', (select v from t where k = 'chicken'), 'qty', 400, 'note', 'Not used: Chicken fajitas')),
   array[(select v from t where k = 'coconut')]), 'a finished day can change');
 select is((select kind from public.week_days where week_id::text = (select v from t where k = 'w1') and weekday = 0), 'no_meal', 'the finished plan has the new choice');
+select is((select was_kind || ' ' || (was_recipe_id::text = (select v from t where k = 'fajitas')) from public.week_days where week_id::text = (select v from t where k = 'w1') and weekday = 0),
+  'meal true', 'it remembers the dinner it was confirmed with');
+select is((select was_kind from public.week_days where week_id::text = (select v from t where k = 'w2') and weekday = 0), 'meal', 'so does the plan in progress');
 select is((select qty || ' ' || status from public.stock_items where week_id::text = (select v from t where k = 'w2')), '400 have', 'what isn''t used goes to the next stock take, at home');
 select is((select kind || ' ' || bought_kind from public.week_days where week_id::text = (select v from t where k = 'w2') and weekday = 0), 'no_meal no_meal', 'the plan in progress follows');
 select is((select count(*)::int from public.missed_items where week_id::text = (select v from t where k = 'w1') and ingredient_id::text = (select v from t where k = 'coconut')),
@@ -65,6 +68,7 @@ select is((select count(*)::int from public.missed_items where week_id::text = (
 select public.change_finished_day((select v from t where k = 'w1')::uuid, 0, 'no_meal', null, 2,
   jsonb_build_array(jsonb_build_object('ingredient_id', (select v from t where k = 'chicken'), 'qty', -400, 'note', '')), '{}');
 select is((select count(*)::int from public.stock_items where week_id::text = (select v from t where k = 'w2')), 0, 'stock used up is taken off');
+select is((select was_recipe_id::text from public.week_days where week_id::text = (select v from t where k = 'w1') and weekday = 0), (select v from t where k = 'fajitas'), 'a second change keeps the first dinner');
 reset role;
 
 -- Another household can't change it

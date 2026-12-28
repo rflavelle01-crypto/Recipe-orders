@@ -4,7 +4,9 @@ import { Platform, Share, View } from 'react-native';
 
 import { track } from '@/analytics';
 import { DEMO } from '@/data/mode';
-import { byAisle, packText, plural } from '@/domain';
+import { byAisle, packText, plural, shopProgress, shopRows, type ShopRow } from '@/domain';
+import { useCurrent } from '@/current/store';
+import { useCurrentView } from '@/features/current/useCurrentView';
 import { useHousehold } from '@/household/store';
 import { appUrl } from '@/lib/appUrl';
 import { myId, usePlan } from '@/plan/store';
@@ -69,14 +71,69 @@ function SendToShopper({ items }: { items: number }) {
   );
 }
 
-/** Step 3: the shop, ticked off aisle by aisle. */
+/** Ticks a Shop row: on the plan's list, on what this week still needs, or both. */
+function tickRow(r: ShopRow) {
+  const to = !r.on;
+  if (r.plan && !!usePlan.getState().week?.ticked[r.key] !== to) usePlan.getState().tick(r.key);
+  if (r.thisWeek && !!useCurrent.getState().week?.topped[r.key] !== to) useCurrent.getState().toggleTop(r.key);
+}
+
+/** The shop, ticked off aisle by aisle: progress, then the items. */
+export function ShopList({ rows }: { rows: ShopRow[] }) {
+  const ticks = shopProgress(rows);
+  return (
+    <>
+      <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>
+        <Text role="status" aria-live="polite" style={{ fontSize: 14, fontFamily: font.semibold }}>{ticks.label}</Text>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: colour.border, overflow: 'hidden' }}>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: colour.success, width: `${ticks.pct}%` }} />
+        </View>
+      </View>
+
+      <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{SHOP_HINT}</Text>
+
+      {byAisle(rows).map((g) => (
+        <View key={g.aisle} style={{ gap: 8 }}>
+          <Eyebrow size={13} role="heading" aria-level={2}>{g.aisle}</Eyebrow>
+          <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, overflow: 'hidden' }}>
+            {g.items.map((it, i) => {
+              const on = it.on;
+              return (
+                <Tap
+                  key={it.key}
+                  checked={on}
+                  accessibilityLabel={`${it.name}, ${it.sub}, ${packText(it)}`}
+                  onPress={() => tickRow(it)}
+                  style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colour.divider, backgroundColor: on ? TICKED_ROW : colour.surface }}
+                >
+                  <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: on ? colour.success : colour.checkboxBorder, backgroundColor: on ? colour.success : colour.surface, alignItems: 'center', justifyContent: 'center' }}>
+                    {on ? <TickIcon size={16} color={colour.surface} /> : null}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={[{ fontFamily: font.medium }, on ? { color: colour.muted, textDecorationLine: 'line-through' } : null]}>{it.name}</Text>
+                    <Text style={{ fontSize: 12, color: colour.muted }}>{it.sub}</Text>
+                  </View>
+                  <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{packText(it)}</Text>
+                </Tap>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
+/** Step 3: the shop, with anything this week's dinners still need (milestone 15). */
 export function ShopStep({ p }: { p: PlanView }) {
-  const { tick, online } = usePlan();
+  const online = usePlan((s) => s.online);
   const { view, week } = p;
+  const needed = useCurrentView().topUp;
+  const rows = shopRows(view.list, week.ticked, needed, p.cat);
 
   return (
     <View style={{ gap: 16 }}>
-      <SendToShopper items={view.list.length} />
+      <SendToShopper items={rows.length} />
       <View role="group" aria-label="How are you shopping?" style={{ flexDirection: 'row', gap: 8 }}>
         <Tap pressed onPress={() => {}} style={{ flex: 1, minHeight: 60, borderRadius: 14, borderWidth: 2, borderColor: colour.ink, backgroundColor: colour.ink, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
           <Text style={{ fontFamily: font.semibold, color: colour.surface }}>In store</Text>
@@ -94,45 +151,9 @@ export function ShopStep({ p }: { p: PlanView }) {
         </Tap>
       </View>
 
-      <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>
-        <Text role="status" aria-live="polite" style={{ fontSize: 14, fontFamily: font.semibold }}>{view.ticks.label}</Text>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: colour.border, overflow: 'hidden' }}>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colour.success, width: `${view.ticks.pct}%` }} />
-        </View>
-      </View>
+      <ShopList rows={rows} />
 
-      <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{SHOP_HINT}</Text>
-
-      {byAisle(view.list).map((g) => (
-        <View key={g.aisle} style={{ gap: 8 }}>
-          <Eyebrow size={13} role="heading" aria-level={2}>{g.aisle}</Eyebrow>
-          <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, overflow: 'hidden' }}>
-            {g.items.map((it, i) => {
-              const on = !!week.ticked[it.key];
-              return (
-                <Tap
-                  key={it.key}
-                  checked={on}
-                  accessibilityLabel={`${it.name}, ${it.sub}, ${packText(it)}`}
-                  onPress={() => tick(it.key)}
-                  style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colour.divider, backgroundColor: on ? TICKED_ROW : colour.surface }}
-                >
-                  <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: on ? colour.success : colour.checkboxBorder, backgroundColor: on ? colour.success : colour.surface, alignItems: 'center', justifyContent: 'center' }}>
-                    {on ? <TickIcon size={16} color={colour.surface} /> : null}
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={[{ fontFamily: font.medium }, on ? { color: colour.muted, textDecorationLine: 'line-through' } : null]}>{it.name}</Text>
-                    <Text style={{ fontSize: 12, color: colour.muted }}>{it.sub}</Text>
-                  </View>
-                  <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{packText(it)}</Text>
-                </Tap>
-              );
-            })}
-          </View>
-        </View>
-      ))}
-
-      {view.list.length === 0 ? (
+      {rows.length === 0 ? (
         <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderStyle: 'dashed', borderColor: DASHED, borderRadius: 14, padding: 14 }}>
           <Text style={{ fontSize: 14, color: colour.muted }}>{NOTHING_TO_BUY}</Text>
         </View>

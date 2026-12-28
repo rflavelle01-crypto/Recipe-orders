@@ -12,6 +12,7 @@ import { backend } from '@/data';
 import {
   addDays,
   changeDay,
+  changedToast,
   daysBetween,
   defaultServes,
   fromISODate,
@@ -20,6 +21,7 @@ import {
   recipeBook,
   setDay,
   stockItems,
+  swapDay,
   todayIn,
   toggleTopped,
   toISODate,
@@ -97,7 +99,7 @@ export const useCurrent = create<State & Actions>((set, get) => {
     return w ? { stock: stockItems(w.stock, w.extra), answers: w.answers } : { stock: [], answers: {} };
   };
 
-  /** Changes a day: the day, the next stock take and the top-up list. Returns an undo. */
+  /** Changes a day: the day, the next stock take and the top-up list. Returns what to say about it, and an undo. */
   const putDay = async (day: number, d: Day) => {
     const before = week().days[day]!;
     const book = recipeBook(useRecipes.getState().recipes);
@@ -106,21 +108,22 @@ export const useCurrent = create<State & Actions>((set, get) => {
     const added = change.topUp.filter((k) => !week().missed.includes(k));
     const topped = { ...week().topped };
     for (const k of change.topUp) delete topped[k];
-    set({ week: { ...week(), days: setDay(week().days, day, d), missed: [...week().missed, ...added], topped } });
+    set({ week: { ...week(), days: setDay(week().days, day, swapDay(before, d)), missed: [...week().missed, ...added], topped } });
     const id = get().weekId;
     persist(async () => {
       await backend().changeDay(id, day, d, change);
       // The stock take (and a plan covering the same day) changed too.
       await usePlan.getState().load(true);
     });
-    return async () => {
+    const undo = async () => {
       const back = changeDay({ before: d, after: before, book, cat: useRecipes.getState().cat, ...(await nextStock()) });
-      set({ week: { ...week(), days: setDay(week().days, day, before), missed: week().missed.filter((k) => !added.includes(k)) } });
+      set({ week: { ...week(), days: setDay(week().days, day, swapDay(swapDay(before, d), before)), missed: week().missed.filter((k) => !added.includes(k)) } });
       persist(async () => {
         await backend().changeDay(id, day, before, { stock: back.stock, topUp: [] }, added);
         await usePlan.getState().load(true);
       });
     };
+    return { before, toBuy: change.topUp.length, undo };
   };
 
   return {
@@ -170,9 +173,10 @@ export const useCurrent = create<State & Actions>((set, get) => {
         }
       }
       const tonightPick = day === todayIndex();
-      const undo = await putDay(day, { meal: recipe === NO_MEAL ? NO_MEAL : recipe.id, serves: defaultServes(recipe) });
+      const after: Day = { meal: recipe === NO_MEAL ? NO_MEAL : recipe.id, serves: defaultServes(recipe) };
+      const { before, toBuy, undo } = await putDay(day, after);
       track(recipe === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: tonightPick ? 'tonight' : 'home', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
-      showToast(`${dayFullName(get().weekStart, day)}: ${recipe === NO_MEAL ? 'no meal needed' : recipe.name}`, () => void undo());
+      showToast(changedToast(dayFullName(get().weekStart, day), before, after, recipe === NO_MEAL ? null : recipe.name, toBuy), () => void undo());
     },
 
     cook() {

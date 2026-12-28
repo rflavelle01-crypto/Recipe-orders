@@ -17,6 +17,7 @@ import {
   type Regular,
   type StockSeed,
   setStockQty,
+  swapDay,
 } from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
@@ -327,10 +328,10 @@ export const demoBackend: Backend = {
       if (!missed.includes(k)) missed.push(k);
       delete topped[k];
     }
-    weeks = weeks.map((x, i) => (i === n ? { ...x, days: x.days.map((d, j) => (j === index ? { meal: day.meal, serves: day.serves } : d)), missed, topped } : x));
+    weeks = weeks.map((x, i) => (i === n ? { ...x, days: x.days.map((d, j) => (j === index ? swapDay(d, { meal: day.meal, serves: day.serves }) : d)), missed, topped } : x));
     let week = applyStock(plan.week, change.stock);
     const p = daysBetween(fromISODate(plan.weekStart), addDays(fromISODate(w.weekStart), index));
-    if (week.days[p]) week = { ...week, days: week.days.map((d, j) => (j === p ? { meal: day.meal, serves: day.serves, bought: { meal: day.meal, serves: day.serves } } : d)) };
+    if (week.days[p]) week = { ...week, days: week.days.map((d, j) => (j === p ? { ...weeks![n]!.days[index]!, bought: { meal: day.meal, serves: day.serves } } : d)) };
     plan = { ...plan, week };
     await save(WEEKS_KEY, weeks);
     await save(PLAN_KEY, plan);

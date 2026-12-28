@@ -192,10 +192,10 @@ describe('Tonight', () => {
     expect(screen.getByText('+ Add a new recipe for Tuesday')).toBeTruthy();
     await press(/^Spaghetti bolognese/);
     expect(screen.getByText('For 2 people')).toBeTruthy();
-    expect(useToast.getState().text).toBe('Tuesday: Spaghetti bolognese');
+    expect(useToast.getState().text).toBe('Swapped: Tuesday is now Spaghetti bolognese · 6 to buy');
     expect(events).toContainEqual(['day_meal_set', { source: 'tonight', weekday: 1 }]);
     await currentSaved();
-    expect((await demoBackend.loadCurrent('2026-12-14'))?.week.days[1]).toEqual({ meal: 'bolognese', serves: 2 });
+    expect((await demoBackend.loadCurrent('2026-12-14'))?.week.days[1]).toEqual({ meal: 'bolognese', serves: 2, was: 'thai' });
 
     await act(() => useToast.getState().runUndo());
     expect(screen.getByText('Thai green curry')).toBeTruthy();
@@ -298,7 +298,7 @@ describe('no finished week this Monday', () => {
     });
     expect(started).toHaveBeenCalledWith('2026-12-15');
     expect(screen.getByText('Chicken fajitas')).toBeTruthy();
-    expect(useToast.getState().text).toBe('Tuesday: Chicken fajitas');
+    expect(useToast.getState().text).toBe('Swapped: Tuesday is now Chicken fajitas · 4 to buy');
   });
 
   test('if this week is still being planned, it goes to the Plan tab', async () => {

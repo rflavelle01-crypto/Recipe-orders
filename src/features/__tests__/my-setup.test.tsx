@@ -3,8 +3,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { onTrack } from '@/analytics';
+import { useCurrent } from '@/current/store';
 import { setBackend } from '@/data';
+import type { CurrentData } from '@/data/backend';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
+import { todayIn, toISODate } from '@/domain';
 import { HouseholdItemsScreen } from '@/features/setup/HouseholdItemsScreen';
 import { SetupScreen } from '@/features/setup/SetupScreen';
 import { ShopScreen } from '@/features/shop/ShopScreen';
@@ -31,6 +34,7 @@ beforeEach(async () => {
   setBackend(demoBackend);
   useRecipes.getState().reset();
   usePlan.getState().reset();
+  useCurrent.getState().reset();
   useToast.getState().clear();
   mockNavigate.mockClear();
   events = [];
@@ -90,9 +94,25 @@ test('household items: add your own, change one, take one off every shop, remove
   expect(usePlan.getState().regulars.find((r) => r.label === 'Coffee')).toBeUndefined();
 });
 
-test('Shop before the plan is confirmed points to the Plan tab', async () => {
+test('Shop with nothing to buy and no plan confirmed points to the Plan tab', async () => {
+  setBackend({ ...demoBackend, loadCurrent: async () => null });
   await wrap(<ShopScreen />);
   expect(await screen.findByText('Confirm your plan to make the shopping list.')).toBeTruthy();
   await press('Go to Plan');
   expect(mockNavigate).toHaveBeenCalledWith('/plan');
+});
+
+test('Shop lists what this week’s dinners still need, before a new plan is confirmed (milestone 15)', async () => {
+  const thai = { meal: 'thai', serves: 2 };
+  const current: CurrentData = { weekId: 'w', weekStart: toISODate(todayIn()), week: { days: [thai], missed: ['coconut'], topped: {} } };
+  const setTopped = jest.fn(async () => {});
+  setBackend({ ...demoBackend, loadCurrent: async () => current, setTopped });
+  await wrap(<ShopScreen />);
+  expect(await screen.findByText('0 of 1 got')).toBeTruthy();
+  expect(screen.getByText('Confirm your plan to add its shopping here.')).toBeTruthy();
+  await act(async () => {
+    await fireEvent.press(screen.getByRole('checkbox', { name: /For tonight/ }));
+  });
+  expect(screen.getByText('1 of 1 got')).toBeTruthy();
+  expect(setTopped).toHaveBeenCalledWith('w', 'coconut', true);
 });

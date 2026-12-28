@@ -116,12 +116,12 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     expect(screen.getByRole('heading', { name: 'Thursday 17 Dec' })).toBeTruthy();
     await act(async () => press(/^Halloumi wraps/));
     await act(() => planSaved());
-    expect(useToast.getState().text).toBe('Thursday: Halloumi wraps');
+    expect(useToast.getState().text).toBe('Swapped: Thursday is now Halloumi wraps · 4 to buy');
     const changed = events.find(([e]) => e === 'shopped_day_changed')?.[1] as { where: string; freed: number; top_up: number };
     expect(changed.where).toBe('plan');
     expect(changed.freed).toBeGreaterThan(0);
     expect(changed.top_up).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Halloumi wraps, .*Confirmed\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Halloumi wraps, .*Swapped\. Change$/ })).toBeTruthy();
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toMatchObject({ q: 500 });
   });
 
@@ -172,7 +172,7 @@ describe('changing a day from Home', () => {
     await act(async () => press(/^Halloumi wraps/));
     await act(() => currentSaved());
 
-    expect(useToast.getState().text).toBe('Thursday: Halloumi wraps');
+    expect(useToast.getState().text).toBe('Swapped: Thursday is now Halloumi wraps · 4 to buy');
     expect(events).toContainEqual(['day_meal_set', { source: 'home', weekday: 3 }]);
     const changed = events.find(([e]) => e === 'shopped_day_changed')?.[1] as { freed: number; top_up: number };
     expect(changed.freed).toBeGreaterThan(0);
@@ -183,11 +183,13 @@ describe('changing a day from Home', () => {
     expect(w.stock.find((s) => s.k === 'mince')).toMatchObject({ q: 500, note: 'Not used: Spaghetti bolognese' });
     expect(w.answers.mince).toBe('have');
     expect(useCurrent.getState().week!.missed).toContain('halloumi');
+    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Halloumi wraps, Swapped\. Change$/ })).toBeTruthy();
 
     // Undo puts it all back.
     await act(() => useToast.getState().runUndo());
     await act(() => currentSaved());
     expect(useCurrent.getState().week!.days[3]!.meal).toBe('bolognese');
+    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Spaghetti bolognese, Confirmed\. Change$/ })).toBeTruthy();
     expect(useCurrent.getState().week!.missed).not.toContain('halloumi');
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toBeUndefined();
   });

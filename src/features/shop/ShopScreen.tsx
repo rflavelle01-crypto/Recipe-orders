@@ -2,10 +2,13 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { track } from '@/analytics';
+import { useCurrent } from '@/current/store';
+import { shopRows } from '@/domain';
+import { useCurrentView } from '@/features/current/useCurrentView';
 import { GapsStep } from '@/features/plan/GapsStep';
 import { MealPicker } from '@/features/plan/MealPicker';
 import { PlanGate, planRange } from '@/features/plan/PlanGate';
-import { ShopStep } from '@/features/plan/ShopStep';
+import { ShopList, ShopStep } from '@/features/plan/ShopStep';
 import { usePlan } from '@/plan/store';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
@@ -13,7 +16,9 @@ import { Screen } from '@/ui/Screen';
 import { SheetButton } from '@/ui/SheetButton';
 import { Text } from '@/ui/Text';
 import { colour } from '@/ui/tokens';
+import { useOnFocus } from '@/ui/useOnFocus';
 
+export const SHOP_THIS_WEEK = 'Confirm your plan to add its shopping here.';
 export const SHOP_NOT_READY = 'Confirm your plan to make the shopping list.';
 
 /**
@@ -24,6 +29,9 @@ export const SHOP_NOT_READY = 'Confirm your plan to make the shopping list.';
 export function ShopScreen({ fromLink }: { fromLink?: boolean } = {}) {
   const finishing = usePlan((s) => s.finishing);
   const { next, save, goTo } = usePlan();
+  // What this week's dinners still need is part of the shop (agreed, milestone 15).
+  const now = useCurrentView();
+  useOnFocus(() => void useCurrent.getState().load(true));
   const ready = () => {
     const w = usePlan.getState().week;
     if (!w || w.stepMax < 2) return;
@@ -35,6 +43,17 @@ export function ShopScreen({ fromLink }: { fromLink?: boolean } = {}) {
     <PlanGate eyebrow="Shop" title="Shop" onReady={ready}>
       {(p) => {
         const { week, view } = p;
+        if (week.stepMax < 2 && now.topUp.length) {
+          return (
+            <Screen header={<Header eyebrow="Shopping for this week’s dinners" title="Shop" />}>
+              <View style={{ gap: 16 }}>
+                <ShopList rows={shopRows([], {}, now.topUp, now.cat)} />
+                <Text style={{ color: colour.muted, lineHeight: 21 }}>{SHOP_THIS_WEEK}</Text>
+                <SheetButton kind="outline" label="Go to Plan" onPress={() => router.navigate('/plan')} />
+              </View>
+            </Screen>
+          );
+        }
         if (week.stepMax < 2) {
           return (
             <Screen header={<Header eyebrow="Shop" title="Shop" />}>

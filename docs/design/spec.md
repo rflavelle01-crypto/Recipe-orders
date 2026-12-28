@@ -418,6 +418,15 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 - Home's "Coming up" shows the next seven days from every plan: the plan you're living in and other confirmed plans (tagged **Confirmed**), and the plan being made once it's saved (tagged **Planned**, days with a dinner chosen only).
 - Tapping a day changes it: this plan's days here, as before; other days open that day's picker on the Plan tab.
 
+### Swapped, and one shop (agreed, milestone 15)
+
+- Changing a confirmed dinner says "Swapped: Tuesday is now Chorizo pasta · 2 to buy" (or "Swapped: Tuesday, no meal needed"), with Undo. Filling an empty day isn't a swap: "Tuesday: Chorizo pasta".
+- The day is tagged **Swapped** instead of Confirmed on Home's Coming up and the Plan calendar, whose key shows Swapped while there is one. Choosing the original dinner again clears it.
+- Whatever this week's dinners still need, after a swap or missed last time, is ordinary shopping: it's in the Shop tab's one list, by aisle, with "For Thu". It has no list of its own there. An ingredient the next plan also needs is one row, with a pack for each, and one tick for both.
+- With no plan confirmed yet, Shop shows those items ("Shopping for this week's dinners") with the usual ticks and progress, then "Confirm your plan to add its shopping here." and **Go to Plan**. The Shop tab has its dot while any are left to buy.
+- Home's top-up list stays, and ticks match in both places.
+- A swap in a confirmed plan that hasn't started yet joins the shop when that plan starts.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.

@@ -32,6 +32,8 @@ import {
   todayIn,
   toISODate,
   unusedLine,
+  isSwapped,
+  isSwappedInPlan,
   weekdayIndex,
   type CalDate,
   type Day,
@@ -69,11 +71,12 @@ type Cell = {
   confirmed?: ConfirmedDay;
   /** What the day shows. */
   day: Day | null;
-  status: 'confirmed' | 'planned' | 'none';
+  status: 'confirmed' | 'swapped' | 'planned' | 'none';
 };
 
 const STATUS: Record<Cell['status'], { label: string; dot: string; bg: string; fg: string } | null> = {
   confirmed: { label: 'Confirmed', dot: colour.success, bg: colour.successTint, fg: colour.successText },
+  swapped: { label: 'Swapped', dot: colour.ink, bg: colour.divider, fg: colour.ink },
   planned: { label: 'Planned', dot: colour.primary, bg: colour.amberTint, fg: colour.amberText },
   none: null,
 };
@@ -119,10 +122,10 @@ function Calendar({ p }: { p: PlanView }) {
         const base = { date, iso, past, today: daysBetween(today, date) === 0 };
         if (at >= 0 && at < week.days.length) {
           const d = week.days[at]!;
-          return { ...base, plan: at, day: d, status: d.bought ? 'confirmed' : d.meal ? 'planned' : 'none' } as Cell;
+          return { ...base, plan: at, day: d, status: isSwappedInPlan(d) ? 'swapped' : d.bought ? 'confirmed' : d.meal ? 'planned' : 'none' } as Cell;
         }
         const c = confirmed[iso];
-        if (c) return { ...base, confirmed: c, day: c.day, status: c.day.meal ? 'confirmed' : 'none' } as Cell;
+        if (c) return { ...base, confirmed: c, day: c.day, status: isSwapped(c.day) ? 'swapped' : c.day.meal ? 'confirmed' : 'none' } as Cell;
         return { ...base, day: null, status: 'none' } as Cell;
       }),
     // `monday` and `today` change with `from` and the day.
@@ -188,7 +191,7 @@ function Calendar({ p }: { p: PlanView }) {
           </View>
 
           <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center' }}>
-            {(['confirmed', 'planned'] as const).map((k) => (
+            {(cells.some((c) => c.status === 'swapped') ? (['confirmed', 'swapped', 'planned'] as const) : (['confirmed', 'planned'] as const)).map((k) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: STATUS[k]!.dot }} />
                 <Text style={{ fontSize: 12, color: colour.muted }}>{STATUS[k]!.label}</Text>

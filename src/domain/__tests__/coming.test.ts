@@ -1,4 +1,5 @@
-import { comingUp, type Day } from '@/domain';
+import { changedToast, comingUp, isSwapped, isSwappedInPlan, shopProgress, shopRows, swapDay, type Day, type ListItem, type TopUpItem } from '@/domain';
+import { CAT } from '@/domain/seed/prototype';
 
 const today = { y: 2026, m: 12, d: 15 };
 const meal = (m: string): Day => ({ meal: m, serves: 2 });
@@ -25,5 +26,43 @@ describe('Coming up (fix after milestone 14)', () => {
 
   test('nothing anywhere is nothing to show', () => {
     expect(comingUp({ today, current: null, confirmed: {}, plan: null })).toEqual([]);
+  });
+});
+
+describe('Swapped (milestone 15)', () => {
+  test('a changed confirmed day remembers its first dinner; changing back clears the label', () => {
+    const once = swapDay(meal('a'), meal('b'));
+    expect(once).toEqual({ meal: 'b', serves: 2, was: 'a' });
+    expect(isSwapped(once)).toBe(true);
+    expect(swapDay(once, meal('c')).was).toBe('a');
+    expect(isSwapped(swapDay(once, meal('a')))).toBe(false);
+    expect(isSwappedInPlan({ ...meal('b'), bought: { meal: 'a', serves: 2 } })).toBe(true);
+  });
+
+  test('filling an empty day is not a swap, nor after emptying it again', () => {
+    const filled = swapDay(empty, meal('a'));
+    expect(isSwapped(filled)).toBe(false);
+    expect(isSwapped(swapDay(swapDay(filled, empty), meal('b')))).toBe(false);
+  });
+
+  test('the message says Swapped and what to buy', () => {
+    expect(changedToast('Tuesday', meal('a'), meal('b'), 'Chorizo pasta', 2)).toBe('Swapped: Tuesday is now Chorizo pasta · 2 to buy');
+    expect(changedToast('Tuesday', meal('a'), meal('none'), null, 0)).toBe('Swapped: Tuesday, no meal needed');
+    expect(changedToast('Tuesday', empty, meal('b'), 'Chorizo pasta', 0)).toBe('Tuesday: Chorizo pasta');
+  });
+});
+
+describe('One shop (milestone 15)', () => {
+  const need = (k: string, on = false): TopUpItem => ({ k, name: CAT[k]!.label, packLabel: CAT[k]!.packLabel, on, forDays: ['Thu'], sub: 'For Thu' });
+  const penne: ListItem = { key: 'penne', kind: 'ingredient', aisle: CAT.penne!.aisle, name: 'Penne', packs: 1, packLabel: CAT.penne!.packLabel, sub: 'Need 200g' };
+
+  test('this week’s needs join the plan’s list; an ingredient in both is one row, got when both are', () => {
+    const rows = shopRows([penne], { penne: true }, [need('penne'), need('halloumi', true)], CAT);
+    expect(rows.map((r) => [r.key, r.packs, r.on, r.plan, r.thisWeek])).toEqual([
+      ['penne', 2, false, true, true],
+      ['halloumi', 1, true, false, true],
+    ]);
+    expect(rows[0]!.sub).toBe('Need 200g · For Thu');
+    expect(shopProgress(rows).label).toBe('1 of 2 got');
   });
 });

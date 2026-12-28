@@ -198,7 +198,7 @@ function TopUpCard({ v }: { v: CurrentView }) {
 
 /** How many days after today "Coming up" shows. */
 const COMING_DAYS = 7;
-const TAG = { confirmed: { label: 'Confirmed', bg: colour.successTint, fg: colour.successText }, planned: { label: 'Planned', bg: colour.amberTint, fg: colour.amberText } };
+const TAG = { swapped: { label: 'Swapped', bg: colour.divider, fg: colour.ink },  confirmed: { label: 'Confirmed', bg: colour.successTint, fg: colour.successText }, planned: { label: 'Planned', bg: colour.amberTint, fg: colour.amberText } };
 
 /** Opens the picker for a coming day: here for this plan, on the Plan tab for the others. */
 function changeComing(c: ComingDay) {

@@ -46,9 +46,11 @@ type DayRow = {
   bought_kind?: 'meal' | 'no_meal' | null;
   bought_recipe_id?: string | null;
   bought_serves?: number | null;
+  was_kind?: 'meal' | 'no_meal' | null;
+  was_recipe_id?: string | null;
   cooked_at?: string | null;
 };
-const DAY_COLS = 'weekday,kind,recipe_id,serves,bought_kind,bought_recipe_id,bought_serves';
+const DAY_COLS = 'weekday,kind,recipe_id,serves,bought_kind,bought_recipe_id,bought_serves,was_kind,was_recipe_id';
 type WeekRow = {
   id: string;
   week_start: string;
@@ -92,6 +94,7 @@ const toDay = (r: DayRow): Day => ({
   meal: mealOf(r.kind, r.recipe_id),
   serves: r.serves,
   ...(r.bought_kind ? { bought: { meal: mealOf(r.bought_kind, r.bought_recipe_id), serves: r.bought_serves ?? r.serves } } : {}),
+  ...(r.was_kind ? { was: mealOf(r.was_kind, r.was_recipe_id) } : {}),
 });
 
 /** A plan's days from its rows: one per day, in order. */

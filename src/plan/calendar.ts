@@ -8,7 +8,7 @@ import { track } from '@/analytics';
 import { useCurrent } from '@/current/store';
 import { backend } from '@/data';
 import type { ConfirmedDay } from '@/data/backend';
-import { addDays, changeDay, defaultServes, fromISODate, FULLDAYS, NO_MEAL, recipeBook, stockItems, toISODate, weekdayIndex } from '@/domain';
+import { addDays, changeDay, changedToast, defaultServes, fromISODate, FULLDAYS, NO_MEAL, recipeBook, stockItems, swapDay, toISODate, weekdayIndex } from '@/domain';
 import { SAVE_FAILED, useRecipes } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
@@ -47,7 +47,7 @@ export const useCalendar = create<State & Actions>((set, get) => {
     // Undo takes back what went on the top-up list rather than adding more.
     if (undo) change.topUp = [];
     await backend().changeDay(c.weekId, c.index, after, change, undo?.drop ?? []);
-    set({ days: { ...get().days, [c.date]: { ...c, day: after } } });
+    set({ days: { ...get().days, [c.date]: { ...c, day: swapDay(c.day, after) } } });
     // The stock take, Home and Tonight change too.
     await Promise.all([usePlan.getState().load(true), useCurrent.getState().load(true)]);
     return change;
@@ -82,8 +82,8 @@ export const useCalendar = create<State & Actions>((set, get) => {
       try {
         const change = await put(c, after);
         track('shopped_day_changed', { where: 'plan', freed: change.stock.filter((x) => x.q > 0).length, top_up: change.topUp.length });
-        showToast(`${name}: ${recipe === NO_MEAL ? 'no meal needed' : recipe.name}`, () => {
-          void put({ ...c, day: after }, c.day, { drop: change.topUp }).catch(() => showToast(SAVE_FAILED));
+        showToast(changedToast(name!, c.day, after, recipe === NO_MEAL ? null : recipe.name, change.topUp.length), () => {
+          void put({ ...c, day: swapDay(c.day, after) }, c.day, { drop: change.topUp }).catch(() => showToast(SAVE_FAILED));
         });
       } catch {
         showToast(SAVE_FAILED);

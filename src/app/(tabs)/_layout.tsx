@@ -8,6 +8,7 @@ import { ConsentBanner } from '@/features/consent/ConsentBanner';
 import { planDotNote } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { TonightPicker } from '@/features/current/TonightPicker';
+import { useCurrentView } from '@/features/current/useCurrentView';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
 import { useIdeas } from '@/ideas/store';
 import { useCalendar } from '@/plan/calendar';
@@ -24,7 +25,9 @@ export default function TabsLayout() {
   // The Shop tab's dot: a list is made and the plan isn't finished.
   const planNote = usePlan((s) => (s.week && s.week.stepMax >= 2 ? planDotNote(s.week.step) : null));
   const dots: TabDots = {};
+  const toGet = useCurrentView().topUp.some((t) => !t.on);
   if (planNote) dots.shop = planNote;
+  else if (toGet) dots.shop = 'items to buy for this week';
   if (draftDirty) dots.setup = 'a recipe has unsaved changes';
 
   const householdId = useSession((s) => s.householdId);

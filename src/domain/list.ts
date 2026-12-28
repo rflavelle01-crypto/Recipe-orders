@@ -1,4 +1,5 @@
 /** The weekly shopping list. */
+import type { TopUpItem } from './current';
 import { formatQty, listJoin } from './format';
 import { AISLES } from './types';
 import type { Aisle, Catalogue, Day, Pantry, RecipeBook, Regular } from './types';
@@ -103,7 +104,7 @@ export function packText(item: Pick<ListItem, 'packs' | 'packLabel'>): string {
 }
 
 /** Aisle groups in shop order, Regulars last; empty aisles left out. */
-export function byAisle(items: readonly ListItem[]): { aisle: ListAisle; items: ListItem[] }[] {
+export function byAisle<T extends ListItem>(items: readonly T[]): { aisle: ListAisle; items: T[] }[] {
   const order: readonly ListAisle[] = [...AISLES, 'Regulars'];
   return order.map((aisle) => ({ aisle, items: items.filter((i) => i.aisle === aisle) })).filter((g) => g.items.length);
 }
@@ -131,3 +132,27 @@ export function unusedStock(stockKeys: readonly string[], pantry: Pantry, days: 
 export function unusedLine(keys: readonly string[], cat: Catalogue): string {
   return `Not used by any dinner yet: ${listJoin(keys.map((k) => cat[k]?.label ?? k))}. Swap in a meal that uses it before it goes to waste.`;
 }
+
+/** A row of the Shop tab: an item for the plan being made, for this week's dinners, or both. */
+export type ShopRow = ListItem & { on: boolean; plan: boolean; thisWeek: boolean };
+
+/**
+ * The Shop tab's one list (milestone 15): the plan's items plus what this week's dinners still need
+ * (after a swap, or missed last time). An ingredient needed by both is one row, a pack for each.
+ */
+export function shopRows(list: readonly ListItem[], ticked: Partial<Record<string, boolean>>, needed: readonly TopUpItem[], cat: Catalogue): ShopRow[] {
+  const rows: ShopRow[] = list.map((it) => {
+    const n = it.kind === 'ingredient' ? needed.find((x) => x.k === it.key) : undefined;
+    const on = !!ticked[it.key];
+    return n ? { ...it, packs: it.packs + 1, sub: `${it.sub} · ${n.sub}`, on: on && n.on, plan: true, thisWeek: true } : { ...it, on, plan: true, thisWeek: false };
+  });
+  for (const n of needed) {
+    const c = cat[n.k];
+    if (!c || rows.some((r) => r.key === n.k)) continue;
+    rows.push({ key: n.k, kind: 'ingredient', aisle: c.aisle, name: n.name, packs: 1, packLabel: n.packLabel, sub: n.sub, on: n.on, plan: false, thisWeek: true });
+  }
+  return rows;
+}
+
+/** "19 of 22 got" for the Shop tab's list. */
+export const shopProgress = (rows: readonly ShopRow[]) => tickProgress(rows, Object.fromEntries(rows.map((r) => [r.key, r.on])));

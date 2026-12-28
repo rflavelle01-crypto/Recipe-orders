@@ -32,9 +32,10 @@ export type Meal = string | 'none' | null;
 
 /**
  * A day in a plan. `bought`: what an earlier, finished plan already shopped for this date (agreed,
- * milestone 10). Keeping it costs nothing; changing it frees what was bought.
+ * milestone 10). Keeping it costs nothing; changing it frees what was bought. `was`: what a
+ * confirmed day had before it was first changed (milestone 15), for "Swapped".
  */
-export type Day = { meal: Meal; serves: number; bought?: { meal: Meal; serves: number } };
+export type Day = { meal: Meal; serves: number; bought?: { meal: Meal; serves: number }; was?: Meal };
 
 export type Regular = { k: string; label: string; packLabel: string; on: boolean };
 

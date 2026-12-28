@@ -58,7 +58,7 @@ export function stepServes(serves: number, direction: 1 | -1): number {
 
 /** Sets a day's meal and serves. What was already bought for the day stays with it. */
 export function setDay(days: readonly Day[], index: number, day: Day): Day[] {
-  return days.map((d, i) => (i === index ? { ...day, ...(d.bought && !('bought' in day) ? { bought: d.bought } : {}) } : d));
+  return days.map((d, i) => (i === index ? { ...day, ...(d.bought && !('bought' in day) ? { bought: d.bought } : {}), ...(d.was !== undefined && !('was' in day) ? { was: d.was } : {}) } : d));
 }
 
 /** Scaled amounts a meal uses, by ingredient. */
@@ -104,6 +104,23 @@ export function freedStock(days: readonly Day[], book: RecipeBook): Pantry {
   const out: Pantry = {};
   for (const d of days) for (const [k, q] of dayFreed(d, book)) out[k] = (out[k] ?? 0) + q;
   return out;
+}
+
+/** A confirmed day that now has a different dinner (milestone 15). Changed back, it isn't. */
+export function isSwapped(day: Day): boolean {
+  return !!day.was && !!day.meal && day.was !== day.meal;
+}
+
+/** The same for a day of the plan being made, which may cover a date that's already shopped. */
+export function isSwappedInPlan(day: Day): boolean {
+  return isSwapped(day) || (!!day.bought?.meal && !!day.meal && day.bought.meal !== day.meal);
+}
+
+/** A changed confirmed day, keeping what it was first confirmed with. */
+export function swapDay(before: Day, after: Day): Day {
+  const was = before.was ?? before.meal;
+  const { was: _, ...rest } = after;
+  return after.meal && was ? { ...rest, was } : rest;
 }
 
 /** The day was shopped by an earlier plan and is still as it was bought. */

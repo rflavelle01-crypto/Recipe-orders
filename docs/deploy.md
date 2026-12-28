@@ -42,7 +42,7 @@ In the repo: **Settings → Secrets and variables → Actions**.
 1. Create a key in the Claude Console (console.anthropic.com → **API keys**).
 2. In Supabase: **Edge Functions → Secrets → Add new secret**, name `ANTHROPIC_API_KEY`, paste the key there.
 
-Without it, "Paste a link" still works and photo imports show "Something went wrong. Try again." Each photo read costs a few pence on your Anthropic account; photos are deleted from Storage as soon as they're read.
+Without it, "Paste a link" still works and photo imports show "Something went wrong. Try again." The same key runs **Find ideas online** in the meal picker (milestone 14); without it that shows "We couldn’t look for ideas." Each search costs a few pence too (Claude plus up to five web searches). Each photo read costs a few pence on your Anthropic account; photos are deleted from Storage as soon as they're read.
 
 ### 6. Turn on GitHub Pages
 **Settings → Pages → Build and deployment → Source: GitHub Actions.**
@@ -60,6 +60,6 @@ Do the same on your partner's iPhone, then send them an invite from Home → Hou
 ## Notes
 - The site keeps its own files on each phone so it opens without signal (for the shop list in a supermarket). After a deploy, the new version loads the next time the app is opened with signal.
 - Use the Home Screen icon rather than a Safari tab: Safari can clear a website's saved data after 7 days without a visit, but not a Home Screen app's.
-- Each deploy also updates the two recipe import functions (`import-link`, `import-photo`).
+- Each deploy also updates the Edge Functions: the two recipe imports (`import-link`, `import-photo`) and dinner ideas online (`dinner-ideas`, which uses the same `ANTHROPIC_API_KEY` and Claude's web search tool; web search must be allowed for the key's organisation in the Claude Console).
 - Join links such as `/join/…` return a 404 status from GitHub Pages but still load the app. That's how single-page apps work on Pages.
 - Local check of the production build: `EXPO_BASE_URL=/recipe-orders npx expo export --platform web`, then serve `dist` under `/recipe-orders`. Local Supabase already allows `http://localhost:8090/recipe-orders/auth/callback`.

@@ -25,7 +25,7 @@ import {
 } from '@/domain';
 import { supabase } from '@/lib/supabase';
 
-import { ImportError, type Backend, type ConfirmedDay, type CurrentData, type PlanData } from './backend';
+import { IdeasError, ImportError, type Backend, type ConfirmedDay, type CurrentData, type Idea, type IdeasFailure, type PlanData } from './backend';
 
 type IngredientRow = { id: string; name: string; unit: Unit; aisle: Aisle; pack_size: number; pack_label: string };
 type RecipeRow = {
@@ -166,6 +166,13 @@ export const supabaseBackend: Backend = {
 
   async importLink(url) {
     return invokeImport('import-link', { url });
+  },
+
+  async findIdeas(have, wish) {
+    const { data, error } = await supabase.functions.invoke<{ ideas?: Idea[]; error?: IdeasFailure }>('dinner-ideas', { body: { have, wish } });
+    if (error || !data) throw new IdeasError('unknown');
+    if (data.ideas?.length) return data.ideas;
+    throw new IdeasError(data.error ?? 'nothing_found');
   },
 
   async importPhoto(photo) {

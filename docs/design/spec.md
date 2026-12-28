@@ -413,6 +413,15 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 - **Cooked.** Tonight's main button is **Mark as cooked**, with **Swap** to its left. It shows "Cooked: Thai green curry" with Undo, then a **Cooked** tag on Tonight and on Home's Tonight card. Home's "dinners cooked" counts past days and dinners marked Cooked. With no dinner tonight, the button is "Choose tonight's dinner" or "Swap tonight's dinner", as before.
 - **From your stock on Home and Tonight.** Picking a dinner for today or a coming day lists "From your stock" first, from the Stock tab's list, as on the Plan tab (milestone 11).
 
+### Dinner ideas online (agreed, milestone 14)
+
+- The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.
+- It opens "Ideas for Tuesday": "Dinners using chorizo ring, penne and more." While it looks: "Looking on recipe sites for dinners that use what you have. This can take up to a minute."
+- Up to five ideas under "From the web", each with the site, the time and "Uses chorizo ring and penne", then "Tap one to import it. You can check it before it’s saved."
+- Tapping one imports the page as "Paste a link" does (Recipes, with the review note). Once saved it goes on that day, as "+ Add a new recipe" does.
+- Nothing found: "No ideas found this time. Try again, or type what you fancy first." with **Try again**. Too slow: "That took too long. Try again." No connection: "We couldn’t look for ideas. Check your connection and try again."
+- Only ingredient names (and the wish) are sent: to the `dinner-ideas` Edge Function, which searches with Claude's web search tool and keeps only https recipe pages. The preview shows sample ideas.
+
 ## 7. Data model (Supabase)
 
 A proposal; the agreed migration is in `supabase/migrations/`.
@@ -496,7 +505,7 @@ The new copy and the changes from the prototype below were approved on 17 Dec.
 
 Don't build these; ask if they block you.
 
-- Online basket ordering. There are no public Tesco, Asda or M&S basket APIs, so it stays "Coming soon".
+- Online basket ordering (online dinner ideas are a different feature, milestone 14). There are no public Tesco, Asda or M&S basket APIs, so it stays "Coming soon".
 - Editing the usual week (read-only for now).
 - Offline changes other than shop and top-up ticks (milestone 8 keeps those to the shop list).
 - Adding custom regulars, and remembering last week's regulars.

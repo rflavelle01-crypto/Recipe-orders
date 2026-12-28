@@ -77,3 +77,11 @@ export function freeStock(items: readonly StockSeed[], answers: Answers): Pantry
   for (const i of items) if (answers[i.k] !== 'gone' && i.q > 0) out[i.k] = (out[i.k] ?? 0) + i.q;
   return out;
 }
+
+/** Dinner ideas online (milestone 14): what's at home by name, most first, for the search. */
+export function stockNames(pantry: Pantry, cat: Catalogue): string[] {
+  return Object.entries(pantry)
+    .filter(([k, q]) => q > 0 && cat[k])
+    .sort((a, b) => b[1] / cat[b[0]]!.pack - a[1] / cat[a[0]]!.pack)
+    .map(([k]) => cat[k]!.label);
+}

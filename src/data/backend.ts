@@ -38,6 +38,15 @@ export type CurrentData = {
   week: CurrentWeek;
 };
 
+/** Dinner ideas online (milestone 14): a recipe page found for what's at home. */
+export type Idea = { name: string; url: string; site: string; minutes: number | null; uses: string[] };
+export type IdeasFailure = 'nothing_found' | 'timeout' | 'unknown';
+export class IdeasError extends Error {
+  constructor(readonly reason: IdeasFailure) {
+    super(reason);
+  }
+}
+
 /** Where the household's data lives: Supabase, or local sample data in preview mode. */
 export interface Backend {
   loadKitchen(): Promise<KitchenData>;
@@ -46,6 +55,8 @@ export interface Backend {
 
   /** "Paste a link": the recipe on that page, or an ImportError. Nothing is saved. */
   importLink(url: string): Promise<RawRecipe>;
+  /** Dinner ideas online: recipe pages using what's at home (ingredient names only), or an IdeasError. */
+  findIdeas(have: string[], wish: string): Promise<Idea[]>;
   /** "Photo of a cookbook page": the recipe read from it, or an ImportError. The photo isn't kept. */
   importPhoto(photo: Photo): Promise<RawRecipe>;
 

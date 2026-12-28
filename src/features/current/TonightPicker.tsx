@@ -1,4 +1,5 @@
-import { addDays, formatShort, freeStock, fromISODate, FULLDAYS, pickerOptions, recipeBook, stockItems, stockMatches, todayIn, weekdayIndex } from '@/domain';
+import { addDays, formatShort, freeStock, fromISODate, FULLDAYS, pickerOptions, recipeBook, stockItems, stockMatches, stockNames, todayIn, weekdayIndex } from '@/domain';
+import { useIdeas } from '@/ideas/store';
 import { usePlan } from '@/plan/store';
 import { todayIndex, useCurrent } from '@/current/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
@@ -32,6 +33,10 @@ export function TonightPicker() {
       options={(query) => pickerOptions({ recipes: v.recipes, cat: v.cat, mode: 'tonight', current, query })}
       onPick={(meal) => void pick(meal)}
       onAddNew={addNewRecipe}
+      onIdeas={(wish) => {
+        closePicker();
+        void useIdeas.getState().open({ ctx: 'cur', day: i }, name, plan ? stockNames(freeStock(stockItems(plan.stock, plan.extra), plan.answers), v.cat) : [], wish);
+      }}
       onClose={closePicker}
     />
   );

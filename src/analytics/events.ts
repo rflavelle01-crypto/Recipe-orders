@@ -40,6 +40,11 @@ export type EventMap = {
   plan_dates_changed: { days: number; starts_in: number };
   plan_saved: { step: number };
   shopped_day_changed: { where: 'plan' | 'home'; freed: number; top_up: number };
+  // Dinner ideas online (milestone 14)
+  ideas_searched: { have: number; wish: boolean };
+  ideas_shown: { count: number };
+  ideas_failed: { reason: 'nothing_found' | 'timeout' | 'unknown' };
+  idea_chosen: { position: number };
   // Live stock and Cooked (milestone 13)
   stock_qty_changed: { up: boolean };
   dinner_cooked: { weekday: number };

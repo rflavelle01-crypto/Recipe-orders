@@ -7,26 +7,29 @@ import type { NextShopStatus } from '@/analytics/events';
 import { useCurrent } from '@/current/store';
 import {
   addDays,
+  comingUp,
   dayName,
   DAYS,
   formatLong,
   formatRange,
   formatShort,
-  fromISODate,
   FULLDAYS,
   missedChip,
   plural,
   recipeBook,
   todayIn,
+  toISODate,
   tonightLink,
   tonightName,
   topUpCount,
   weekdayIndex,
+  type ComingDay,
   type NextState,
   type PlanStep,
 } from '@/domain';
 import { LoadFailed } from '@/features/current/LoadFailed';
 import { useCurrentView, type CurrentView } from '@/features/current/useCurrentView';
+import { useCalendar } from '@/plan/calendar';
 import { usePlanView, type PlanView } from '@/features/plan/usePlanView';
 import { useHousehold } from '@/household/store';
 import { myId, usePlan } from '@/plan/store';
@@ -69,16 +72,23 @@ export function HomeScreen() {
   useOnFocus(() => {
     void useCurrent.getState().load(true);
     void usePlan.getState().load(true);
+    const t = todayIn();
+    void useCalendar.getState().load(toISODate(addDays(t, 1)), toISODate(addDays(t, COMING_DAYS)));
   });
+  const confirmed = useCalendar((s) => s.days);
+  const planWeek = usePlan((s) => s.week);
+  const planStart = usePlan((s) => s.weekStart);
+  const plan = planWeek ? { weekStart: planStart, days: planWeek.days } : null;
+  const coming = comingUp({ today: todayIn(), current: v.weekStart ? { weekStart: v.weekStart, days: v.week.days } : null, confirmed, plan, count: COMING_DAYS });
 
   return (
     <Screen header={<Header eyebrow={formatLong(todayIn())} title="Home" />}>
       <View style={{ gap: 24, paddingTop: 4 }}>
         {status === 'error' ? <LoadFailed /> : null}
         <TonightCard v={v} ready={status === 'ready'} />
-        {v.weekStart && v.today + 1 < v.week.days.length ? (
+        {coming.length ? (
           <Section title="Coming up">
-            <ComingUp v={v} />
+            <ComingUp v={v} days={coming} />
           </Section>
         ) : null}
         <Section title="Shopping">
@@ -186,25 +196,44 @@ function TopUpCard({ v }: { v: CurrentView }) {
   );
 }
 
-/** The plan's days after today: tap one to change it. Past days can't be changed. */
-function ComingUp({ v }: { v: CurrentView }) {
+/** How many days after today "Coming up" shows. */
+const COMING_DAYS = 7;
+const TAG = { confirmed: { label: 'Confirmed', bg: colour.successTint, fg: colour.successText }, planned: { label: 'Planned', bg: colour.amberTint, fg: colour.amberText } };
+
+/** Opens the picker for a coming day: here for this plan, on the Plan tab for the others. */
+function changeComing(c: ComingDay) {
+  const s = c.source;
+  if (s.kind === 'current') return useCurrent.getState().openPicker(s.index);
+  if (s.kind === 'plan') usePlan.getState().openPicker(s.index);
+  else {
+    const day = useCalendar.getState().days[c.iso];
+    if (day) useCalendar.getState().openPicker(day);
+  }
+  router.navigate('/plan');
+}
+
+/**
+ * The next days from every plan (agreed fix after milestone 14): this plan's, other finished
+ * plans' (Confirmed), and the plan being made (Planned). Tap one to change it.
+ */
+function ComingUp({ v, days }: { v: CurrentView; days: ComingDay[] }) {
   const book = recipeBook(v.recipes);
-  const start = fromISODate(v.weekStart);
-  const days = v.week.days.map((d, i) => ({ d, i })).filter(({ i }) => i > v.today);
   return (
     <View role="list" style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, overflow: 'hidden' }}>
-      {days.map(({ d, i }, n) => {
-        const date = addDays(start, i);
+      {days.map((c, n) => {
+        const { date, day: d } = c;
         const name = dayName(d, book);
+        const tag = TAG[c.status];
         return (
-          <View role="listitem" key={i}>
+          <View role="listitem" key={c.iso}>
             <Tap
-              accessibilityLabel={`${FULLDAYS[weekdayIndex(date)]} ${formatShort(date)}: ${name}. Change`}
-              onPress={() => useCurrent.getState().openPicker(i)}
+              accessibilityLabel={`${FULLDAYS[weekdayIndex(date)]} ${formatShort(date)}: ${name}, ${tag.label}. Change`}
+              onPress={() => changeComing(c)}
               style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: n ? 1 : 0, borderTopColor: colour.divider }}
             >
               <Text style={{ width: 64, fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{`${DAYS[weekdayIndex(date)]} ${date.d}`}</Text>
               <Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium }}>{name}</Text>
+              <Text style={{ fontSize: 11, fontFamily: font.bold, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden', backgroundColor: tag.bg, color: tag.fg }}>{tag.label}</Text>
               <ChevronIcon color={colour.muted} />
             </Tap>
           </View>

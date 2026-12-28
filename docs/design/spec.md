@@ -413,6 +413,11 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 - **Cooked.** Tonight's main button is **Mark as cooked**, with **Swap** to its left. It shows "Cooked: Thai green curry" with Undo, then a **Cooked** tag on Tonight and on Home's Tonight card. Home's "dinners cooked" counts past days and dinners marked Cooked. With no dinner tonight, the button is "Choose tonight's dinner" or "Swap tonight's dinner", as before.
 - **From your stock on Home and Tonight.** Picking a dinner for today or a coming day lists "From your stock" first, from the Stock tab's list, as on the Plan tab (milestone 11).
 
+### Coming up on Home (fix after milestone 14)
+
+- Home's "Coming up" shows the next seven days from every plan: the plan you're living in and other confirmed plans (tagged **Confirmed**), and the plan being made once it's saved (tagged **Planned**, days with a dinner chosen only).
+- Tapping a day changes it: this plan's days here, as before; other days open that day's picker on the Plan tab.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.

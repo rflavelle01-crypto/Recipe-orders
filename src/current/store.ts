@@ -59,6 +59,8 @@ type Actions = {
   pick(meal: string): Promise<void>;
   /** Picker → "+ Add a new recipe for Thursday". */
   addNewRecipe(): void;
+  /** Tonight's Cooked button (agreed, milestone 13): today's dinner is made. With Undo. */
+  cook(): void;
   reset(): void;
 };
 
@@ -104,7 +106,7 @@ export const useCurrent = create<State & Actions>((set, get) => {
     const added = change.topUp.filter((k) => !week().missed.includes(k));
     const topped = { ...week().topped };
     for (const k of change.topUp) delete topped[k];
-    set({ week: { days: setDay(week().days, day, d), missed: [...week().missed, ...added], topped } });
+    set({ week: { ...week(), days: setDay(week().days, day, d), missed: [...week().missed, ...added], topped } });
     const id = get().weekId;
     persist(async () => {
       await backend().changeDay(id, day, d, change);
@@ -171,6 +173,26 @@ export const useCurrent = create<State & Actions>((set, get) => {
       const undo = await putDay(day, { meal: recipe === NO_MEAL ? NO_MEAL : recipe.id, serves: defaultServes(recipe) });
       track(recipe === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: tonightPick ? 'tonight' : 'home', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
       showToast(`${dayFullName(get().weekStart, day)}: ${recipe === NO_MEAL ? 'no meal needed' : recipe.name}`, () => void undo());
+    },
+
+    cook() {
+      const w = get().week;
+      const day = todayIndex();
+      const d = w?.days[day];
+      const recipe = d?.meal && d.meal !== NO_MEAL ? recipeBook(useRecipes.getState().recipes)[d.meal] : undefined;
+      if (!w || !recipe || w.cooked?.[day]) return;
+      const id = get().weekId;
+      const weekday = weekdayIndex(todayIn());
+      const mark = (on: boolean) => {
+        set({ week: { ...week(), cooked: { ...week().cooked, [day]: on || undefined } } });
+        persist(() => backend().setCooked(id, day, on));
+      };
+      mark(true);
+      track('dinner_cooked', { weekday });
+      showToast(`Cooked: ${recipe.name}`, () => {
+        mark(false);
+        track('dinner_uncooked', { weekday });
+      });
     },
 
     addNewRecipe() {

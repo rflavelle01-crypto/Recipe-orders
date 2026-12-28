@@ -31,7 +31,13 @@ export type PlanWeek = {
   fixes: Fixes;
 };
 
-export type CurrentWeek = { days: Day[]; missed: string[]; topped: Partial<Record<string, boolean>> };
+export type CurrentWeek = {
+  days: Day[];
+  missed: string[];
+  topped: Partial<Record<string, boolean>>;
+  /** Dinners marked as made, by day index (agreed, milestone 13). */
+  cooked?: Partial<Record<number, boolean>>;
+};
 
 /** A fresh plan: empty days, nothing answered, ticked or fixed, regulars at their defaults. */
 export function newPlanWeek(stock: StockSeed[], carry: string[], regulars: readonly Regular[], count = 7): PlanWeek {

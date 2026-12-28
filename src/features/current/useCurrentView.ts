@@ -17,7 +17,7 @@ export function useCurrentView() {
     const book = recipeBook(recipes);
     const labels = weekStart ? week.days.map((_, i) => DAYS[weekdayIndex(addDays(fromISODate(weekStart), i))]!) : undefined;
     const input = { days: week.days, book, cat, missed: week.missed, topped: week.topped, today, labels };
-    return { today, weekStart, week, cat, recipes, tonight: tonight(input), topUp: topUpList(input), progress: weekProgress(week.days, book, today) };
+    return { today, weekStart, week, cat, recipes, tonight: tonight(input), topUp: topUpList(input), progress: weekProgress(week.days, book, today, week.cooked) };
   }, [week, weekStart, cat, recipes, today]);
 }
 

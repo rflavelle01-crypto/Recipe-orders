@@ -90,7 +90,8 @@ describe('step 1: stock take', () => {
     await stockTake();
     await press('+ Add something else you have');
     expect(screen.getByRole('heading', { name: 'Add to stock take' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Chorizo ring/ })).toBeNull(); // already listed
+    // Already listed: only its own row (milestone 13: tap it to change how much) is a Chorizo ring button.
+    expect(screen.getAllByRole('button', { name: /Chorizo ring/ })).toHaveLength(1);
     await press(/Halloumi/);
     expect(screen.getByText('225g · Added by you')).toBeTruthy();
     expect(screen.getByText('5 to check')).toBeTruthy(); // added items start as Have
@@ -114,6 +115,30 @@ describe('step 1: stock take', () => {
     expect(usePlan.getState().week?.step).toBe(1);
     expect(usePlan.getState().week?.answers.tortillas).toBe('gone');
   });
+});
+
+test('live stock: change how much is left, or used up (agreed, milestone 13)', async () => {
+  await stockTake();
+  await press(/^Chorizo ring, 225g .*Change how much$/);
+  expect(screen.getByText('How much is left?')).toBeTruthy();
+  await press('50g less');
+  await press('50g less');
+  expect(screen.getByLabelText('Chorizo ring: 125g left')).toBeTruthy();
+  await act(async () => press('Save amount'));
+  expect(screen.getByText(/^125g · /)).toBeTruthy();
+  expect(usePlan.getState().week!.answers.chorizo).toBe('have');
+  expect(events).toContainEqual(['stock_qty_changed', { up: false }]);
+
+  await press(/^Penne, .*Change how much$/);
+  await act(async () => press('Used up'));
+  expect(usePlan.getState().week!.answers.penne).toBe('gone');
+
+  // Kept.
+  await act(() => planSaved());
+  usePlan.getState().reset();
+  resetDemoBackend();
+  await act(() => usePlan.getState().load());
+  expect(usePlan.getState().week!.stock.find((s) => s.k === 'chorizo')?.q).toBe(125);
 });
 
 describe('step 2: plan the week', () => {

@@ -40,6 +40,10 @@ export type EventMap = {
   plan_dates_changed: { days: number; starts_in: number };
   plan_saved: { step: number };
   shopped_day_changed: { where: 'plan' | 'home'; freed: number; top_up: number };
+  // Live stock and Cooked (milestone 13)
+  stock_qty_changed: { up: boolean };
+  dinner_cooked: { weekday: number };
+  dinner_uncooked: { weekday: number };
   // My setup (milestone 12)
   household_item_saved: { is_new: boolean; on: boolean };
   household_item_deleted: None;

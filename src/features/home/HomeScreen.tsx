@@ -129,7 +129,7 @@ function TonightCard({ v, ready }: { v: CurrentView; ready: boolean }) {
         <Text style={{ fontFamily: font.display, fontSize: 28, lineHeight: 31, color: colour.surface }}>{name}</Text>
         {t.kind === 'meal' ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {[t.recipe.time, `For ${t.serves}`].map((c) => (
+            {[t.recipe.time, `For ${t.serves}`, ...(v.week.cooked?.[v.today] ? ['Cooked'] : [])].map((c) => (
               <Text key={c} style={{ fontSize: 13, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: colour.darkChip, color: colour.border }}>
                 {c}
               </Text>

@@ -404,6 +404,15 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
   - **Usual week** is changeable: tap a day to pick its dinner (or No meal needed), and set how many it's for.
 - Home's buttons open the tab for where the plan is: Stock, Plan or Shop.
 
+### Live stock and Cooked (agreed, milestone 13)
+
+- **Stock is live.** The Stock tab's list is what's at home that no planned dinner needs. It stays up to date:
+  - Tap an item to change how much is left ("How much is left?", with **Save amount**), or tap **Used up** (marks it Gone). The list says "Keep it up to date as you use things: tap an item to change how much is left."
+  - Changing or dropping a dinner already puts what it doesn't use back on the list (milestone 10). The shop adds what's left over from what you bought once the plan is set.
+  - Cooking a planned dinner doesn't change the list: its ingredients were never on it.
+- **Cooked.** Tonight's main button is **Mark as cooked**, with **Swap** to its left. It shows "Cooked: Thai green curry" with Undo, then a **Cooked** tag on Tonight and on Home's Tonight card. Home's "dinners cooked" counts past days and dinners marked Cooked. With no dinner tonight, the button is "Choose tonight's dinner" or "Swap tonight's dinner", as before.
+- **From your stock on Home and Tonight.** Picking a dinner for today or a coming day lists "From your stock" first, from the Stock tab's list, as on the Plan tab (milestone 11).
+
 ## 7. Data model (Supabase)
 
 A proposal; the agreed migration is in `supabase/migrations/`.

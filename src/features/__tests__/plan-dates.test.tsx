@@ -136,13 +136,38 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
 });
 
 describe('changing a day from Home', () => {
+  test('Coming up shows the next seven days from every plan: saved plan days as Planned (fix after milestone 14)', async () => {
+    // The plan being made starts Mon 21 Dec. Plan Monday and Tuesday and save, without confirming.
+    await act(async () => {
+      await usePlan.getState().load();
+      const s = usePlan.getState();
+      for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) s.answer(k, 'have');
+      s.next();
+      s.openPicker(0);
+      s.pick('fajitas');
+      await planSaved();
+    });
+    await wrap(<HomeScreen />);
+    await screen.findByText('Thai green curry');
+    // Wed 16 to Sun 20 from this week (Confirmed), then Mon 21 and Tue 22 from the plan.
+    expect(screen.getByRole('button', { name: /^Wednesday 16 Dec: .*, Confirmed\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Monday 21 Dec: Chicken fajitas, Planned\. Change$/ })).toBeTruthy();
+    // Tuesday 22 Dec has nothing planned yet: not listed.
+    expect(screen.queryByRole('button', { name: /^Tuesday 22 Dec/ })).toBeNull();
+
+    // A planned day opens the Plan tab's picker for that day.
+    await act(async () => press(/^Monday 21 Dec: Chicken fajitas, Planned/));
+    expect(usePlan.getState().pickDay).toBe(0);
+    expect(mockNavigate).toHaveBeenCalledWith('/plan');
+  });
+
   test('coming days can change: what isn’t used goes to the stock take, what’s needed to the top-up list', async () => {
     await wrap(<HomeScreen />);
     await screen.findByText('Thai green curry');
     // Today is Tuesday: Wednesday to Sunday can still change.
     expect(screen.getByLabelText('Coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Monday 14 Dec/ })).toBeNull();
-    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese\. Change$/));
+    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese, Confirmed\. Change$/));
     expect(screen.getByText('Thursday 17 Dec')).toBeTruthy();
     await act(async () => press(/^Halloumi wraps/));
     await act(() => currentSaved());

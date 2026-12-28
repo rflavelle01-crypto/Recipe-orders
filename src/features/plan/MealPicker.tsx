@@ -1,4 +1,5 @@
-import { formatShort, FULLDAYS, pickerOptions, stockMatches, weekdayIndex } from '@/domain';
+import { formatShort, FULLDAYS, pickerOptions, stockMatches, stockNames, weekdayIndex } from '@/domain';
+import { useIdeas } from '@/ideas/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
 import { usePlan } from '@/plan/store';
 
@@ -23,6 +24,15 @@ export function MealPicker({ p }: { p: PlanView }) {
       options={(query) => pickerOptions({ recipes: p.recipes, cat: p.cat, mode: fixMode ? 'fix' : 'plan', current, query, got: p.view.got, unused: new Set(p.view.unused) })}
       onPick={pick}
       onAddNew={addNewRecipe}
+      // Dinner ideas online (agreed, milestone 14), using what's at home. Not when swapping from a gap card.
+      onIdeas={
+        fixMode || day === null
+          ? undefined
+          : (wish) => {
+              closePicker();
+              void useIdeas.getState().open({ ctx: 'plan', day }, FULLDAYS[weekdayIndex(p.dates[day]!)]!, stockNames(p.view.pantry, p.cat), wish);
+            }
+      }
       onClose={closePicker}
     />
   );

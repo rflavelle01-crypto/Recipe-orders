@@ -28,11 +28,19 @@ type Props = {
   /** A recipe id, or NO_MEAL. */
   onPick(meal: string): void;
   onAddNew(): void;
+  /** "Find ideas online" (agreed, milestone 14), with what's typed in the search box as a wish. */
+  onIdeas?(wish: string): void;
   onClose(): void;
 };
 
+/** "Find ideas online", or "Find “halloumi” ideas online" when something's typed. */
+export function ideasLabel(query: string): string {
+  const q = query.trim();
+  return q ? `Find “${q}” ideas online` : 'Find ideas online';
+}
+
 /** The meal picker (spec 4.4): for a day of the plan week, or tonight in the current week. */
-export function MealPickerSheet({ visible, title, dayName, current, note, options, suggested, onPick, onAddNew, onClose }: Props) {
+export function MealPickerSheet({ visible, title, dayName, current, note, options, suggested, onPick, onAddNew, onIdeas, onClose }: Props) {
   const [query, setQuery] = useState('');
   const top = visible && suggested ? suggested(query) : [];
   const topIds = new Set(top.map((o) => o.id));
@@ -91,6 +99,14 @@ export function MealPickerSheet({ visible, title, dayName, current, note, option
         >
           <Text style={{ color: colour.primary, fontFamily: font.semibold }}>{`+ Add a new recipe for ${dayName}`}</Text>
         </Tap>
+        {onIdeas ? (
+          <Tap
+            onPress={done(() => onIdeas(query.trim()))}
+            style={{ minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: colour.iconButtonBorder, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 }}
+          >
+            <Text style={{ fontFamily: font.semibold, textAlign: 'center' }}>{ideasLabel(query)}</Text>
+          </Tap>
+        ) : null}
       </View>
     </BottomSheet>
   );

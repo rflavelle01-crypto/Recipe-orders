@@ -90,6 +90,8 @@ type Actions = {
   setUrl(url: string): void;
   /** Link sheet → "Import recipe". */
   importLink(): Promise<void>;
+  /** Dinner ideas online (milestone 14): imports the idea's page, for the day it was found for. */
+  importIdea(url: string, rt: ReturnTo): Promise<void>;
   /** Photo sheet → "Take or choose a photo". */
   importPhoto(): Promise<void>;
   /** Add sheet → "Write your own". */
@@ -224,6 +226,13 @@ export const useRecipes = create<State & Actions>((set, get) => {
         return set({ urlErr: problem });
       }
       await runImport('link', () => backend().importLink(url));
+    },
+
+    async importIdea(url, rt) {
+      // Unsaved changes to another recipe come first, as for "+ Add a new recipe".
+      if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'add' }, returnTo: rt });
+      set({ returnTo: rt, sheet: 'link', importUrl: url, urlErr: '', importErr: '' });
+      await get().importLink();
     },
 
     async importPhoto() {

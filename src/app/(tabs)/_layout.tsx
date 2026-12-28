@@ -8,6 +8,8 @@ import { ConsentBanner } from '@/features/consent/ConsentBanner';
 import { planDotNote } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { TonightPicker } from '@/features/current/TonightPicker';
+import { IdeasSheet } from '@/features/shared/IdeasSheet';
+import { useIdeas } from '@/ideas/store';
 import { useCalendar } from '@/plan/calendar';
 import { usePlan } from '@/plan/store';
 import { useDraftDirty, useRecipes } from '@/recipes/store';
@@ -40,6 +42,7 @@ export default function TabsLayout() {
       usePlan.getState().reset();
       useCurrent.getState().reset();
       useCalendar.getState().reset();
+      useIdeas.getState().reset();
     }
     loadedFor.current = householdId;
     void usePlan.getState().load();
@@ -67,6 +70,7 @@ export default function TabsLayout() {
       </Tabs>
       {/* Tonight's meal picker opens from Home and from Tonight. */}
       <TonightPicker />
+      <IdeasSheet />
       <ConsentBanner />
     </>
   );

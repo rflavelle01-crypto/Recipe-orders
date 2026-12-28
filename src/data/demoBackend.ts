@@ -204,6 +204,16 @@ export const demoBackend: Backend = {
     await wait(900);
     return DEMO_LINK_IMPORT;
   },
+  async findIdeas(have) {
+    await wait(1500);
+    // The preview can't search the web: sample ideas, any of which imports the sample recipe.
+    const uses = have.slice(0, 2);
+    return [
+      { name: 'Chorizo and spinach pasta', url: 'https://example.com/recipes/chorizo-spinach-pasta', site: 'example.com', minutes: 25, uses },
+      { name: 'Halloumi and pepper traybake', url: 'https://example.com/recipes/halloumi-traybake', site: 'example.com', minutes: 40, uses: uses.slice(0, 1) },
+      { name: 'Quick bean chilli', url: 'https://example.com/recipes/bean-chilli', site: 'example.com', minutes: 30, uses: [] },
+    ];
+  },
   async importPhoto() {
     await wait(1300);
     return DEMO_PHOTO_IMPORT;

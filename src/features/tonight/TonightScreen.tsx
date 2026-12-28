@@ -7,7 +7,7 @@ import { cleanSteps, formatLong, plural, todayIn, tonightMissingLine, tonightNam
 import { useCurrentView } from '@/features/current/useCurrentView';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
-import { SheetButton } from '@/ui/SheetButton';
+import { ActionBar } from '@/ui/ActionBar';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font, radius } from '@/ui/tokens';
 
@@ -24,13 +24,23 @@ export function TonightScreen() {
   const status = useCurrent((s) => s.status);
   const ready = status === 'ready';
   const openPicker = useCurrent((s) => s.openPicker);
+  const cook = useCurrent((s) => s.cook);
+  const cooked = !!v.week.cooked?.[v.today];
+  const swap = t.kind === 'empty' ? 'Choose tonight’s dinner' : 'Swap tonight’s dinner';
+  // A dinner: Cooked (agreed, milestone 13), with Swap to its left. Otherwise choosing is the action.
+  const actionBar =
+    t.kind === 'meal' ? (
+      <ActionBar primary={{ label: cooked ? 'Cooked' : 'Mark as cooked', disabled: !ready || cooked, onPress: cook }} secondary={{ label: 'Swap', disabled: !ready || cooked, onPress: () => openPicker() }} />
+    ) : (
+      <ActionBar primary={{ label: swap, disabled: !ready, onPress: () => openPicker() }} />
+    );
   useEffect(() => {
     void useCurrent.getState().load();
   });
   const steps = t.kind === 'meal' ? cleanSteps(t.recipe.steps) : [];
 
   return (
-    <Screen header={<Header eyebrow={`Tonight · ${formatLong(todayIn())}`} title={tonightName(t)} />}>
+    <Screen header={<Header eyebrow={`Tonight · ${formatLong(todayIn())}`} title={tonightName(t)} />} actionBar={actionBar}>
       <View style={{ gap: 14 }}>
         {status === 'error' ? <LoadFailed /> : null}
         {t.kind === 'meal' ? (
@@ -38,6 +48,7 @@ export function TonightScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Text style={tag}>{t.recipe.time}</Text>
               <Text style={tag}>{`For ${plural(t.serves, 'person', 'people')}`}</Text>
+              {cooked ? <Text style={[tag, { backgroundColor: colour.successTint, borderColor: colour.successTint, color: colour.successText, fontFamily: font.semibold }]}>Cooked</Text> : null}
             </View>
             {t.missing.length ? (
               <Text role="status" style={{ backgroundColor: colour.errorTint, color: '#6E1E07', borderRadius: 14, overflow: 'hidden', paddingVertical: 12, paddingHorizontal: 14, fontSize: 14, lineHeight: 20 }}>
@@ -81,7 +92,6 @@ export function TonightScreen() {
         ) : (
           <Text style={{ backgroundColor: colour.surface, borderWidth: 1.5, borderStyle: 'dashed', borderColor: DASHED, color: colour.muted, borderRadius: radius.card, padding: 18, fontSize: 15 }}>Nothing planned for tonight.</Text>
         )}
-        <SheetButton kind="outline" label={t.kind === 'empty' ? 'Choose tonight’s dinner' : 'Swap tonight’s dinner'} disabled={!ready} onPress={() => openPicker()} />
       </View>
     </Screen>
   );

@@ -1,4 +1,5 @@
-import { addDays, formatShort, fromISODate, FULLDAYS, pickerOptions, todayIn, weekdayIndex } from '@/domain';
+import { addDays, formatShort, freeStock, fromISODate, FULLDAYS, pickerOptions, recipeBook, stockItems, stockMatches, todayIn, weekdayIndex } from '@/domain';
+import { usePlan } from '@/plan/store';
 import { todayIndex, useCurrent } from '@/current/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
 
@@ -10,6 +11,7 @@ export function TonightPicker() {
   const weekStart = useCurrent((s) => s.weekStart);
   const { closePicker, pick, addNewRecipe } = useCurrent();
   const v = useCurrentView();
+  const plan = usePlan((s) => s.week);
   const visible = day !== null;
   const i = day ?? v.today;
   const current = v.week.days[i]?.meal ?? null;
@@ -23,6 +25,10 @@ export function TonightPicker() {
       title={title}
       dayName={name}
       current={current}
+      // From your stock (agreed, milestone 13): what's at home that no planned dinner needs.
+      suggested={(query) =>
+        plan ? stockMatches({ recipes: v.recipes, cat: v.cat, book: recipeBook(v.recipes), pantry: freeStock(stockItems(plan.stock, plan.extra), plan.answers), days: [], day: -1, current, query }) : []
+      }
       options={(query) => pickerOptions({ recipes: v.recipes, cat: v.cat, mode: 'tonight', current, query })}
       onPick={(meal) => void pick(meal)}
       onAddNew={addNewRecipe}

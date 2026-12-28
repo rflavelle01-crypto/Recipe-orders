@@ -16,6 +16,7 @@ import {
   type Recipe,
   type Regular,
   type StockSeed,
+  setStockQty,
 } from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
@@ -230,6 +231,9 @@ export const demoBackend: Backend = {
   async addStock(_weekId, item) {
     await changePlan((w) => ({ ...w, extra: [...w.extra, item], answers: { ...w.answers, [item.k]: 'have' } }));
   },
+  async setStockQty(_weekId, k, q) {
+    await changePlan((w) => ({ ...w, ...setStockQty(w.stock, w.extra, k, q) }));
+  },
   async setRegular(_weekId, k, on) {
     await changePlan((w) => ({ ...w, regularsOn: { ...w.regularsOn, [k]: on } }));
   },
@@ -289,7 +293,7 @@ export const demoBackend: Backend = {
       await save(WEEKS_KEY, weeks);
     }
     if (!w) return null;
-    return { weekId: `preview-${w.weekStart}-${weeks.indexOf(w)}`, weekStart: w.weekStart, week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped } } };
+    return { weekId: `preview-${w.weekStart}-${weeks.indexOf(w)}`, weekStart: w.weekStart, week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped }, cooked: { ...w.cooked } } };
   },
   async startCurrent(today) {
     weeks ??= await readWeeks();
@@ -320,6 +324,9 @@ export const demoBackend: Backend = {
     plan = { ...plan, week };
     await save(WEEKS_KEY, weeks);
     await save(PLAN_KEY, plan);
+  },
+  async setCooked(weekId, index, on) {
+    await changeWeek(Number(weekId.split('-').pop()), (w) => ({ ...w, cooked: { ...w.cooked, [index]: on || undefined } }));
   },
   async setTopped(weekId, k, on) {
     await changeWeek(Number(weekId.split('-').pop()), (w) => ({ ...w, topped: { ...w.topped, [k]: on || undefined } }));

@@ -65,17 +65,18 @@ const progress = (value: number, total: number): Progress => ({ value, total, pc
  * Home's two bars. Items used: distinct ingredients whose last planned use is before today.
  * Dinners cooked: planned dinners before today.
  */
-export function weekProgress(days: readonly Day[], book: RecipeBook, today: number): { itemsUsed: Progress; dinnersCooked: Progress } {
+/** Dinners count as cooked once their day is past, or when marked Cooked (milestone 13). */
+export function weekProgress(days: readonly Day[], book: RecipeBook, today: number, cooked: Partial<Record<number, boolean>> = {}): { itemsUsed: Progress; dinnersCooked: Progress } {
   const last = lastUse(days, book);
   const used = [...last.values()].filter((i) => i < today).length;
   let dinners = 0;
-  let cooked = 0;
+  let done = 0;
   days.forEach((d, i) => {
     if (!dinnerOf(d, book)) return;
     dinners++;
-    if (i < today) cooked++;
+    if (i < today || cooked[i]) done++;
   });
-  return { itemsUsed: progress(used, last.size), dinnersCooked: progress(cooked, dinners) };
+  return { itemsUsed: progress(used, last.size), dinnersCooked: progress(done, dinners) };
 }
 
 export type TonightIngredient = { k: string; name: string; qty: string; missing: boolean };

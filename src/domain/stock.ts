@@ -61,3 +61,19 @@ export function carryLine(carry: readonly string[], cat: Catalogue): string {
 function listJoinLabels(keys: readonly string[], cat: Catalogue): string {
   return listJoin(keys.map((k) => cat[k]?.label ?? k));
 }
+
+/**
+ * Live stock (agreed, milestone 13): a new amount for something at home. The item stays where it
+ * is (seeded or added by hand); nothing left means it's gone.
+ */
+export function setStockQty(stock: readonly StockSeed[], extra: readonly StockSeed[], k: string, q: number): { stock: StockSeed[]; extra: StockSeed[] } {
+  const put = (items: readonly StockSeed[]) => items.map((i) => (i.k === k ? { ...i, q } : i));
+  return { stock: put(stock), extra: put(extra) };
+}
+
+/** What's at home and not needed by a planned dinner: everything not marked Gone. */
+export function freeStock(items: readonly StockSeed[], answers: Answers): Pantry {
+  const out: Pantry = {};
+  for (const i of items) if (answers[i.k] !== 'gone' && i.q > 0) out[i.k] = (out[i.k] ?? 0) + i.q;
+  return out;
+}

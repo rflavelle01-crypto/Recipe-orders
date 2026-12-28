@@ -61,6 +61,8 @@ export interface Backend {
   setAnswer(weekId: string, k: string, value: StockAnswer | null): Promise<void>;
   /** A stock-take item added by hand (marked Have). */
   addStock(weekId: string, item: StockSeed): Promise<void>;
+  /** Live stock (milestone 13): how much of something is left. */
+  setStockQty(weekId: string, k: string, q: number): Promise<void>;
   setRegular(weekId: string, k: string, on: boolean): Promise<void>;
   setStep(weekId: string, step: number, stepMax: number): Promise<void>;
   /** A shop-list tick: an ingredient key, or `rg_<regular>`. */
@@ -98,6 +100,9 @@ export interface Backend {
   deleteRegular(k: string): Promise<void>;
   /** My setup: a weekday's usual dinner (0 = Monday), or null to clear it. */
   setUsualDay(weekday: number, day: Day | null): Promise<void>;
+
+  /** Tonight's Cooked button (milestone 13): a dinner made, or not after all. */
+  setCooked(weekId: string, index: number, on: boolean): Promise<void>;
 
   /** Home's top-up list: a missed item bought (or unticked). */
   setTopped(weekId: string, k: string, on: boolean): Promise<void>;

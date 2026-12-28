@@ -6,6 +6,7 @@ import { onTrack } from '@/analytics';
 import { currentSaved, useCurrent } from '@/current/store';
 import { setBackend, type Backend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
+import { recipeBook, weekProgress } from '@/domain';
 import { TonightPicker } from '@/features/current/TonightPicker';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { TonightScreen } from '@/features/tonight/TonightScreen';
@@ -185,7 +186,7 @@ describe('Tonight', () => {
     await act(() => useCurrent.getState().load());
     await wrap(<TonightScreen />);
     await screen.findByText('Thai green curry');
-    await press('Swap tonight’s dinner');
+    await press('Swap');
     // The header's eyebrow and the sheet's title (prototype).
     expect(screen.getAllByText('Tonight · Tuesday 15 Dec')).toHaveLength(2);
     expect(screen.getByText('+ Add a new recipe for Tuesday')).toBeTruthy();
@@ -204,7 +205,7 @@ describe('Tonight', () => {
     await act(() => useCurrent.getState().load());
     await wrap(<TonightScreen />);
     await screen.findByText('Thai green curry');
-    await press('Swap tonight’s dinner');
+    await press('Swap');
     await press(/^No meal needed/);
     expect(screen.getByText('No meal needed tonight.')).toBeTruthy();
     expect(events).toContainEqual(['no_meal_set', { source: 'tonight', weekday: 1 }]);
@@ -213,6 +214,40 @@ describe('Tonight', () => {
     await act(() => useCurrent.setState({ week: { ...useCurrent.getState().week!, days: useCurrent.getState().week!.days.map((d, i) => (i === 1 ? { meal: null, serves: 2 } : d)) } }));
     expect(screen.getByText('Nothing planned for tonight.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Choose tonight’s dinner' })).toBeTruthy();
+  });
+
+  test('Cooked: tonight’s dinner marked made, with Undo (agreed, milestone 13)', async () => {
+    await act(() => useCurrent.getState().load());
+    await wrap(<TonightScreen />);
+    await screen.findByText('Thai green curry');
+    expect(screen.getByRole('button', { name: 'Swap' })).toBeTruthy();
+    await act(async () => press('Mark as cooked'));
+    expect(useToast.getState().text).toBe('Cooked: Thai green curry');
+    expect(screen.getByRole('button', { name: 'Cooked' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Swap' })).toBeDisabled();
+    expect(events).toContainEqual(['dinner_cooked', { weekday: 1 }]);
+    await currentSaved();
+    expect((await demoBackend.loadCurrent('2026-12-15'))?.week.cooked).toEqual({ 1: true });
+
+    // Counts towards the plan so far on Home: Monday is past, Tuesday is cooked.
+    const w = useCurrent.getState().week!;
+    expect(weekProgress(w.days, recipeBook(useRecipes.getState().recipes), 1, w.cooked).dinnersCooked.value).toBe(2);
+
+    await act(() => useToast.getState().runUndo());
+    expect(screen.getByRole('button', { name: 'Mark as cooked' })).toBeTruthy();
+    expect(events).toContainEqual(['dinner_uncooked', { weekday: 1 }]);
+  });
+
+  test('the picker suggests what you can make from your stock', async () => {
+    await act(async () => {
+      await useCurrent.getState().load();
+      await usePlan.getState().load();
+    });
+    await wrap(<TonightScreen />);
+    await screen.findByText('Thai green curry');
+    await press('Swap');
+    expect(screen.getByRole('heading', { name: 'From your stock' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'All recipes' })).toBeTruthy();
   });
 
   test('a recipe with no method', async () => {
@@ -229,7 +264,7 @@ describe('Tonight', () => {
     await act(() => useCurrent.getState().load());
     await wrap(<TonightScreen />);
     await screen.findByText('Thai green curry');
-    await press('Swap tonight’s dinner');
+    await press('Swap');
     await press('+ Add a new recipe for Tuesday');
     expect(mockNavigate).toHaveBeenCalledWith('/recipes');
     expect(useRecipes.getState().returnTo).toEqual({ ctx: 'cur', day: 1 });

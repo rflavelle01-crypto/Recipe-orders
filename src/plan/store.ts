@@ -48,6 +48,7 @@ import {
   type Recipe,
   type Regular,
   type StockAnswer,
+  setStockQty,
 } from '@/domain';
 import { useSession } from '@/auth/session';
 import { useCurrent } from '@/current/store';
@@ -120,6 +121,8 @@ type Actions = {
   /** The primary action: on to the next step. */
   next(): void;
   answer(k: string, value: StockAnswer): void;
+  /** Live stock (milestone 13): how much is left. Nothing left marks it Gone. */
+  setQty(k: string, q: number): void;
   openStockSheet(): void;
   closeStockSheet(): void;
   addStock(k: string): void;
@@ -392,6 +395,18 @@ export const usePlan = create<State & Actions>((set, get) => {
       const answers = answerStock(w.answers, k, value);
       setWeek({ answers });
       persist(() => backend().setAnswer(id(), k, answers[k] ?? null));
+    },
+
+    setQty(k, q) {
+      const w = week();
+      // Nothing left: it's gone (amounts on the list are always more than nothing).
+      if (q <= 0) return get().answer(k, 'gone');
+      const before = stockItems(w.stock, w.extra).find((i) => i.k === k)?.q ?? 0;
+      maybeStarted();
+      setWeek({ ...setStockQty(w.stock, w.extra, k, q), answers: answerStock(w.answers, k, 'have') });
+      persist(() => backend().setStockQty(id(), k, q));
+      persist(() => backend().setAnswer(id(), k, 'have'));
+      track('stock_qty_changed', { up: q > before });
     },
 
     openStockSheet: () => set({ stockSheet: true }),

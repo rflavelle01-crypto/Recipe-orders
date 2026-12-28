@@ -46,6 +46,7 @@ type DayRow = {
   bought_kind?: 'meal' | 'no_meal' | null;
   bought_recipe_id?: string | null;
   bought_serves?: number | null;
+  cooked_at?: string | null;
 };
 const DAY_COLS = 'weekday,kind,recipe_id,serves,bought_kind,bought_recipe_id,bought_serves';
 type WeekRow = {
@@ -267,6 +268,10 @@ export const supabaseBackend: Backend = {
     );
   },
 
+  async setStockQty(weekId, k, q) {
+    must(await supabase.from('stock_items').update({ qty: q, updated_at: new Date().toISOString() }).eq('week_id', weekId).eq('ingredient_id', k));
+  },
+
   async setRegular(weekId, k, on) {
     must(await supabase.from('week_regulars').upsert({ week_id: weekId, regular_id: k, on }, { onConflict: 'week_id,regular_id' }));
   },
@@ -367,7 +372,7 @@ export const supabaseBackend: Backend = {
     const row = must(
       await supabase
         .from('weeks')
-        .select(`id,week_start,day_count,week_days(${DAY_COLS}),missed_items(ingredient_id,position,topped_up_at)`)
+        .select(`id,week_start,day_count,week_days(${DAY_COLS},cooked_at),missed_items(ingredient_id,position,topped_up_at)`)
         .eq('household_id', householdId)
         .lte('week_start', today)
         .gte('week_end', today)
@@ -380,7 +385,9 @@ export const supabaseBackend: Backend = {
     const missed = [...row.missed_items].sort((a, b) => a.position - b.position);
     const topped: Record<string, boolean> = {};
     for (const m of missed) if (m.topped_up_at) topped[m.ingredient_id] = true;
-    return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped } };
+    const cooked: Record<number, boolean> = {};
+    for (const d of row.week_days) if (d.cooked_at) cooked[d.weekday] = true;
+    return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped, cooked } };
   },
 
   async startCurrent(today) {
@@ -402,6 +409,10 @@ export const supabaseBackend: Backend = {
         p_drop: drop,
       }),
     );
+  },
+
+  async setCooked(weekId, index, on) {
+    must(await supabase.from('week_days').update({ cooked_at: on ? new Date().toISOString() : null }).eq('week_id', weekId).eq('weekday', index));
   },
 
   async setTopped(weekId, k, on) {

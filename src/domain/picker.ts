@@ -65,6 +65,11 @@ export function offerNoMeal(current: string | null, query = ''): boolean {
   return current !== NO_MEAL && (!q || 'no meal needed'.includes(q));
 }
 
+/** "Not decided yet" clears a day that has something set, when it matches the search. */
+export function offerNotDecided(current: string | null, query = ''): boolean {
+  return !!current && 'not decided yet'.includes(query.trim().toLowerCase());
+}
+
 /** The picker's empty search: "No recipes match “katsu”." */
 export function noRecipeMatchPicker(query: string): string {
   return `No recipes match “${query}”.`;

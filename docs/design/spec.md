@@ -410,7 +410,13 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 
 ### Coming up on Home (fix after milestone 14)
 
-- Home's "Coming up" shows the next seven days from every plan: the plan you're living in and other confirmed plans (tagged **Confirmed**), and the plan being made once it's saved (tagged **Planned**, days with a dinner chosen only).
+- Home's "Coming up" shows the next three days (was seven until after milestone 18; Plan has the rest) from every plan: the plan you're living in and other confirmed plans (tagged **Confirmed**), and the plan being made once it's saved (tagged **Planned**, days with a dinner chosen only).
+- **Plan says whether each dinner's ingredients are in.** Any dinner can be planned, whatever's at home. From today on, its row reads "All ingredients in" (green), "Still need limes and mixed peppers" or "Still need 4 things" (amber). In means at home (marked Have) or ticked in the shop, with earlier days using what's at home first; for days already shopped for, nothing missed. "Uses … from home" shows only while something's still needed. Past and cooked days say nothing.
+- **Suggested, when choosing a dinner.** Under "From your stock", until you type in the search box:
+  - **Like your usual**: the recipe sharing most ingredients with a dinner in your usual week ("Similar to Chicken fajitas").
+  - **Something new**: the one least like them. Neither is in the usual week or already planned. **Show others** moves on to the next two.
+  - **More like your usual, online** and **New ideas online** search recipe sites (milestone 14), sending one usual dinner's name and what's at home.
+- **Not decided yet.** Changing a day that has something set offers "Not decided yet · clears this day", under No meal needed. The day goes back to "Nothing planned" with no tag, and needs nothing from the shop. For a day already shopped for, its food goes back to Stock ("Not used: …"). Undo restores it. No meal needed stays for nights you know you won't cook. It isn't offered when swapping from a gap card.
 - Tapping a day changes it: this plan's days here, as before; other days open that day's picker on the Plan tab.
 
 ### Swapped, and one shop (agreed, milestone 15)
@@ -433,7 +439,7 @@ These replace the matching parts of the prototype and of the milestones above.
 - **Nothing to confirm.** The shop follows the plan as dinners are added, so there's no Confirm step. The first item ticked, "Send to shopper", or Next from the plan starts the shop. Empty days at either end of the plan are dropped when the shop is finished. Days shopped for are tagged **Shopped** (was Confirmed); Planned and Swapped stay.
 - **Next shop is guided.** From Home's Next shop card the four steps run in order, "Step 1 of 4" to "Step 4 of 4", each with Back and one Next button: "Next: plan your days" (once everything is checked), "Next: shop · 22 items" (once there's a dinner), "Finish shop · 3 not got", "Done".
 - **The tabs are flexible.** Opened from the tab bar, Stock, Plan and Shop have no order: no step line, no Next, nothing locked. Shop shows the household items and "Add dinners to your plan and what they need shows up here." until there's a dinner; after that it can be finished from there too.
-- **Top-up is a question.** Home asks "Need a top-up shop?", says what's still needed, and offers **No** and **Yes**. Yes opens Shop, where the items are. No puts it away until tomorrow, or until something else is needed (kept on that device).
+- **Shop needed.** Home says "Shop needed for planned dinners" with what's to buy ("To buy: coconut milk, limes, mince and 4 more"). Tapping it opens Shop. It counts what shopped dinners still need and what the plan being made has to buy, until that shop starts. (Replaced the "Need a top-up shop?" Yes/No question after milestone 18.)
 - **Tonight from the plan.** With no finished plan covering today, Home and Tonight show today's dinner from the plan being made. It's changed on the Plan tab.
 - **Look.** Closer to Apple's own apps: the device's system font, large titles, white grouped lists on light grey, one green accent, status as plain coloured text. No uppercase labels, dashed boxes, dark cards or arrows in buttons. The tokens below are the current ones.
 

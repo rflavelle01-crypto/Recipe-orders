@@ -1,4 +1,4 @@
-import { dayChoices, dueSoon, dueText, firstToUse, fromISODate, leftoverStock, recipeBook, recipeIdea, stockRowSub, stockSuggestion, type Day, type StockSeed, type SuggestInput } from '@/domain';
+import { dayChoices, dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, recipeBook, recipeIdea, stockRowSub, stockSuggestion, type Day, type StockSeed, type SuggestInput } from '@/domain';
 import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = fromISODate('2026-12-15');
@@ -75,4 +75,18 @@ test('a date carries over to the next stock take unless more was bought', () => 
   const base = { days: [], book: {}, cat: CAT, pantry: { spinach: 200 }, useBy: { spinach: '2026-12-17' } };
   expect(leftoverStock({ ...base, bought: {} })[0]).toMatchObject({ k: 'spinach', useBy: '2026-12-17' });
   expect(leftoverStock({ ...base, bought: { spinach: 200 } })[0]!.useBy).toBeUndefined();
+});
+
+test('choosing a dinner: one like your usual, one not, none of them usual or planned', () => {
+  const usual = [on('fajitas'), on('thai'), { meal: null, serves: 2 }];
+  const a = mealIdeas(input(), usual);
+  expect([a.usual!.like, a.usual!.recipe.id]).toEqual(['Chicken fajitas', 'halloumi']);
+  expect(a.fresh!.recipe.id).not.toBe(a.usual!.recipe.id);
+  expect(a.more).toBe(true);
+  expect(mealIdeas(input(), usual, 1).usual!.recipe.id).not.toBe('halloumi');
+  expect(mealIdeas(input({ days: [on('halloumi')] }), usual).usual!.recipe.id).not.toBe('halloumi');
+  // Nothing usual to compare with: only something new. Every recipe usual: neither.
+  expect(mealIdeas(input(), []).usual).toBeNull();
+  expect(mealIdeas(input(), [])!.fresh).not.toBeNull();
+  expect(mealIdeas(input(), MEALS.map((m) => on(m.id)))).toEqual({ usual: null, fresh: null, more: false });
 });

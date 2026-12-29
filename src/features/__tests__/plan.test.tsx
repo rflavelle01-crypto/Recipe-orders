@@ -155,7 +155,7 @@ describe('step 2: plan the week', () => {
     expect(screen.getByRole('heading', { name: 'From your stock' })).toBeTruthy();
     expect(screen.getByText('Have 3 of 6 · need 3 things')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'All recipes' })).toBeTruthy();
-    await press(/Chicken fajitas/);
+    await press(/^Chicken fajitas/);
 
     expect(useToast.getState().text).toBe('Tuesday: Chicken fajitas');
     expect(screen.getByRole('button', { name: new RegExp(`^${tuesday}: Chicken fajitas, 25 min.*\\. Change$`) })).toBeTruthy();

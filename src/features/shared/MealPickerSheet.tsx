@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { NO_MEAL, noRecipeMatchPicker, offerNoMeal, type PickerOption } from '@/domain';
+import { NO_MEAL, noRecipeMatchPicker, NOT_DECIDED, offerNoMeal, offerNotDecided, type PickerOption } from '@/domain';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { BagIcon } from '@/ui/icons';
 import { SearchField } from '@/ui/SearchField';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
+
+import { SuggestedMeals } from './SuggestedMeals';
 
 const BAG = colour.amberText;
 const tone = { muted: { color: colour.muted }, good: { color: colour.successText, fontFamily: font.semibold }, warn: { color: colour.error } };
@@ -25,7 +27,9 @@ type Props = {
   options(query: string): PickerOption[];
   /** "From your stock": recipes you can mostly make with what's at home, listed first. */
   suggested?(query: string): PickerOption[];
-  /** A recipe id, or NO_MEAL. */
+  /** Choosing any dinner for a day, not swapping from a gap card: offers "Not decided yet" and suggestions. */
+  free?: boolean;
+  /** A recipe id, NO_MEAL or NOT_DECIDED. */
   onPick(meal: string): void;
   onAddNew(): void;
   /** "Find ideas online" (agreed, milestone 14), with what's typed in the search box as a wish. */
@@ -40,7 +44,7 @@ export function ideasLabel(query: string): string {
 }
 
 /** The meal picker (spec 4.4): for a day of the plan week, or tonight in the current week. */
-export function MealPickerSheet({ visible, title, dayName, current, note, options, suggested, onPick, onAddNew, onIdeas, onClose }: Props) {
+export function MealPickerSheet({ visible, title, dayName, current, note, options, suggested, free, onPick, onAddNew, onIdeas, onClose }: Props) {
   const [query, setQuery] = useState('');
   const top = visible && suggested ? suggested(query) : [];
   const topIds = new Set(top.map((o) => o.id));
@@ -78,18 +82,28 @@ export function MealPickerSheet({ visible, title, dayName, current, note, option
             <Text style={{ fontSize: 12, color: BAG }}>eating out, away…</Text>
           </Tap>
         ) : null}
+        {free && offerNotDecided(current, query) ? (
+          <Tap
+            onPress={done(() => onPick(NOT_DECIDED))}
+            style={{ minHeight: 56, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
+            <Text style={{ flex: 1, fontFamily: font.semibold }}>Not decided yet</Text>
+            <Text style={{ fontSize: 12, color: colour.muted }}>clears this day</Text>
+          </Tap>
+        ) : null}
         {top.length ? (
           <>
             <Eyebrow size={12} role="heading" aria-level={3}>
               From your stock
             </Eyebrow>
             {top.map(row)}
-            {list.length ? (
-              <Eyebrow size={12} role="heading" aria-level={3}>
-                All recipes
-              </Eyebrow>
-            ) : null}
           </>
+        ) : null}
+        {visible && free && !query.trim() ? <SuggestedMeals not={new Set([...topIds, ...(current ? [current] : [])])} onPick={(id) => done(() => onPick(id))()} onIdeas={onIdeas ? (wish) => done(() => onIdeas(wish))() : undefined} /> : null}
+        {list.length && (top.length || (free && !query.trim())) ? (
+          <Eyebrow size={12} role="heading" aria-level={3}>
+            All recipes
+          </Eyebrow>
         ) : null}
         {list.map(row)}
         {query.trim() && !list.length && !top.length ? <Text style={{ fontSize: 14, color: colour.muted, paddingVertical: 4, paddingHorizontal: 2 }}>{noRecipeMatchPicker(query)}</Text> : null}

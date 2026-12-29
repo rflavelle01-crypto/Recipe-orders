@@ -1,7 +1,8 @@
 /**
  * Home's "Coming up" (agreed fix after milestone 14): the next days from every plan, not just the
  * one you're living in. A day of the current plan or another finished plan is Confirmed; a day of
- * the plan being made, with a dinner chosen, is Planned. A confirmed day since changed is Swapped.
+ * the plan being made, with a dinner chosen, is Planned. A confirmed day since changed is Swapped,
+ * and one set back to not decided has no tag.
  */
 import { addDays, daysBetween, fromISODate, toISODate, type CalDate } from './dates';
 import type { Day } from './types';
@@ -9,7 +10,7 @@ import { isSwapped, isSwappedInPlan } from './week';
 
 export type ComingSource = { kind: 'current'; index: number } | { kind: 'confirmed'; index: number } | { kind: 'plan'; index: number };
 
-export type ComingDay = { date: CalDate; iso: string; day: Day; status: 'confirmed' | 'swapped' | 'planned'; source: ComingSource };
+export type ComingDay = { date: CalDate; iso: string; day: Day; status: 'confirmed' | 'swapped' | 'planned' | 'none'; source: ComingSource };
 
 export type ComingInput = {
   /** Today. */
@@ -36,7 +37,7 @@ export function comingUp({ today, current, confirmed, plan, count = 7 }: ComingI
     const iso = toISODate(date);
     const ci = indexIn(current, date);
     if (ci >= 0) {
-      out.push({ date, iso, day: current!.days[ci]!, status: isSwapped(current!.days[ci]!) ? 'swapped' : 'confirmed', source: { kind: 'current', index: ci } });
+      out.push({ date, iso, day: current!.days[ci]!, status: !current!.days[ci]!.meal ? 'none' : isSwapped(current!.days[ci]!) ? 'swapped' : 'confirmed', source: { kind: 'current', index: ci } });
       continue;
     }
     const c = confirmed[iso];
@@ -46,7 +47,7 @@ export function comingUp({ today, current, confirmed, plan, count = 7 }: ComingI
     }
     const pi = indexIn(plan, date);
     const d = pi >= 0 ? plan!.days[pi]! : null;
-    if (d && (d.meal || d.bought)) out.push({ date, iso, day: d, status: isSwappedInPlan(d) ? 'swapped' : d.bought ? 'confirmed' : 'planned', source: { kind: 'plan', index: pi } });
+    if (d?.meal) out.push({ date, iso, day: d, status: isSwappedInPlan(d) ? 'swapped' : d.bought ? 'confirmed' : 'planned', source: { kind: 'plan', index: pi } });
   }
   return out;
 }

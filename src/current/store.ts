@@ -14,8 +14,9 @@ import {
   addDays,
   changeDay,
   changedToast,
+  chosenDay,
+  dayEvent,
   daysBetween,
-  defaultServes,
   dinnerOf,
   fromISODate,
   FULLDAYS,
@@ -177,8 +178,8 @@ export const useCurrent = create<State & Actions>((set, get) => {
     closePicker: () => set({ pickDay: null }),
 
     async pick(meal) {
-      const recipe = meal === NO_MEAL ? NO_MEAL : recipeBook(useRecipes.getState().recipes)[meal];
-      if (!recipe) return;
+      const chosen = chosenDay(meal, recipeBook(useRecipes.getState().recipes));
+      if (!chosen) return;
       let day = get().pickDay ?? todayIndex();
       set({ pickDay: null });
       if (!get().week) {
@@ -193,10 +194,10 @@ export const useCurrent = create<State & Actions>((set, get) => {
         }
       }
       const tonightPick = day === todayIndex();
-      const after: Day = { meal: recipe === NO_MEAL ? NO_MEAL : recipe.id, serves: defaultServes(recipe) };
+      const after = chosen.day;
       const { before, toBuy, undo } = await putDay(day, after);
-      track(recipe === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: tonightPick ? 'tonight' : 'home', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
-      showToast(changedToast(dayFullName(get().weekStart, day), before, after, recipe === NO_MEAL ? null : recipe.name, toBuy), () => void undo());
+      track(dayEvent(after.meal), { source: tonightPick ? 'tonight' : 'home', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
+      showToast(changedToast(dayFullName(get().weekStart, day), before, after, chosen.dinner, toBuy), () => void undo());
     },
 
     cook() {

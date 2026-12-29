@@ -1,7 +1,7 @@
 -- Plan any dates (milestone 10). Run: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email, aud, role) values
   ('dddddddd-0000-0000-0000-000000000001', 'dates@example.test', 'authenticated', 'authenticated'),
@@ -95,6 +95,10 @@ select is(pg_temp.missed('coconut'), 'every', 'and stays when that day changes')
 update public.missed_items set topped_up_at = now() where week_id::text = (select v from t where k = 'w1');
 select pg_temp.change(1, null);
 select is(pg_temp.missed('coconut'), 'every got', 'as does one already bought');
+-- Not decided yet: the day is emptied, here and in the plan in progress
+select public.change_finished_day((select v from t where k = 'w1')::uuid, 0, null, null, 2, '[]', '{}');
+select is((select coalesce(kind, 'none') || ' ' || coalesce(was_kind, 'none') from public.week_days where week_id::text = (select v from t where k = 'w1') and weekday = 0), 'none none', 'a shopped day can go back to not decided');
+select is((select coalesce(kind, 'none') || ' ' || coalesce(bought_kind, 'none') from public.week_days where week_id::text = (select v from t where k = 'w2') and weekday = 0), 'none none', 'the plan in progress follows');
 reset role;
 
 -- Another household can't change it

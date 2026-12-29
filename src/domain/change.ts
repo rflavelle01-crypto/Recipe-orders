@@ -63,6 +63,7 @@ export function undoChange(change: DayChange, dinner: string, waiting: string[])
 
 /** After changing a confirmed day (milestone 15): "Swapped: Tuesday is now Chorizo pasta · 2 to buy". */
 export function changedToast(dayName: string, before: Day, after: Day, dinner: string | null, toBuy: number): string {
+  if (!after.meal) return `${dayName}: not decided yet`;
   const swapped = !!before.meal && before.meal !== after.meal;
   const text = !swapped ? `${dayName}: ${dinner ?? 'no meal needed'}` : dinner ? `Swapped: ${dayName} is now ${dinner}` : `Swapped: ${dayName}, no meal needed`;
   return toBuy ? `${text} · ${toBuy} to buy` : text;

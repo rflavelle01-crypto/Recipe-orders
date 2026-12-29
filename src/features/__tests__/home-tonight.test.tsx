@@ -79,52 +79,38 @@ describe('Home', () => {
     expect(events).toContainEqual(['home_tonight_opened', {}]);
   });
 
-  test('the top-up question: Yes goes to Shop (agreed, milestone 17)', async () => {
+  test('says a shop is needed for planned dinners, and opens it', async () => {
     await home();
-    expect(await screen.findByRole('heading', { name: 'Need a top-up shop?' })).toBeTruthy();
-    expect(screen.getByText('This week’s dinners still need coconut milk.')).toBeTruthy();
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    await press('Yes');
+    await press('Shop needed for planned dinners To buy: coconut milk');
     expect(mockNavigate).toHaveBeenCalledWith('/shop');
-    expect(events).toContainEqual(['topup_prompt_answered', { answer: 'yes' }]);
+    expect(events).toContainEqual(['shop_needed_opened', { items: 1 }]);
   });
 
-  test('the top-up question: No puts it away for the day', async () => {
+  test('the plan being made counts too, until its shop starts', async () => {
     await home();
-    await screen.findByText('Need a top-up shop?');
-    await act(async () => press('No'));
-    expect(screen.queryByText('Need a top-up shop?')).toBeNull();
-    expect(events).toContainEqual(['topup_prompt_answered', { answer: 'no' }]);
-    expect(JSON.parse((await AsyncStorage.getItem('topup-no-v1'))!)).toEqual({ day: '2026-12-15', keys: ['coconut'] });
-  });
-
-  test('a No from earlier today is remembered', async () => {
-    await AsyncStorage.setItem('topup-no-v1', JSON.stringify({ day: '2026-12-15', keys: ['coconut'] }));
-    await home();
-    await act(async () => {});
-    expect(screen.queryByText('Need a top-up shop?')).toBeNull();
-  });
-
-  test('a No from yesterday asks again', async () => {
-    await AsyncStorage.setItem('topup-no-v1', JSON.stringify({ day: '2026-12-14', keys: ['coconut'] }));
-    await home();
-    expect(await screen.findByText('Need a top-up shop?')).toBeTruthy();
+    await act(async () => {
+      usePlan.getState().openPicker(0);
+      usePlan.getState().pick('bolognese');
+    });
+    expect(screen.getByRole('button', { name: /^Shop needed for planned dinners To buy: coconut milk, .* and \d+ more$/ })).toBeTruthy();
+    await act(async () => usePlan.getState().next(1));
+    expect(screen.getByRole('button', { name: 'Shop needed for planned dinners To buy: coconut milk' })).toBeTruthy();
   });
 
   test('ticking what was missed clears it from tonight and is kept', async () => {
     await home();
     await act(() => useCurrent.getState().toggleTop('coconut'));
     expect(screen.queryByText('1 ingredient missed in shop')).toBeNull();
-    expect(screen.queryByText('Need a top-up shop?')).toBeNull();
+    expect(screen.queryByText('Shop needed for planned dinners')).toBeNull();
     await currentSaved();
     expect((await demoBackend.loadCurrent('2026-12-14'))?.week.topped).toEqual({ coconut: true });
   });
 
-  test('the top-up list only shows items still needed from today on', async () => {
+  test('a shop is only needed for items still needed from today on', async () => {
     setNow(new Date('2026-12-17T12:00:00Z'));
     await home();
     // Coconut milk was only for Tuesday's curry.
-    expect(screen.queryByText('Need a top-up shop?')).toBeNull();
+    expect(screen.queryByText('Shop needed for planned dinners')).toBeNull();
     expect(screen.getByText('Spaghetti bolognese')).toBeTruthy();
   });
 
@@ -176,7 +162,7 @@ describe('Home', () => {
     // On Monday it does: the finished plan was empty, so nothing is planned, tonight or after.
     setNow(new Date('2026-12-21T09:00:00Z'));
     await act(() => useCurrent.getState().load());
-    expect(screen.getAllByText('Nothing planned')).toHaveLength(7);
+    expect(screen.getAllByText('Nothing planned')).toHaveLength(4);
     expect(screen.getByText('Choose tonight’s dinner')).toBeTruthy();
   });
 
@@ -314,7 +300,7 @@ describe('no finished week this Monday', () => {
     setBackend(fresh);
     await home();
     expect(screen.getByText('Nothing planned')).toBeTruthy();
-    expect(screen.queryByText('Need a top-up shop?')).toBeNull();
+    expect(screen.queryByText('Shop needed for planned dinners')).toBeNull();
     expect(screen.getByLabelText('0 of 0 dinners cooked')).toBeTruthy();
     await press(/^Tonight Nothing planned Choose tonight’s dinner$/);
     expect(screen.getByText('Tonight · Tuesday 15 Dec')).toBeTruthy();

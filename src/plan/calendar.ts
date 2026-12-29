@@ -8,7 +8,7 @@ import { track } from '@/analytics';
 import { useCurrent } from '@/current/store';
 import { backend } from '@/data';
 import type { ConfirmedDay } from '@/data/backend';
-import { addDays, changeDay, changedToast, defaultServes, dinnerOf, fromISODate, FULLDAYS, isMissing, NO_MEAL, recipeBook, stockItems, swapDay, toISODate, undoChange, weekdayIndex, type DayChange } from '@/domain';
+import { addDays, changeDay, changedToast, chosenDay, dayEvent, dinnerOf, fromISODate, FULLDAYS, isMissing, recipeBook, stockItems, swapDay, toISODate, undoChange, weekdayIndex, type DayChange } from '@/domain';
 import { SAVE_FAILED, useRecipes } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
@@ -80,15 +80,16 @@ export const useCalendar = create<State & Actions>((set, get) => {
     async pick(meal) {
       const c = get().picking;
       set({ picking: null });
-      const recipe = meal === NO_MEAL ? NO_MEAL : recipeBook(useRecipes.getState().recipes)[meal];
-      if (!c || !recipe) return;
-      const after = { meal: recipe === NO_MEAL ? NO_MEAL : recipe.id, serves: defaultServes(recipe) };
+      const chosen = chosenDay(meal, recipeBook(useRecipes.getState().recipes));
+      if (!c || !chosen) return;
+      const after = chosen.day;
       const name = FULLDAYS[weekdayIndex(fromISODate(c.date))];
       try {
         const done = await put(c, after);
         const { change } = done;
+        track(dayEvent(after.meal), { source: 'plan', weekday: weekdayIndex(fromISODate(c.date)) });
         track('shopped_day_changed', { where: 'plan', freed: change.stock.filter((x) => x.q > 0).length, top_up: change.topUp.length });
-        showToast(changedToast(name!, c.day, after, recipe === NO_MEAL ? null : recipe.name, change.topUp.length), () => {
+        showToast(changedToast(name!, c.day, after, chosen.dinner, change.topUp.length), () => {
           void put({ ...c, day: swapDay(c.day, after) }, c.day, done).catch(() => showToast(SAVE_FAILED));
         });
       } catch {

@@ -10,8 +10,6 @@ import { colour, font } from '@/ui/tokens';
 import type { PlanView } from './usePlanView';
 
 export const GAPS_INTRO = "These dinners are missing something you didn't get. Choose what to do with each one.";
-const DASHED = '#A9AFA9';
-const OPEN_BORDER = '#E2A48E';
 
 /** "Once you're done, Home shows this week from Mon 21 Dec." */
 export const repeatLine = (start: CalDate) => `Once you’re done, Home shows this plan from ${formatDay(start)}.`;
@@ -43,7 +41,7 @@ export function GapsStep({ p }: { p: PlanView }) {
             <Tap
               pressed={pressed}
               onPress={onPress}
-              style={{ flex: 1, minWidth: 0, minHeight: 44, borderRadius: 22, borderWidth: 1.5, borderColor: s.borderColor, backgroundColor: s.backgroundColor, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}
+              style={{ flex: 1, minWidth: 0, minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: s.borderColor, backgroundColor: s.backgroundColor, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}
             >
               <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: font.semibold, color: s.color }}>{label}</Text>
             </Tap>
@@ -54,10 +52,10 @@ export function GapsStep({ p }: { p: PlanView }) {
             key={g.day}
             role="region"
             aria-label={`${FULLDAYS[weekdayIndex(dates[g.day]!)]}: ${g.recipe.name}`}
-            style={{ backgroundColor: colour.surface, borderRadius: 16, padding: 14, gap: 10, borderWidth: choice ? 1 : 1.5, borderColor: choice ? colour.border : OPEN_BORDER }}
+            style={{ backgroundColor: colour.surface, borderRadius: 16, padding: 14, gap: 10 }}
           >
             <View style={{ gap: 2 }}>
-              <Text style={{ fontSize: 12, fontFamily: font.semibold, letterSpacing: 0.6, textTransform: 'uppercase', color: colour.muted }}>
+              <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>
                 {`${FULLDAYS[weekdayIndex(dates[g.day]!)]} ${formatShort(dates[g.day]!)}`}
               </Text>
               <Text role="heading" aria-level={2} style={{ fontSize: 17, fontFamily: font.semibold }}>{g.recipe.name}</Text>
@@ -78,7 +76,7 @@ export function GapsStep({ p }: { p: PlanView }) {
         );
       })}
 
-      <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderStyle: 'dashed', borderColor: DASHED, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <RepeatIcon color={colour.muted} />
         <Text style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>{repeatLine(dates[0]!)}</Text>
       </View>

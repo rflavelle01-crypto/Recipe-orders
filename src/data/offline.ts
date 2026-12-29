@@ -163,6 +163,7 @@ export function withOffline(inner: Backend, scope: () => string | null): Backend
     loadPlan: () => cached<PlanData>('plan', 'plan', () => inner.loadPlan(), (p, ticks) => withPending(p, ticks, applyToPlan)),
     loadCurrent: (monday) =>
       cached<CurrentData | null>(`current:${monday}`, 'current', () => inner.loadCurrent(monday), (c, ticks) => (c ? withPending(c, ticks, applyToCurrent) : c)),
+    loadAhead: (today) => cached<CurrentData[]>(`ahead:${today}`, 'current', () => inner.loadAhead(today), (cs, ticks) => cs.map((c) => withPending(c, ticks, applyToCurrent))),
     setTick: (weekId, key, on) => tick({ kind: 'tick', weekId, key, on }, () => inner.setTick(weekId, key, on)),
     setTopped: (weekId, key, on) => tick({ kind: 'topped', weekId, key, on }, () => inner.setTopped(weekId, key, on)),
   };

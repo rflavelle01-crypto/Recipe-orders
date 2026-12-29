@@ -60,7 +60,7 @@ export function PhotoSheet() {
     <BottomSheet visible={visible} title="From a cookbook" onClose={closeSheet}>
       <View style={{ gap: 12 }}>
         <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{"Photograph the recipe page in your cookbook. Lay the page flat in good light. We'll read it and you check the amounts."}</Text>
-        <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ height: 140, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#A9AFA9', backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ height: 140, borderRadius: 16, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}>
           <CameraIcon color={colour.muted} />
         </View>
         <ImportError />

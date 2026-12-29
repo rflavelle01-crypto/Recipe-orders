@@ -18,7 +18,7 @@ export function ConsentBanner() {
     <View
       role="region"
       aria-label="Analytics"
-      style={{ position: 'absolute', left: 16, right: 16, top: 16, zIndex: 20, maxWidth: 568, alignSelf: 'center', backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, padding: 14, gap: 10, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}
+      style={{ position: 'absolute', left: 16, right: 16, top: 16, zIndex: 20, maxWidth: 568, alignSelf: 'center', backgroundColor: colour.surface, borderRadius: 16, padding: 14, gap: 10, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}
     >
       <Text style={{ fontFamily: font.semibold }}>Help us improve the app?</Text>
       <Text style={{ color: colour.muted, fontSize: 14, lineHeight: 20 }}>

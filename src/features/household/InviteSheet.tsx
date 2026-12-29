@@ -80,7 +80,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
         <Text role="status" style={{ fontSize: 14, color: colour.muted }}>Making your link…</Text>
       ) : (
         <>
-          <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 12, padding: 12, gap: 4 }}>
+          <View style={{ backgroundColor: colour.surface, borderRadius: 12, padding: 12, gap: 4 }}>
             <Text nativeID="invite-link-label" style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>Invite link</Text>
             <Text selectable aria-labelledby="invite-link-label" style={{ fontSize: 14 }}>{url}</Text>
           </View>

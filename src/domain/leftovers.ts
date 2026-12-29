@@ -43,6 +43,8 @@ export type LeftoverInput = {
   pantry: Pantry;
   /** What was bought for it (see `boughtAmounts`). */
   bought: Pantry;
+  /** Use-by dates set in that week's stock take, by ingredient. */
+  useBy?: Partial<Record<string, string>>;
 };
 
 /**
@@ -50,7 +52,7 @@ export type LeftoverInput = {
  * anything with a useful amount left. Listed by aisle, then name. The note names the last dinner
  * that uses it ("Left after Chicken fajitas"), or says no dinner used it.
  */
-export function leftoverStock({ days, book, cat, pantry, bought }: LeftoverInput): StockSeed[] {
+export function leftoverStock({ days, book, cat, pantry, bought, useBy = {} }: LeftoverInput): StockSeed[] {
   const demand = weekDemand(days, book);
   const lastDinner = new Map<string, string>();
   for (const d of days) {
@@ -65,7 +67,9 @@ export function leftoverStock({ days, book, cat, pantry, bought }: LeftoverInput
     const left = roundDown((pantry[k] ?? 0) + (bought[k] ?? 0) - (demand.get(k)?.q ?? 0), c.unit);
     if (left <= 0 || left < c.pack * MIN_SHARE) continue;
     const last = lastDinner.get(k);
-    rows.push({ k, q: left, note: last ? leftAfterNote(last) : NOT_USED_NOTE });
+    // A date carries over, unless more was bought: then what's left may well be the new pack.
+    const date = bought[k] ? undefined : useBy[k];
+    rows.push({ k, q: left, note: last ? leftAfterNote(last) : NOT_USED_NOTE, ...(date ? { useBy: date } : {}) });
   }
   const aisle = (k: string) => AISLES.indexOf(cat[k]!.aisle);
   return rows.sort((a, b) => aisle(a.k) - aisle(b.k) || (cat[a.k]!.label < cat[b.k]!.label ? -1 : 1));

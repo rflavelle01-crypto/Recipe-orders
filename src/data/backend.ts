@@ -74,6 +74,8 @@ export interface Backend {
   addStock(weekId: string, item: StockSeed): Promise<void>;
   /** Live stock (milestone 13): how much of something is left. */
   setStockQty(weekId: string, k: string, q: number): Promise<void>;
+  /** Its use-by date, or null for none (milestone 18). */
+  setStockUseBy(weekId: string, k: string, useBy: string | null): Promise<void>;
   setRegular(weekId: string, k: string, on: boolean): Promise<void>;
   setStep(weekId: string, step: number, stepMax: number): Promise<void>;
   /** A shop-list tick: an ingredient key, or `rg_<regular>`. */
@@ -93,6 +95,8 @@ export interface Backend {
    * one finished last. A plan finished early waits for its first day.
    */
   loadCurrent(today: string): Promise<CurrentData | null>;
+  /** Finished plans not over by `today`, in the order they were finished: for shopping ahead (milestone 16). */
+  loadAhead(today: string): Promise<CurrentData[]>;
   /**
    * Choosing tonight's dinner when no finished plan covers today: starts a one-day plan for it.
    * Null if the plan being made covers today (it's finished from the Plan tab).

@@ -34,7 +34,7 @@ import {
   weekdayIndex,
   type CalDate,
   NO_MEAL,
-  openCount,
+  planAction,
   plannedCount,
   recipeBook,
   setDay,
@@ -49,6 +49,7 @@ import {
   type Regular,
   type StockAnswer,
   setStockQty,
+  setStockUseBy,
 } from '@/domain';
 import { useSession } from '@/auth/session';
 import { useCurrent } from '@/current/store';
@@ -57,8 +58,6 @@ import { registerReturn, SAVE_FAILED, useRecipes } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
 export const PLAN_LOAD_FAILED = 'We couldn’t load your plan. Check your connection and try again.';
-export const STOCK_SAVED = 'Stock take saved';
-export const PLAN_SAVED = 'Plan saved';
 export const USUAL_LOADED = 'Usual week loaded';
 /** The furthest a plan can start: four weeks ahead. */
 export const MAX_START_AHEAD = 27;
@@ -93,6 +92,8 @@ type State = {
   finishing: boolean;
   /** New dates are being saved. */
   dating: boolean;
+  /** Walking through Next shop from Home (milestone 17). */
+  guided: boolean;
   /** The "Add to stock take" sheet. */
   stockSheet: boolean;
   /** Who handed the shop over, and who finished it (user ids). */
@@ -103,8 +104,8 @@ type Actions = {
   load(force?: boolean): Promise<void>;
   /** The plan's dates: first day (ISO) and how many days. */
   setDates(start: string, count: number): Promise<void>;
-  /** Save, on any step: waits for saves, goes Home. Your household sees the plan as it is. */
-  save(): Promise<void>;
+  /** Next shop from Home walks through the steps in order; the tabs on their own don't (milestone 17). */
+  setGuided(on: boolean): void;
   /** Tapping a step already reached in the step bar. */
   goTo(step: PlanStep): void;
   /**
@@ -112,17 +113,17 @@ type Actions = {
    * plan. The plan grows to take it in (21 days at most), then the picker opens for it.
    */
   planDate(date: string): Promise<void>;
-  /** "Confirm · N items": empty days at either end are dropped, and the list is ready to shop. */
-  confirmPlan(): Promise<void>;
   /** My setup: household items and the usual week. */
   saveRegular(item: Omit<Regular, 'k'> & { k?: string }): Promise<boolean>;
   deleteRegular(k: string): Promise<boolean>;
   setUsualDay(weekday: number, day: Day | null): Promise<boolean>;
-  /** The primary action: on to the next step. */
-  next(): void;
+  /** The primary action of a step (the plan's own step unless told): on to the next one. */
+  next(from?: PlanStep): void;
   answer(k: string, value: StockAnswer): void;
   /** Live stock (milestone 13): how much is left. Nothing left marks it Gone. */
   setQty(k: string, q: number): void;
+  /** Its use-by date (ISO), or null for none (milestone 18). */
+  setUseBy(k: string, useBy: string | null): void;
   openStockSheet(): void;
   closeStockSheet(): void;
   addStock(k: string): void;
@@ -161,6 +162,7 @@ const initial: State = {
   pickFix: false,
   finishing: false,
   dating: false,
+  guided: false,
   stockSheet: false,
   handover: { by: null, doneBy: null },
 };
@@ -194,6 +196,20 @@ export const usePlan = create<State & Actions>((set, get) => {
     const next = goToStep(week().stepMax, step);
     setWeek(next);
     persist(() => backend().setStep(id(), next.step, next.stepMax));
+  };
+
+  /** The shop starts with the first tick, on sending the list, or from Next shop. */
+  const shopStarted = () => {
+    if (week().stepMax < 2) track('shop_started', { mode: 'store' });
+  };
+
+  /** The plan's dates without the empty days at either end, or null if there are none to drop. */
+  const usedDates = () => {
+    const { days } = week();
+    const used = days.map((d, i) => (d.meal || d.bought ? i : -1)).filter((i) => i >= 0);
+    const lo = used[0] ?? 0;
+    const hi = used[used.length - 1] ?? days.length - 1;
+    return lo > 0 || hi < days.length - 1 ? { start: toISODate(addDays(fromISODate(get().weekStart), lo)), count: hi - lo + 1 } : null;
   };
 
   const putDays = (days: Day[], changed: number[]) => {
@@ -272,18 +288,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       }
     },
 
-    async save() {
-      const w = week();
-      if (w.step === 0) track('stock_take_saved', { open_count: openCount(stockItems(w.stock, w.extra), w.answers) });
-      track('plan_saved', { step: w.step });
-      router.navigate('/');
-      try {
-        await queue;
-        showToast(w.step === 0 ? STOCK_SAVED : PLAN_SAVED);
-      } catch {
-        // persist() has said it couldn't save.
-      }
-    },
+    setGuided: (guided) => set({ guided }),
 
     goTo(step) {
       const w = week();
@@ -299,26 +304,10 @@ export const usePlan = create<State & Actions>((set, get) => {
       // Before the plan: it starts earlier. After it: it runs longer. Days keep their dates.
       const first = at < 0 ? date : get().weekStart;
       const count = at < 0 ? w.days.length - at : at + 1;
-      if (count > MAX_PLAN_DAYS) return showToast(`A plan can run ${MAX_PLAN_DAYS} days at most. Confirm this one first.`);
+      if (count > MAX_PLAN_DAYS) return showToast(`A plan can run ${MAX_PLAN_DAYS} days at most. Finish this shop first.`);
       await get().setDates(first, count);
       if (get().weekStart !== first || week().days.length !== count) return;
       get().openPicker(daysBetween(fromISODate(first), fromISODate(date)));
-    },
-
-    async confirmPlan() {
-      const w = week();
-      const view = derivePlanWeek(w, kitchen());
-      if (!view.progress.dinners) return;
-      // Empty days at either end don't belong to the plan.
-      const used = w.days.map((d, i) => (d.meal || d.bought ? i : -1)).filter((i) => i >= 0);
-      const lo = used[0] ?? 0;
-      const hi = used[used.length - 1] ?? w.days.length - 1;
-      if (lo > 0 || hi < w.days.length - 1) await get().setDates(toISODate(addDays(fromISODate(get().weekStart), lo)), hi - lo + 1);
-      const after = derivePlanWeek(week(), kitchen());
-      track('week_confirmed', { dinners: after.progress.dinners, items: after.list.length });
-      if (week().stepMax < 2) track('shop_started', { mode: 'store' });
-      if (week().step < 2) changeStep(2);
-      router.navigate('/shop');
     },
 
     async saveRegular(item) {
@@ -359,22 +348,25 @@ export const usePlan = create<State & Actions>((set, get) => {
       }
     },
 
-    next() {
+    next(from) {
+      if (get().dating) return;
       const w = week();
+      const at = from ?? w.step;
       const view = derivePlanWeek(w, kitchen());
-      if (view.action.disabled) return;
-      if (w.step === 0) {
+      if (planAction({ ...view.progress, step: at }).disabled) return;
+      if (at === 0) {
         const items = stockItems(w.stock, w.extra);
         track('stock_take_completed', {
           have: items.filter((i) => w.answers[i.k] === 'have').length,
           gone: items.filter((i) => w.answers[i.k] === 'gone').length,
         });
         changeStep(1);
-      } else if (w.step === 1) {
+      } else if (at === 1) {
         track('week_confirmed', { dinners: view.progress.dinners, items: view.list.length });
-        if (w.stepMax < 2) track('shop_started', { mode: 'store' });
+        shopStarted();
         changeStep(2);
-      } else if (w.step === 2) {
+      } else if (at === 2) {
+        shopStarted();
         track('shop_finished', { got: view.ticks.got, not_got: view.ticks.notGot });
         // Handed over: the planner's Home says the shop is done.
         if (get().handover.by) {
@@ -382,7 +374,9 @@ export const usePlan = create<State & Actions>((set, get) => {
           const wid = id();
           persist(() => backend().handOver(wid, 'shop_done'));
         }
-        changeStep(3);
+        const dates = usedDates();
+        if (dates) void get().setDates(dates.start, dates.count).then(() => changeStep(3));
+        else changeStep(3);
       } else void get().finish();
     },
 
@@ -400,13 +394,23 @@ export const usePlan = create<State & Actions>((set, get) => {
     setQty(k, q) {
       const w = week();
       // Nothing left: it's gone (amounts on the list are always more than nothing).
-      if (q <= 0) return get().answer(k, 'gone');
+      if (q <= 0) {
+        if (w.answers[k] !== 'gone') get().answer(k, 'gone');
+        return;
+      }
       const before = stockItems(w.stock, w.extra).find((i) => i.k === k)?.q ?? 0;
       maybeStarted();
-      setWeek({ ...setStockQty(w.stock, w.extra, k, q), answers: answerStock(w.answers, k, 'have') });
+      setWeek({ ...setStockQty(w.stock, w.extra, k, q), answers: { ...w.answers, [k]: 'have' } });
       persist(() => backend().setStockQty(id(), k, q));
       persist(() => backend().setAnswer(id(), k, 'have'));
       track('stock_qty_changed', { up: q > before });
+    },
+
+    setUseBy(k, useBy) {
+      const w = week();
+      setWeek(setStockUseBy(w.stock, w.extra, k, useBy));
+      track('use_by_set', { set: !!useBy });
+      persist(() => backend().setStockUseBy(id(), k, useBy));
     },
 
     openStockSheet: () => set({ stockSheet: true }),
@@ -474,6 +478,12 @@ export const usePlan = create<State & Actions>((set, get) => {
     },
 
     tick(key) {
+      // Nothing to confirm first: ticking something is what starts the shop (milestone 17).
+      // Household items on their own, with no dinners planned yet, don't.
+      if (week().stepMax < 2 && week().days.some((d) => d.meal)) {
+        shopStarted();
+        changeStep(2);
+      }
       const ticked = !week().ticked[key];
       setWeek({ ticked: { ...week().ticked, [key]: ticked || undefined } });
       track('shop_item_ticked', { ticked });
@@ -482,6 +492,10 @@ export const usePlan = create<State & Actions>((set, get) => {
 
     async handOver() {
       try {
+        if (week().stepMax < 2) {
+          shopStarted();
+          changeStep(2);
+        }
         await queue;
         await backend().handOver(id(), 'handed_over');
         set({ handover: { by: myId(), doneBy: null } });
@@ -511,7 +525,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       const view = derivePlanWeek(w, k);
       if (view.progress.unresolved || get().finishing) return;
       const { carry, missed } = finishPlan(view.gaps, w.fixes);
-      const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat) });
+      const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat), useBy: Object.fromEntries(view.items.map((i) => [i.k, i.useBy])) });
       const toast = finishedToast(get().weekStart, w.days.length);
       set({ finishing: true });
       try {
@@ -525,7 +539,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       track('plan_finished', { dinners: view.progress.dinners, missed: missed.length, carried: carry.length });
       router.navigate('/');
       showToast(toast);
-      set({ finishing: false });
+      set({ finishing: false, guided: false });
       await Promise.all([get().load(true), useCurrent.getState().load(true)]);
     },
 

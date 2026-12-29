@@ -31,6 +31,7 @@ beforeEach(async () => {
     ...demoBackend,
     loadPlan: () => guard(async () => plan()),
     loadCurrent: () => guard(async () => current()),
+    loadAhead: () => guard(async () => [current()]),
     setTick: (w, k, on) => guard(async () => { if (refuse) throw REFUSED(); sent.push(['tick', w, k, on]); }),
     setTopped: (w, k, on) => guard(async () => { if (refuse) throw REFUSED(); sent.push(['topped', w, k, on]); }),
   };

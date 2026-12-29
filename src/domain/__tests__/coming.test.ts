@@ -1,5 +1,5 @@
-import { changedToast, comingUp, isSwapped, isSwappedInPlan, shopProgress, shopRows, swapDay, type Day, type ListItem, type TopUpItem } from '@/domain';
-import { CAT } from '@/domain/seed/prototype';
+import { aheadNeeds, changedToast, comingUp, isSwapped, isSwappedInPlan, recipeBook, shopProgress, shopRows, swapDay, type Day, type ListItem, type ShopNeed } from '@/domain';
+import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = { y: 2026, m: 12, d: 15 };
 const meal = (m: string): Day => ({ meal: m, serves: 2 });
@@ -53,16 +53,43 @@ describe('Swapped (milestone 15)', () => {
 });
 
 describe('One shop (milestone 15)', () => {
-  const need = (k: string, on = false): TopUpItem => ({ k, name: CAT[k]!.label, packLabel: CAT[k]!.packLabel, on, forDays: ['Thu'], sub: 'For Thu' });
+  const need = (k: string, on = false, weekId = 'w1'): ShopNeed => ({ weekId, k, name: CAT[k]!.label, packLabel: CAT[k]!.packLabel, on, forDays: ['Thu'], sub: 'For Thu' });
   const penne: ListItem = { key: 'penne', kind: 'ingredient', aisle: CAT.penne!.aisle, name: 'Penne', packs: 1, packLabel: CAT.penne!.packLabel, sub: 'Need 200g' };
 
   test('this week’s needs join the plan’s list; an ingredient in both is one row, got when both are', () => {
     const rows = shopRows([penne], { penne: true }, [need('penne'), need('halloumi', true)], CAT);
-    expect(rows.map((r) => [r.key, r.packs, r.on, r.plan, r.thisWeek])).toEqual([
-      ['penne', 2, false, true, true],
-      ['halloumi', 1, true, false, true],
+    expect(rows.map((r) => [r.key, r.packs, r.on, r.plan, r.needs.length])).toEqual([
+      ['penne', 2, false, true, 1],
+      ['halloumi', 1, true, false, 1],
     ]);
     expect(rows[0]!.sub).toBe('Need 200g · For Thu');
     expect(shopProgress(rows).label).toBe('1 of 2 got');
+  });
+
+  test('“Buy later” items carried to the next plan are the same pack, not another', () => {
+    const [row] = shopRows([{ ...penne, sub: 'carried over' }], {}, [need('penne')], CAT, (k) => k === 'penne');
+    expect(row).toMatchObject({ packs: 1, sub: 'For Thu', on: false });
+  });
+
+  test('two plans needing one ingredient: one row, a pack each, got when both are', () => {
+    const rows = shopRows([], {}, [need('penne', true), need('penne', false, 'w2')], CAT);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ packs: 2, on: false });
+  });
+});
+
+describe('Shopping ahead (milestone 16)', () => {
+  const book = recipeBook(MEALS);
+  const plan = (weekId: string, weekStart: string, dinner: string, missed: string[]) => ({ weekId, weekStart, week: { days: [meal(dinner)], missed, topped: {} } });
+
+  test('plans that start after today only, with the date', () => {
+    const needs = aheadNeeds([plan('now', '2026-12-15', 'thai', ['coconut']), plan('later', '2026-12-22', 'thai', ['coconut'])], today, book, CAT);
+    expect(needs.map((n) => [n.weekId, n.k, n.sub])).toEqual([['later', 'coconut', 'For Tue 22 Dec']]);
+  });
+
+  test('a dinner replaced by a plan finished later needs nothing; the same dinner still does', () => {
+    const first = plan('a', '2026-12-22', 'thai', ['coconut']);
+    expect(aheadNeeds([first, plan('b', '2026-12-22', 'bolognese', [])], today, book, CAT)).toEqual([]);
+    expect(aheadNeeds([first, plan('b', '2026-12-22', 'thai', [])], today, book, CAT)).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { carryLine, formatQty, stepFor, stockRowSub, type Catalogue, type StockAnswer, type StockSeed } from '@/domain';
+import { addDays, carryLine, formatDay, formatQty, fromISODate, stepFor, stockRowSub, todayIn, toISODate, type Catalogue, type StockAnswer, type StockSeed } from '@/domain';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { SheetButton } from '@/ui/SheetButton';
 import { Stepper } from '@/ui/Stepper';
@@ -12,10 +12,7 @@ import { colour, font } from '@/ui/tokens';
 
 import type { PlanView } from './usePlanView';
 
-/** Live stock (agreed, milestone 13). */
-export const STOCK_LIVE = 'Keep it up to date as you use things: tap an item to change how much is left.';
-
-export const STOCK_INTRO = "Check what's left from this week, and add anything else in the cupboard. What you have comes off next week's list.";
+export const STOCK_INTRO = 'What you have comes off the shop. Tap an item to change how much is left or add a use-by date.';
 
 const seg = (on: boolean, value: StockAnswer) =>
   on
@@ -32,7 +29,6 @@ export function StockStep({ p }: { p: PlanView }) {
   return (
     <View style={{ gap: 18 }}>
       <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{STOCK_INTRO}</Text>
-      <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{STOCK_LIVE}</Text>
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Eyebrow size={13} role="heading" aria-level={2}>At home</Eyebrow>
@@ -41,7 +37,7 @@ export function StockStep({ p }: { p: PlanView }) {
           ) : null}
         </View>
         {view.items.length ? (
-          <View role="list" style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, overflow: 'hidden' }}>
+          <View role="list" style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
             {view.items.map((item, i) => {
               const c = cat[item.k];
               const label = c?.label ?? item.k;
@@ -82,13 +78,13 @@ export function StockStep({ p }: { p: PlanView }) {
         ) : null}
         <Tap
           onPress={openStockSheet}
-          style={{ minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colour.primary, alignItems: 'center', justifyContent: 'center' }}
+          style={{ minHeight: 48, borderRadius: 14, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}
         >
           <Text style={{ color: colour.primary, fontFamily: font.semibold }}>+ Add something else you have</Text>
         </Tap>
       </View>
       {week.carry.length ? (
-        <View style={{ backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 }}>
+        <View style={{ backgroundColor: colour.amberTint, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 }}>
           <Text style={{ fontSize: 14, color: colour.amberText, lineHeight: 20 }}>{carryLine(week.carry, cat)}</Text>
         </View>
       ) : null}
@@ -101,19 +97,31 @@ export function StockStep({ p }: { p: PlanView }) {
 function QtySheet({ item, cat, onClose }: { item: StockSeed | null; cat: Catalogue; onClose: () => void }) {
   const [q, setQ] = useState(0);
   const [k, setK] = useState<string | null>(null);
+  const [useBy, setUseBy] = useState<string | null>(null);
   // A different item opens with its own amount.
   if (item && item.k !== k) {
     setK(item.k);
     setQ(item.q);
+    setUseBy(item.useBy ?? null);
   }
   if (!item && k) setK(null);
   const c = item ? cat[item.k] : undefined;
   const unit = c?.unit ?? '';
   const step = stepFor(unit);
   const label = c?.label ?? item?.k ?? '';
-  const done = (next: number) => {
+  // Each tap is kept as you make it (milestone 17).
+  const change = (next: number) => {
+    setQ(next);
     if (item) usePlan.getState().setQty(item.k, next);
-    onClose();
+  };
+  // The next seven days, plus a date already set outside them.
+  const today = todayIn();
+  const dates = Array.from({ length: 7 }, (_, i) => toISODate(addDays(today, i)));
+  if (useBy && !dates.includes(useBy)) dates.push(useBy);
+  const dateLabel = (iso: string) => (iso === dates[0] ? 'Today' : iso === dates[1] ? 'Tomorrow' : formatDay(fromISODate(iso)));
+  const pickDate = (iso: string | null) => {
+    setUseBy(iso);
+    if (item) usePlan.getState().setUseBy(item.k, iso);
   };
   return (
     <BottomSheet visible={!!item} title={label} onClose={onClose}>
@@ -125,14 +133,36 @@ function QtySheet({ item, cat, onClose }: { item: StockSeed | null; cat: Catalog
             label={`${label}: ${formatQty(q, unit)} left`}
             lessLabel={`${formatQty(step, unit)} less`}
             moreLabel={`${formatQty(step, unit)} more`}
-            onLess={() => setQ(Math.max(step, Math.round((q - step) * 2) / 2))}
-            onMore={() => setQ(Math.round((q + step) * 2) / 2)}
+            onLess={() => change(Math.max(step, Math.round((q - step) * 2) / 2))}
+            onMore={() => change(Math.round((q + step) * 2) / 2)}
             lessDisabled={q <= step}
             moreDisabled={false}
           />
         </View>
-        <SheetButton label="Save amount" onPress={() => done(q)} />
-        <SheetButton kind="outline" label="Used up" onPress={() => done(0)} />
+        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Use by</Text>
+        <View role="group" aria-label={`${label}: use by`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[null, ...dates].map((iso) => {
+            const on = iso === useBy;
+            return (
+              <Tap
+                key={iso ?? 'none'}
+                pressed={on}
+                onPress={() => pickDate(iso)}
+                style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: on ? colour.primary : colour.surface }}
+              >
+                <Text style={{ fontSize: 14, fontFamily: font.medium, color: on ? colour.surface : colour.ink }}>{iso ? dateLabel(iso) : 'No date'}</Text>
+              </Tap>
+            );
+          })}
+        </View>
+        <SheetButton
+          kind="outline"
+          label="Used up"
+          onPress={() => {
+            if (item) usePlan.getState().setQty(item.k, 0);
+            onClose();
+          }}
+        />
       </View>
     </BottomSheet>
   );

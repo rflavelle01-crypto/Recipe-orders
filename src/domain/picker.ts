@@ -84,6 +84,25 @@ export type StockMatchInput = {
   query?: string;
 };
 
+/** What's at home that these days' dinners don't already use. `skip`: a day not to count. */
+export function stockLeft(pantry: Pantry, days: readonly Day[], book: RecipeBook, skip = -1): Pantry {
+  const left: Pantry = { ...pantry };
+  days.forEach((d, i) => {
+    if (i === skip) return;
+    for (const [k, q] of dayNeeds(d, book)) left[k] = (left[k] ?? 0) - q;
+  });
+  return left;
+}
+
+/** How much of a recipe is at home: "Have everything", "Have 5 of 6 · need limes" or "Have 3 of 6 · need 3 things". */
+export function recipeFit(m: Recipe, left: Pantry, cat: Catalogue): { have: string[]; missing: string[]; note: string } {
+  const keys = [...new Set(m.ings.map((i) => i.k))];
+  const missing = keys.filter((k) => !((left[k] ?? 0) > 0));
+  const have = keys.filter((k) => (left[k] ?? 0) > 0);
+  const need = missing.length <= 2 ? listJoin(missing.map((k) => shortName(cat[k]?.label ?? k))) : plural(missing.length, 'thing', 'things');
+  return { have, missing, note: missing.length ? `Have ${have.length} of ${keys.length} · need ${need}` : 'Have everything' };
+}
+
 /**
  * "From your stock" at the top of the meal picker (agreed, milestone 11): recipes you can mostly
  * make with what's at home that the other planned days don't already use. A recipe is listed when
@@ -91,21 +110,13 @@ export type StockMatchInput = {
  * recipe order. Notes read "Have everything", "Have 5 of 6 · need limes" or "Have 3 of 6 · need 3 things".
  */
 export function stockMatches({ recipes, cat, book, pantry, days, day, current, query = '' }: StockMatchInput): PickerOption[] {
-  const left: Pantry = { ...pantry };
-  days.forEach((d, i) => {
-    if (i === day) return;
-    for (const [k, q] of dayNeeds(d, book)) left[k] = (left[k] ?? 0) - q;
-  });
+  const left = stockLeft(pantry, days, book, day);
   const q = query.trim().toLowerCase();
   const rows = recipes
     .filter((m) => m.id !== current && (!q || m.name.toLowerCase().includes(q)) && m.ings.length)
     .map((m) => {
-      const keys = [...new Set(m.ings.map((i) => i.k))];
-      const missing = keys.filter((k) => !((left[k] ?? 0) > 0));
-      const have = keys.length - missing.length;
-      const need = missing.length <= 2 ? listJoin(missing.map((k) => shortName(cat[k]?.label ?? k))) : plural(missing.length, 'thing', 'things');
-      const note = missing.length ? `Have ${have} of ${keys.length} · need ${need}` : 'Have everything';
-      return { have, missing: missing.length, option: { id: m.id, name: m.name, time: m.time, note, tone: 'good' as const } };
+      const { have, missing, note } = recipeFit(m, left, cat);
+      return { have: have.length, missing: missing.length, option: { id: m.id, name: m.name, time: m.time, note, tone: 'good' as const } };
     })
     .filter((r) => r.have > 0 && r.have * 2 >= r.have + r.missing);
   return rows.sort((a, b) => a.missing - b.missing || b.have - a.have).map((r) => r.option);

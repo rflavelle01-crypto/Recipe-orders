@@ -8,12 +8,14 @@ import { ConsentBanner } from '@/features/consent/ConsentBanner';
 import { planDotNote } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { TonightPicker } from '@/features/current/TonightPicker';
-import { useCurrentView } from '@/features/current/useCurrentView';
+import { useShopNeeds } from '@/features/current/useCurrentView';
+import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
 import { useIdeas } from '@/ideas/store';
 import { useCalendar } from '@/plan/calendar';
 import { usePlan } from '@/plan/store';
 import { useDraftDirty, useRecipes } from '@/recipes/store';
+import { useSuggest } from '@/suggest/store';
 import { PARENT_TAB, TabBar, TABS, type TabDots } from '@/ui/TabBar';
 import { colour } from '@/ui/tokens';
 
@@ -25,9 +27,9 @@ export default function TabsLayout() {
   // The Shop tab's dot: a list is made and the plan isn't finished.
   const planNote = usePlan((s) => (s.week && s.week.stepMax >= 2 ? planDotNote(s.week.step) : null));
   const dots: TabDots = {};
-  const toGet = useCurrentView().topUp.some((t) => !t.on);
+  const toGet = useShopNeeds().needs.some((t) => !t.on);
   if (planNote) dots.shop = planNote;
-  else if (toGet) dots.shop = 'items to buy for this week';
+  else if (toGet) dots.shop = 'items to buy';
   if (draftDirty) dots.setup = 'a recipe has unsaved changes';
 
   const householdId = useSession((s) => s.householdId);
@@ -46,6 +48,7 @@ export default function TabsLayout() {
       useCurrent.getState().reset();
       useCalendar.getState().reset();
       useIdeas.getState().reset();
+      useSuggest.getState().close();
     }
     loadedFor.current = householdId;
     void usePlan.getState().load();
@@ -60,7 +63,7 @@ export default function TabsLayout() {
   return (
     <>
       <Tabs
-        tabBar={(props) => <TabBar {...props} dots={dots} />}
+        tabBar={(props) => <TabBar {...props} dots={dots} onTab={() => usePlan.getState().setGuided(false)} />}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colour.background } }}
       >
         {TABS.map((t) => (
@@ -74,6 +77,7 @@ export default function TabsLayout() {
       {/* Tonight's meal picker opens from Home and from Tonight. */}
       <TonightPicker />
       <IdeasSheet />
+      <SuggestSheet />
       <ConsentBanner />
     </>
   );

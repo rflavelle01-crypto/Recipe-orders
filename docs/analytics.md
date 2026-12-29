@@ -19,12 +19,12 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 |---|---|---|
 | Navigation | `tab_viewed` | `tab`: home, stock, plan, shop, setup (milestone 12; was home, tonight, plan, recipes, usual) |
 | Home | `home_tonight_opened` | |
+| | `topup_prompt_answered` | `answer`: yes, no ("Need a top-up shop?", milestone 17) |
 | | `topup_item_ticked` | `ticked` |
 | | `next_shop_cta_tapped` | `status`: not_started, in_progress, ready, completed |
 | Stock take | `stock_take_started` | |
 | | `stock_item_marked` | `value`: have, gone |
 | | `stock_item_added` | |
-| | `stock_take_saved` | `open_count` |
 | | `stock_take_completed` | `have`, `gone` |
 | Planning | `usual_week_loaded` | `replaced` |
 | | `day_meal_set` | `source`: plan, tonight, home, gap; `weekday` 0–6 (Monday first) |
@@ -32,17 +32,20 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `serves_changed` | `serves` |
 | | `regular_toggled` | `on` |
 | | `unused_stock_warning_shown` | `count` |
-| | `week_confirmed` | `dinners`, `items` |
-| Shop | `shop_started` | `mode`: store, online |
+| | `week_confirmed` | `dinners`, `items` (Next from the plan, in Next shop; nothing is confirmed since milestone 17) |
+| Shop | `shop_started` | `mode`: store, online. First tick, Send to shopper, or Next from the plan |
 | | `shop_item_ticked` | `ticked` |
 | | `online_coming_soon_tapped` | |
 | | `shop_finished` | `got`, `not_got` |
 | Plan dates (milestone 10) | `plan_dates_changed` | `days`: 1–21, `starts_in`: days from today |
-| | `plan_saved` | `step`: 0–3 (Save on any step) |
 | | `shopped_day_changed` | `where`: plan, home; `freed`, `top_up`: counts |
 | Hand over the shop (milestone 11) | `shop_handed_over` | `items`, `method`: share, copy |
 | | `handover_opened` | `from`: home, link |
 | | `handover_banner_shown` | `kind`: ready (shopper), done (planner) |
+| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, stock, idea, web; `from`: home, shop |
+| | `suggestion_explored` | `kind`, `from` ("Explore…" tapped) |
+| | `suggestion_added` | `kind`, `from` (put on a day) |
+| | `use_by_set` | `set`: a date, or cleared |
 | Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: typed or not |
 | | `ideas_shown` | `count` |
 | | `ideas_failed` | `reason`: nothing_found, timeout, unknown |
@@ -73,9 +76,9 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `member_removed` | |
 | | `member_left` | |
 
-Properties beyond the brief (`weekday`, counts on `plan_finished`, `recipe_saved` and import events, `open_count`, `have`/`gone`, `replaced`, `ticked`, `on`) are IDs and counts only.
+Properties beyond the brief (`weekday`, counts on `plan_finished`, `recipe_saved` and import events, `have`/`gone`, `replaced`, `ticked`, `on`) are IDs and counts only.
 
 ## Funnels
 
-- Weekly loop: `stock_take_started → week_confirmed → shop_started → shop_finished → plan_finished`
+- Weekly loop (Next shop from Home; from the tabs `week_confirmed` is skipped): `stock_take_started → week_confirmed → shop_started → shop_finished → plan_finished`
 - Sharing: `invite_opened → invite_link_copied → join_page_viewed → invite_accepted`

@@ -39,7 +39,7 @@ export function IngredientSearchSheet({ visible, title, cat, taken, onPick, onCl
               setQuery('');
               onPick(o.k);
             }}
-            style={{ minHeight: 52, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
+            style={{ minHeight: 52, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
           >
             <Text style={{ fontFamily: font.medium, flexShrink: 1 }}>{o.name}</Text>
             <Text style={{ fontSize: 12, color: colour.muted }}>{o.aisle}</Text>

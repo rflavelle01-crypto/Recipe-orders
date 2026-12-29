@@ -17,35 +17,23 @@ type Props = {
 
 export function Header({ eyebrow, title, back, onNew, children }: Props) {
   return (
-    <View role="banner" style={{ paddingTop: 18, paddingHorizontal: 20, paddingBottom: 8, gap: 10 }}>
+    <View role="banner" style={{ paddingTop: back ? 4 : 16, paddingHorizontal: 20, paddingBottom: 10, gap: 2 }}>
+      {back ? (
+        <Tap accessibilityLabel={back.label} onPress={back.onPress} style={{ minHeight: minTarget, marginLeft: -8, paddingRight: 12, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <BackIcon color={colour.primary} />
+          <Text style={{ fontSize: 17, color: colour.primary }}>Back</Text>
+        </Tap>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {back ? (
-          <Tap
-            accessibilityLabel={back.label}
-            onPress={back.onPress}
-            style={{ width: minTarget, height: minTarget, borderRadius: 22, borderWidth: 1, borderColor: colour.iconButtonBorder, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <BackIcon color={colour.ink} />
-          </Tap>
-        ) : null}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Eyebrow>{eyebrow}</Eyebrow>
-          <Text
-            role="heading"
-            aria-level={1}
-            numberOfLines={1}
-            style={{ fontFamily: font.display, fontSize: 28, lineHeight: 31 }}
-          >
+          <Text role="heading" aria-level={1} numberOfLines={2} style={{ fontFamily: font.display, fontSize: 32, lineHeight: 38 }}>
             {title}
           </Text>
         </View>
         {onNew ? (
-          <Tap
-            onPress={onNew}
-            style={{ minHeight: minTarget, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colour.primary, flexDirection: 'row', alignItems: 'center', gap: 6 }}
-          >
-            <PlusIcon color={colour.surface} />
-            <Text style={{ color: colour.surface, fontFamily: font.semibold, fontSize: 14 }}>New</Text>
+          <Tap accessibilityLabel="New" onPress={onNew} style={{ width: minTarget, height: minTarget, borderRadius: 22, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}>
+            <PlusIcon color={colour.primary} />
           </Tap>
         ) : null}
       </View>

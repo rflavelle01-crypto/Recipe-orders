@@ -51,9 +51,8 @@ test('editing a draft never changes the saved recipe', () => {
 });
 
 test('eyebrow and title', () => {
-  expect(editorEyebrow(true, true)).toBe('New recipe');
-  expect(editorEyebrow(false, true)).toBe('Unsaved changes');
-  expect(editorEyebrow(false, false)).toBe('Recipe');
+  expect(editorEyebrow(true)).toBe('New recipe');
+  expect(editorEyebrow(false)).toBe('Recipe');
   expect(draftName(emptyDraft())).toBe('Untitled recipe');
   expect(draftName({ ...emptyDraft(), name: '  Stew ' })).toBe('Stew');
   expect(recipesEyebrow(8)).toBe('8 recipes');

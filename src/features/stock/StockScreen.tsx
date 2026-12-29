@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
-import { stockItems } from '@/domain';
-import { PlanGate, planRange } from '@/features/plan/PlanGate';
+import { planAction, stepLine, stockItems } from '@/domain';
+import { PlanGate } from '@/features/plan/PlanGate';
 import { StockStep } from '@/features/plan/StockStep';
 import { IngredientSearchSheet } from '@/features/shared/IngredientSearchSheet';
 import { usePlan } from '@/plan/store';
@@ -10,30 +10,36 @@ import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 
 /**
- * Stock tab (agreed, milestone 12): the stock take, on its own tab. Once it's done, the button
- * moves on to planning.
+ * Stock: the stock take. On its own tab it's just the list; from Next shop it's step 1, with Back
+ * and Next (agreed, milestone 17).
  */
 export function StockScreen() {
   const stockSheet = usePlan((s) => s.stockSheet);
-  const { next, save, addStock, closeStockSheet } = usePlan();
+  const guided = usePlan((s) => s.guided);
+  const { next, addStock, closeStockSheet } = usePlan();
   return (
     <PlanGate eyebrow="Stock" title="What's at home?">
       {(p) => {
         const { week, view, cat } = p;
-        const done = week.step > 0;
-        const primary = done
-          ? { label: 'Plan your days', disabled: false, onPress: () => router.navigate('/plan') }
-          : {
-              label: view.action.label,
-              disabled: view.action.disabled,
-              onPress: () => {
-                next();
-                router.navigate('/plan');
-              },
-            };
+        const action = planAction({ ...view.progress, step: 0 });
         return (
           <>
-            <Screen header={<Header eyebrow={`Planning ${planRange(p)}`} title="What's at home?" />} actionBar={<ActionBar primary={primary} secondary={{ label: 'Save', onPress: () => void save() }} />}>
+            <Screen
+              header={<Header eyebrow={guided ? stepLine(0) : 'Stock'} title="What's at home?" back={guided ? { label: 'Back to Home', onPress: () => router.navigate('/') } : undefined} />}
+              actionBar={
+                guided ? (
+                  <ActionBar
+                    primary={{
+                      ...action,
+                      onPress: () => {
+                        next(0);
+                        router.navigate('/plan');
+                      },
+                    }}
+                  />
+                ) : undefined
+              }
+            >
               <StockStep p={p} />
             </Screen>
             <IngredientSearchSheet

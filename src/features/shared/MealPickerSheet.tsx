@@ -9,7 +9,7 @@ import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
 
-const BAG = '#6B4A06';
+const BAG = colour.amberText;
 const tone = { muted: { color: colour.muted }, good: { color: colour.successText, fontFamily: font.semibold }, warn: { color: colour.error } };
 
 type Props = {
@@ -53,7 +53,7 @@ export function MealPickerSheet({ visible, title, dayName, current, note, option
     <Tap
       key={o.id}
       onPress={done(() => onPick(o.id))}
-      style={{ minHeight: 56, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
+      style={{ minHeight: 56, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={{ fontFamily: font.semibold }}>{o.name}</Text>
@@ -71,7 +71,7 @@ export function MealPickerSheet({ visible, title, dayName, current, note, option
         {offerNoMeal(current, query) ? (
           <Tap
             onPress={done(() => onPick(NO_MEAL))}
-            style={{ minHeight: 56, backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+            style={{ minHeight: 56, backgroundColor: colour.amberTint, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
           >
             <BagIcon color={BAG} />
             <Text style={{ flex: 1, fontFamily: font.semibold }}>No meal needed</Text>
@@ -95,14 +95,14 @@ export function MealPickerSheet({ visible, title, dayName, current, note, option
         {query.trim() && !list.length && !top.length ? <Text style={{ fontSize: 14, color: colour.muted, paddingVertical: 4, paddingHorizontal: 2 }}>{noRecipeMatchPicker(query)}</Text> : null}
         <Tap
           onPress={done(onAddNew)}
-          style={{ minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colour.primary, alignItems: 'center', justifyContent: 'center' }}
+          style={{ minHeight: 52, borderRadius: 14, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}
         >
           <Text style={{ color: colour.primary, fontFamily: font.semibold }}>{`+ Add a new recipe for ${dayName}`}</Text>
         </Tap>
         {onIdeas ? (
           <Tap
             onPress={done(() => onIdeas(query.trim()))}
-            style={{ minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: colour.iconButtonBorder, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 }}
+            style={{ minHeight: 52, borderRadius: 14, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 }}
           >
             <Text style={{ fontFamily: font.semibold, textAlign: 'center' }}>{ideasLabel(query)}</Text>
           </Tap>

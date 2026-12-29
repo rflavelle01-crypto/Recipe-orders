@@ -36,7 +36,7 @@ export function HouseholdSection() {
             setSheet('invite');
           }
         }}
-        style={{ minHeight: 64, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        style={{ minHeight: 64, backgroundColor: colour.surface, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
         <View aria-hidden style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colour.background, alignItems: 'center', justifyContent: 'center' }}>
           <PeopleIcon color={colour.ink} />

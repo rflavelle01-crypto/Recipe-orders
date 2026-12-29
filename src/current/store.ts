@@ -9,6 +9,7 @@ import { create } from 'zustand';
 
 import { track } from '@/analytics';
 import { backend } from '@/data';
+import type { CurrentData } from '@/data/backend';
 import {
   addDays,
   changeDay,
@@ -45,6 +46,8 @@ type State = {
   weekStart: string;
   /** Null when no finished plan covers today: "Nothing planned". */
   week: CurrentWeek | null;
+  /** Confirmed plans not over yet, in the order they were finished: for shopping ahead (milestone 16). */
+  ahead: CurrentData[];
   /** The day the meal picker is open for (index in the plan), or null. */
   pickDay: number | null;
 };
@@ -54,6 +57,8 @@ type Actions = {
   load(force?: boolean): Promise<void>;
   /** Home's top-up list: tick a missed item bought, or untick it. */
   toggleTop(k: string): void;
+  /** The same for a confirmed plan that hasn't started yet, from the Shop tab. */
+  toggleAhead(weekId: string, k: string): void;
   /** Opens the picker for a day of the plan (today by default). */
   openPicker(day?: number): void;
   closePicker(): void;
@@ -66,7 +71,7 @@ type Actions = {
   reset(): void;
 };
 
-const initial: State = { status: 'idle', today: '', weekId: '', weekStart: '', week: null, pickDay: null };
+const initial: State = { status: 'idle', today: '', weekId: '', weekStart: '', week: null, ahead: [], pickDay: null };
 
 const todayISO = () => toISODate(todayIn());
 
@@ -137,8 +142,13 @@ export const useCurrent = create<State & Actions>((set, get) => {
       if (s.status !== 'ready' || s.today !== today) set({ status: 'loading', today });
       try {
         await queue;
-        const [c] = await Promise.all([backend().loadCurrent(today), useRecipes.getState().load()]);
-        set({ status: 'ready', today, weekId: c?.weekId ?? '', weekStart: c?.weekStart ?? '', week: c?.week ?? null });
+        const [c, ahead] = await Promise.all([
+          backend().loadCurrent(today),
+          // Home still opens if this fails; the shop keeps what it had.
+          backend().loadAhead(today).catch(() => get().ahead),
+          useRecipes.getState().load(),
+        ]);
+        set({ status: 'ready', today, weekId: c?.weekId ?? '', weekStart: c?.weekStart ?? '', week: c?.week ?? null, ahead });
       } catch {
         if (get().status !== 'ready') set({ status: 'error' });
       }
@@ -151,6 +161,13 @@ export const useCurrent = create<State & Actions>((set, get) => {
       track('topup_item_ticked', { ticked: on });
       const id = get().weekId;
       persist(() => backend().setTopped(id, k, on));
+    },
+
+    toggleAhead(weekId, k) {
+      const on = !get().ahead.find((p) => p.weekId === weekId)?.week.topped[k];
+      set({ ahead: get().ahead.map((p) => (p.weekId === weekId ? { ...p, week: { ...p.week, topped: { ...p.week.topped, [k]: on } } } : p)) });
+      track('topup_item_ticked', { ticked: on });
+      persist(() => backend().setTopped(weekId, k, on));
     },
 
     openPicker: (day) => set({ pickDay: day ?? todayIndex() }),

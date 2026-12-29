@@ -59,7 +59,7 @@ export function MembersSheet({ visible, onClose }: { visible: boolean; onClose: 
         </>
       ) : (
         <>
-          <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16 }}>
+          <View style={{ backgroundColor: colour.surface, borderRadius: 16 }}>
             {members.map((m, i) => (
               <View key={m.userId} style={{ minHeight: 56, paddingVertical: 8, paddingHorizontal: 14, justifyContent: 'center', gap: 2, borderTopWidth: i ? 1 : 0, borderTopColor: colour.divider }}>
                 <Text numberOfLines={1} style={{ fontFamily: font.medium }}>{m.email}</Text>

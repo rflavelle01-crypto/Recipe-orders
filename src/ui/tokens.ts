@@ -1,42 +1,43 @@
 import { Platform } from 'react-native';
 
-/** Visual tokens: docs/design/spec.md section 5. */
+/** Visual tokens: docs/design/spec.md section 5, restyled to Apple's conventions in milestone 17. */
 export const colour = {
-  background: '#F4F5F1',
+  background: '#F2F2F7',
   surface: '#FFFFFF',
-  ink: '#1B1F1D',
-  muted: '#5B635F',
-  border: '#E2E4DE',
-  divider: '#EEF0EB',
-  primary: '#B93A12',
-  success: '#2E6A4E',
-  successTint: '#E7F0EA',
-  successText: '#1F4A36',
-  amberTint: '#FDF0D2',
-  amberBorder: '#F0DCA8',
-  amberText: '#4A3304',
-  error: '#A32D0C',
-  errorTint: '#FBE4DA',
-  infoTint: '#DCE8F7',
-  infoText: '#183B66',
-  darkChip: '#2E3431',
-  checkboxBorder: '#858C87',
-  focus: '#1F5FBF',
-  // From the prototype markup
-  outline: '#C9CDC5',
-  iconButtonBorder: '#DADDD5',
-  disabledBg: '#E2E4DE',
-  scrim: 'rgba(27,31,29,0.45)',
-  toastAccent: '#F7C1AB',
+  ink: '#1C1C1E',
+  muted: '#636366',
+  border: '#E5E5EA',
+  divider: '#E9E9EE',
+  primary: '#1B7A3E',
+  success: '#1B7A3E',
+  successTint: '#E6F4EA',
+  successText: '#17683A',
+  amberTint: '#FFF4E0',
+  amberBorder: '#FFF4E0',
+  amberText: '#7A4300',
+  error: '#C4291C',
+  errorTint: '#FDECEA',
+  infoTint: '#E8F1FD',
+  infoText: '#0B4A8F',
+  checkboxBorder: '#8A8A8E',
+  focus: '#0A66D0',
+  outline: '#D1D1D6',
+  iconButtonBorder: '#E5E5EA',
+  disabledBg: '#E5E5EA',
+  scrim: 'rgba(0,0,0,0.4)',
+  toastAccent: '#8FE0A8',
 } as const;
 
-export const font = {
-  display: 'BricolageGrotesque_700Bold',
-  body: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-} as const;
+/** The device's own font: San Francisco on Apple devices (agreed, milestone 17). */
+export const SYSTEM_FONT = Platform.select({ web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif', default: 'System' });
+
+/**
+ * Weights of the system font. `ui/Text` turns these into a real family and weight; `body` is the
+ * family itself, so text boxes can use it directly.
+ */
+export const font = { display: 'system-bold-display', body: SYSTEM_FONT, medium: 'system-medium', semibold: 'system-semibold', bold: 'system-bold' } as const;
+
+export const WEIGHT: Record<string, '500' | '600' | '700'> = { [font.display]: '700', [font.medium]: '500', [font.semibold]: '600', [font.bold]: '700' };
 
 export const space = { screen: 20, section: 24 } as const;
 
@@ -44,8 +45,5 @@ export const radius = { card: 16, tonight: 20, sheet: 24, pill: 999 } as const;
 
 export const minTarget = 44;
 
-/**
- * Text boxes: the prototype's 15 px, except on the web, where 16 px stops iPhone Safari zooming
- * the page in when a box is tapped (agreed, milestone 8).
- */
-export const inputFontSize = Platform.OS === 'web' ? 16 : 15;
+/** Text boxes: at least 16 px on the web, which stops iPhone Safari zooming in when one is tapped. */
+export const inputFontSize = Platform.OS === 'web' ? 16 : 17;

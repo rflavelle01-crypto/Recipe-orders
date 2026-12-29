@@ -53,7 +53,7 @@ export function nextWeekStatus(p: PlanProgress): NextWeek {
       goTo: 2,
     };
   } else if (p.stepMax >= 1 || p.anyAnswered || p.planned) {
-    r = { state: 'progress', sub: p.step === 0 ? 'Stock take started' : `${p.planned} of ${p.days} days planned`, button: 'Continue', goTo: p.step };
+    r = { state: 'progress', sub: p.step === 0 && !p.planned ? 'Stock take started' : `${p.planned} of ${p.days} days planned`, button: 'Continue', goTo: p.step };
   } else {
     r = { state: 'none', sub: 'Starts with a stock take', button: 'Start', goTo: 0 };
   }
@@ -71,17 +71,17 @@ export function stepSegments(p: Pick<PlanProgress, 'stepMax' | 'unresolved'>, st
   });
 }
 
-export type PlanAction = { label: string; disabled: boolean; secondary?: string };
+export type PlanAction = { label: string; disabled: boolean };
 
-/** The Plan tab's primary action for each step, and its secondary on the stock take. */
+/** The primary action for each step of Next shop. */
 export function planAction(p: PlanProgress): PlanAction {
   switch (p.step) {
     case 0:
       return p.open
-        ? { label: `Next · ${p.open} to check`, disabled: true, secondary: 'Save' }
-        : { label: 'Next: plan your days', disabled: false, secondary: 'Save' };
+        ? { label: `Next · ${p.open} to check`, disabled: true }
+        : { label: 'Next: plan your days', disabled: false };
     case 1:
-      return p.dinners ? { label: `Confirm · ${plural(p.listCount, 'item', 'items')}`, disabled: false } : { label: 'Add a dinner first', disabled: true };
+      return p.dinners ? { label: `Next: shop · ${plural(p.listCount, 'item', 'items')}`, disabled: false } : { label: 'Add a dinner first', disabled: true };
     case 2: {
       const notGot = p.listCount - p.ticked;
       return { label: notGot ? `Finish shop · ${notGot} not got` : 'Finish shop', disabled: false };
@@ -89,7 +89,7 @@ export function planAction(p: PlanProgress): PlanAction {
     case 3:
       return p.unresolved
         ? { label: `Sort ${plural(p.unresolved, 'dinner', 'dinners')} to finish`, disabled: true }
-        : { label: 'Done · set the plan', disabled: false };
+        : { label: 'Done', disabled: false };
   }
 }
 
@@ -105,11 +105,8 @@ export function planHint(planned: number): string {
 
 export const STEP_TITLES = ["What's at home?", 'Plan your days', 'Shop', 'Anything missing?'] as const;
 
-/** Each step's label in the Plan step bar: "Step 2 of 4: Week, current". */
-export function stepBarLabel(i: number, step: PlanStep, stepMax: PlanStep): string {
-  const state = i === step ? 'current' : i <= stepMax ? 'done' : 'not started yet';
-  return `Step ${i + 1} of 4: ${STEP_NAMES[i]}, ${state}`;
-}
+/** Next shop's place in the steps: "Step 2 of 4". */
+export const stepLine = (step: PlanStep) => `Step ${step + 1} of 4`;
 
 /** The Plan tab's dot note while the plan is past the stock take, e.g. "in progress: Week". */
 export function planDotNote(step: PlanStep): string | null {

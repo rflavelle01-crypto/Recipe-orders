@@ -26,9 +26,9 @@ export const PARENT_TAB: Record<string, string> = { tonight: 'index', recipes: '
 /** Dots and their screen-reader notes, keyed by tab id. */
 export type TabDots = Partial<Record<TabId, string>>;
 
-type Props = BottomTabBarProps & { dots: TabDots };
+type Props = BottomTabBarProps & { dots: TabDots; /** A tab was tapped (rather than a screen sending you there). */ onTab?: () => void };
 
-export function TabBar({ state, navigateToTab, dots }: Props) {
+export function TabBar({ state, navigateToTab, dots, onTab }: Props) {
   const insets = useSafeAreaInsets();
   const shown = state.routes[state.index]?.name ?? '';
   const currentRoute = PARENT_TAB[shown] ?? shown;
@@ -52,7 +52,10 @@ export function TabBar({ state, navigateToTab, dots }: Props) {
               current={current ? 'page' : undefined}
               accessibilityState={{ selected: current }}
               accessibilityLabel={note ? `${label}, ${note}` : label}
-              onPress={() => navigateToTab(r.key)}
+              onPress={() => {
+                onTab?.();
+                navigateToTab(r.key);
+              }}
               style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 }}
             >
               <View style={{ position: 'relative' }}>
@@ -60,11 +63,11 @@ export function TabBar({ state, navigateToTab, dots }: Props) {
                 {note ? (
                   <View
                     aria-hidden
-                    style={{ position: 'absolute', top: -2, right: -6, width: 10, height: 10, borderRadius: 5, backgroundColor: colour.primary, borderWidth: 2, borderColor: colour.surface }}
+                    style={{ position: 'absolute', top: -2, right: -6, width: 10, height: 10, borderRadius: 5, backgroundColor: colour.error, borderWidth: 2, borderColor: colour.surface }}
                   />
                 ) : null}
               </View>
-              <Text style={{ fontSize: 12, fontFamily: font.semibold, color: tint }}>{label}</Text>
+              <Text style={{ fontSize: 11, fontFamily: font.medium, color: tint }}>{label}</Text>
             </Tap>
           );
         })}

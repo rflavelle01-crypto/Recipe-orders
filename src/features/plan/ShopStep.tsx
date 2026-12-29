@@ -4,9 +4,12 @@ import { Platform, Share, View } from 'react-native';
 
 import { track } from '@/analytics';
 import { DEMO } from '@/data/mode';
-import { byAisle, packText, plural, shopProgress, shopRows, type ShopRow } from '@/domain';
+import { byAisle, packText, plural, recipeIdea, shopProgress, shopRows, stockSuggestion, weekDemand, type ShopRow } from '@/domain';
 import { useCurrent } from '@/current/store';
-import { useCurrentView } from '@/features/current/useCurrentView';
+import { useShopNeeds } from '@/features/current/useCurrentView';
+import { SuggestCard, type SuggestRow } from '@/features/shared/SuggestCard';
+import { useSuggestInput } from '@/features/shared/useSuggestions';
+import { useSuggest } from '@/suggest/store';
 import { useHousehold } from '@/household/store';
 import { appUrl } from '@/lib/appUrl';
 import { myId, usePlan } from '@/plan/store';
@@ -22,8 +25,7 @@ import type { PlanView } from './usePlanView';
 export const SHOP_HINT = 'Tick each item as it goes in the trolley. Leave anything you can’t get.';
 export const NOTHING_TO_BUY = 'Nothing to buy. Everything this week needs is already at home.';
 
-const DASHED = '#A9AFA9';
-const TICKED_ROW = '#F6F8F5';
+const TICKED_ROW = colour.surface;
 
 const canShare = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
 
@@ -64,18 +66,23 @@ function SendToShopper({ items }: { items: number }) {
   }
 
   return (
-    <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 10 }}>
+    <View style={{ backgroundColor: colour.surface, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 10 }}>
       <Text style={{ fontSize: 14, lineHeight: 20 }}>{sent ? `Sent to ${other.email}. Their Home shows the list.` : `${other.email} doing the shop?`}</Text>
       <SheetButton kind="outline" label={sent ? 'Send again' : 'Send to shopper'} onPress={() => void send()} />
     </View>
   );
 }
 
-/** Ticks a Shop row: on the plan's list, on what this week still needs, or both. */
+/** Ticks a Shop row: on the plan's list, on what confirmed dinners still need, or both. */
 function tickRow(r: ShopRow) {
   const to = !r.on;
   if (r.plan && !!usePlan.getState().week?.ticked[r.key] !== to) usePlan.getState().tick(r.key);
-  if (r.thisWeek && !!useCurrent.getState().week?.topped[r.key] !== to) useCurrent.getState().toggleTop(r.key);
+  const cur = useCurrent.getState();
+  for (const n of r.needs) {
+    if (n.on === to) continue;
+    if (n.weekId === cur.weekId) cur.toggleTop(n.k);
+    else cur.toggleAhead(n.weekId, n.k);
+  }
 }
 
 /** The shop, ticked off aisle by aisle: progress, then the items. */
@@ -83,7 +90,7 @@ export function ShopList({ rows }: { rows: ShopRow[] }) {
   const ticks = shopProgress(rows);
   return (
     <>
-      <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>
+      <View style={{ backgroundColor: colour.surface, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>
         <Text role="status" aria-live="polite" style={{ fontSize: 14, fontFamily: font.semibold }}>{ticks.label}</Text>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: colour.border, overflow: 'hidden' }}>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: colour.success, width: `${ticks.pct}%` }} />
@@ -95,7 +102,7 @@ export function ShopList({ rows }: { rows: ShopRow[] }) {
       {byAisle(rows).map((g) => (
         <View key={g.aisle} style={{ gap: 8 }}>
           <Eyebrow size={13} role="heading" aria-level={2}>{g.aisle}</Eyebrow>
-          <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
             {g.items.map((it, i) => {
               const on = it.on;
               return (
@@ -124,37 +131,62 @@ export function ShopList({ rows }: { rows: ShopRow[] }) {
   );
 }
 
-/** Step 3: the shop, with anything this week's dinners still need (milestone 15). */
+/** While you're shopping (agreed, milestone 18): a dinner from what's at home, and another idea to explore. */
+function DinnerIdeas() {
+  const input = useSuggestInput();
+  if (!input) return null;
+  const stock = stockSuggestion(input);
+  const idea = recipeIdea(input, stock?.recipe.id);
+  const { show, explore } = useSuggest.getState();
+  const rows: SuggestRow[] = [];
+  if (stock) rows.push({ key: 'stock', label: 'From your stock', title: stock.recipe.name, note: stock.note, onPress: () => show({ recipeId: stock.recipe.id, kind: 'stock', from: 'shop' }) });
+  if (idea) {
+    rows.push({ key: 'idea', label: 'Something different', title: idea.recipe.name, note: [idea.recipe.time, plural(idea.recipe.ings.length, 'ingredient', 'ingredients')].filter(Boolean).join(' · '), onPress: () => show({ recipeId: idea.recipe.id, kind: 'idea', from: 'shop' }) });
+    rows.push({ key: 'explore', title: 'Explore more like this', link: true, onPress: () => explore('idea', 'shop', [], `something like ${idea.recipe.name}`) });
+  }
+  if (!rows.length) return null;
+  return (
+    <View role="region" aria-label="Dinner ideas" style={{ gap: 8 }}>
+      <Eyebrow size={13} role="heading" aria-level={2}>Dinner ideas</Eyebrow>
+      <SuggestCard rows={rows} />
+    </View>
+  );
+}
+
+/** Step 3: the shop, with anything confirmed dinners still need (milestones 15 and 16). */
 export function ShopStep({ p }: { p: PlanView }) {
   const online = usePlan((s) => s.online);
   const { view, week } = p;
-  const needed = useCurrentView().topUp;
-  const rows = shopRows(view.list, week.ticked, needed, p.cat);
+  const { needs } = useShopNeeds();
+  const demand = weekDemand(week.days, view.book);
+  const rows = shopRows(view.list, week.ticked, needs, p.cat, (k) => week.carry.includes(k) && !demand.has(k));
 
   return (
     <View style={{ gap: 16 }}>
       <SendToShopper items={rows.length} />
-      <View role="group" aria-label="How are you shopping?" style={{ flexDirection: 'row', gap: 8 }}>
-        <Tap pressed onPress={() => {}} style={{ flex: 1, minHeight: 60, borderRadius: 14, borderWidth: 2, borderColor: colour.ink, backgroundColor: colour.ink, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-          <Text style={{ fontFamily: font.semibold, color: colour.surface }}>In store</Text>
-          <Text style={{ fontSize: 12, color: colour.border }}>Tick as you shop</Text>
+      <View role="group" aria-label="How are you shopping?" style={{ flexDirection: 'row', gap: 2, padding: 2, borderRadius: 14, backgroundColor: colour.border }}>
+        <Tap pressed onPress={() => {}} style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+          <Text style={{ fontFamily: font.semibold }}>In store</Text>
+          <Text style={{ fontSize: 12, color: colour.muted }}>Tick as you shop</Text>
         </Tap>
         <Tap
           pressed={false}
           // Greyed out and announced as unavailable, but a tap still says it's coming (prototype).
           unavailable
           onPress={online}
-          style={{ flex: 1, minHeight: 60, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: colour.outline, backgroundColor: colour.divider, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+          style={{ flex: 1, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 }}
         >
           <Text style={{ fontFamily: font.semibold, color: colour.muted }}>Online</Text>
           <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>Coming soon</Text>
         </Tap>
       </View>
 
+      <DinnerIdeas />
+
       <ShopList rows={rows} />
 
       {rows.length === 0 ? (
-        <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderStyle: 'dashed', borderColor: DASHED, borderRadius: 14, padding: 14 }}>
+        <View style={{ backgroundColor: colour.surface, borderRadius: 14, padding: 14 }}>
           <Text style={{ fontSize: 14, color: colour.muted }}>{NOTHING_TO_BUY}</Text>
         </View>
       ) : null}

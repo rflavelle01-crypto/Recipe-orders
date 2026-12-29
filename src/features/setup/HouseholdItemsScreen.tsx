@@ -37,7 +37,7 @@ export function HouseholdItemsScreen() {
       >
         <View style={{ gap: 10 }}>
           <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Ticked items go on every shop. Tap one to change it.</Text>
-          <View role="list" style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, overflow: 'hidden' }}>
+          <View role="list" style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
             {regulars.map((r, i) => (
               <View role="listitem" key={r.k} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderTopColor: colour.divider }}>
                 <Tap
@@ -71,13 +71,22 @@ function ItemSheet({ editing, onClose, onChange }: { editing: Editing | null; on
   const isNew = !e?.k;
   const valid = !!e && e.label.trim().length > 0 && e.packLabel.trim().length > 0;
 
-  async function save() {
+  /** Closing keeps the changes to an item you already have (milestone 17). A new one waits for Add. */
+  function close() {
+    const was = e?.k ? usePlan.getState().regulars.find((r) => r.k === e.k) : undefined;
+    if (e && was && (was.label !== e.label.trim() || was.packLabel !== e.packLabel.trim() || was.on !== e.on)) {
+      if (valid) void usePlan.getState().saveRegular({ ...e, label: e.label.trim(), packLabel: e.packLabel.trim() });
+      else showToast(`${was.label} not changed. It needs a name and how much.`);
+    }
+    onClose();
+  }
+  async function add() {
     if (!e || !valid) return;
     setBusy(true);
     const ok = await usePlan.getState().saveRegular(e);
     setBusy(false);
     if (ok) {
-      showToast(isNew ? `${e.label.trim()} added` : 'Saved');
+      showToast(`${e.label.trim()} added`);
       onClose();
     }
   }
@@ -93,7 +102,7 @@ function ItemSheet({ editing, onClose, onChange }: { editing: Editing | null; on
   }
 
   return (
-    <BottomSheet visible={!!e} title={isNew ? 'Add a household item' : 'Change household item'} onClose={onClose}>
+    <BottomSheet visible={!!e} title={isNew ? 'Add a household item' : 'Change household item'} onClose={close}>
       {e ? (
         <View style={{ gap: 12 }}>
           <View style={{ gap: 6 }}>
@@ -110,7 +119,7 @@ function ItemSheet({ editing, onClose, onChange }: { editing: Editing | null; on
             </View>
             <Text style={{ flex: 1, fontFamily: font.medium }}>On every shop</Text>
           </Tap>
-          <SheetButton label={isNew ? 'Add' : 'Save'} disabled={!valid || busy} onPress={() => void save()} />
+          {isNew ? <SheetButton label="Add" disabled={!valid || busy} onPress={() => void add()} /> : null}
           {isNew ? null : <SheetButton kind="danger" label="Remove" disabled={busy} onPress={() => void remove()} />}
         </View>
       ) : null}

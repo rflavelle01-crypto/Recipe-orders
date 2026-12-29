@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { carryLine, formatQty, stepFor, stockRowSub, type Catalogue, type StockAnswer, type StockSeed } from '@/domain';
+import { addDays, carryLine, formatDay, formatQty, fromISODate, stepFor, stockRowSub, todayIn, toISODate, type Catalogue, type StockAnswer, type StockSeed } from '@/domain';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { SheetButton } from '@/ui/SheetButton';
 import { Stepper } from '@/ui/Stepper';
@@ -12,7 +12,7 @@ import { colour, font } from '@/ui/tokens';
 
 import type { PlanView } from './usePlanView';
 
-export const STOCK_INTRO = 'What you have comes off the shop. Tap an item to change how much is left.';
+export const STOCK_INTRO = 'What you have comes off the shop. Tap an item to change how much is left or add a use-by date.';
 
 const seg = (on: boolean, value: StockAnswer) =>
   on
@@ -97,10 +97,12 @@ export function StockStep({ p }: { p: PlanView }) {
 function QtySheet({ item, cat, onClose }: { item: StockSeed | null; cat: Catalogue; onClose: () => void }) {
   const [q, setQ] = useState(0);
   const [k, setK] = useState<string | null>(null);
+  const [useBy, setUseBy] = useState<string | null>(null);
   // A different item opens with its own amount.
   if (item && item.k !== k) {
     setK(item.k);
     setQ(item.q);
+    setUseBy(item.useBy ?? null);
   }
   if (!item && k) setK(null);
   const c = item ? cat[item.k] : undefined;
@@ -111,6 +113,15 @@ function QtySheet({ item, cat, onClose }: { item: StockSeed | null; cat: Catalog
   const change = (next: number) => {
     setQ(next);
     if (item) usePlan.getState().setQty(item.k, next);
+  };
+  // The next seven days, plus a date already set outside them.
+  const today = todayIn();
+  const dates = Array.from({ length: 7 }, (_, i) => toISODate(addDays(today, i)));
+  if (useBy && !dates.includes(useBy)) dates.push(useBy);
+  const dateLabel = (iso: string) => (iso === dates[0] ? 'Today' : iso === dates[1] ? 'Tomorrow' : formatDay(fromISODate(iso)));
+  const pickDate = (iso: string | null) => {
+    setUseBy(iso);
+    if (item) usePlan.getState().setUseBy(item.k, iso);
   };
   return (
     <BottomSheet visible={!!item} title={label} onClose={onClose}>
@@ -127,6 +138,22 @@ function QtySheet({ item, cat, onClose }: { item: StockSeed | null; cat: Catalog
             lessDisabled={q <= step}
             moreDisabled={false}
           />
+        </View>
+        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Use by</Text>
+        <View role="group" aria-label={`${label}: use by`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[null, ...dates].map((iso) => {
+            const on = iso === useBy;
+            return (
+              <Tap
+                key={iso ?? 'none'}
+                pressed={on}
+                onPress={() => pickDate(iso)}
+                style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: on ? colour.primary : colour.surface }}
+              >
+                <Text style={{ fontSize: 14, fontFamily: font.medium, color: on ? colour.surface : colour.ink }}>{iso ? dateLabel(iso) : 'No date'}</Text>
+              </Tap>
+            );
+          })}
         </View>
         <SheetButton
           kind="outline"

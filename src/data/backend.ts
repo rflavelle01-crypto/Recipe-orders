@@ -74,6 +74,8 @@ export interface Backend {
   addStock(weekId: string, item: StockSeed): Promise<void>;
   /** Live stock (milestone 13): how much of something is left. */
   setStockQty(weekId: string, k: string, q: number): Promise<void>;
+  /** Its use-by date, or null for none (milestone 18). */
+  setStockUseBy(weekId: string, k: string, useBy: string | null): Promise<void>;
   setRegular(weekId: string, k: string, on: boolean): Promise<void>;
   setStep(weekId: string, step: number, stepMax: number): Promise<void>;
   /** A shop-list tick: an ingredient key, or `rg_<regular>`. */

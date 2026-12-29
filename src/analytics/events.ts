@@ -13,6 +13,9 @@ export type GapChoice = 'swapped' | 'later' | 'without';
 export type ImportMethod = 'link' | 'photo' | 'manual';
 export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'unknown';
 
+/** use_up: Home's "Use it up". stock, idea: Shop's two. web: one found by exploring. */
+export type SuggestionKind = 'use_up' | 'stock' | 'idea' | 'web';
+
 type None = Record<string, never>;
 
 export type EventMap = {
@@ -44,6 +47,11 @@ export type EventMap = {
   ideas_shown: { count: number };
   ideas_failed: { reason: 'nothing_found' | 'timeout' | 'unknown' };
   idea_chosen: { position: number };
+  // Dinner suggestions (milestone 18)
+  suggestion_opened: { kind: SuggestionKind; from: 'home' | 'shop' };
+  suggestion_explored: { kind: SuggestionKind; from: 'home' | 'shop' };
+  suggestion_added: { kind: SuggestionKind; from: 'home' | 'shop' };
+  use_by_set: { set: boolean };
   // Live stock and Cooked (milestone 13)
   stock_qty_changed: { up: boolean };
   dinner_cooked: { weekday: number };

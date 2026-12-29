@@ -436,6 +436,17 @@ These replace the matching parts of the prototype and of the milestones above.
 - **Tonight from the plan.** With no finished plan covering today, Home and Tonight show today's dinner from the plan being made. It's changed on the Plan tab.
 - **Look.** Closer to Apple's own apps: the device's system font, large titles, white grouped lists on light grey, one green accent, status as plain coloured text. No uppercase labels, dashed boxes, dark cards or arrows in buttons. The tokens below are the current ones.
 
+### Use it up, and dinner ideas while shopping (agreed, milestone 18)
+
+- **Use-by dates.** Tapping an item in Stock also offers "Use by": No date, Today, Tomorrow, or one of the five days after. It's optional and saves on the tap. The row then reads "200g · Use by Tue 5 Jan". A date carries over to the next stock take, unless more of that item was bought.
+- **Use it up (Home, under Tonight).** Shows when something at home is due within three days and no dinner planned by then uses it: "Baby spinach · use by Tue 5 Jan", the recipe that uses it and needs least buying, and "Have 4 of 6 · need 2 things". Food past its date isn't suggested. **Explore other ideas** looks online for dinners using that food. With no recipe for it, only the online link shows.
+- **Dinner ideas (Shop, above the list).** Two dinners that aren't already coming up:
+  - **From your stock**: the dinner that needs least buying on top of what's at home; food due soon counts first.
+  - **Something different**: another of your recipes, a new one each day. **Explore more like this** looks online for similar dinners.
+- **Choosing one** opens a sheet: what's at home, what to buy, and "Which day?" with the next seven days and the rest of the plan (for Use it up, only up to the use-by date). The day's plan, the shopping list and Undo all follow. An online dinner is imported and checked as usual, then asks which day.
+- Exploring sends only the food's name, or the recipe's name, to the ideas search.
+- Reminders were considered and left out for now.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.

@@ -17,6 +17,7 @@ import {
   type Regular,
   type StockSeed,
   setStockQty,
+  setStockUseBy,
   swapDay,
 } from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
@@ -58,9 +59,9 @@ const todayISO = () => toISODate(todayIn());
 const iso = (start: string, i: number) => toISODate(addDays(fromISODate(start), i));
 const endOf = (w: { weekStart: string; days: unknown[] }) => iso(w.weekStart, w.days.length - 1);
 
-/** The preview plans next week, starting from the prototype's sample stock take. */
+/** The preview plans next week, starting from the prototype's sample stock take. The spinach is due the day after tomorrow. */
 function freshPlan(): StoredPlan {
-  return { weekStart: toISODate(addDays(mondayOf(todayIn()), 7)), week: newPlanWeek(LEFTOVERS.map((l) => ({ ...l })), [], REGULARS) };
+  return { weekStart: toISODate(addDays(mondayOf(todayIn()), 7)), week: newPlanWeek(LEFTOVERS.map((l) => ({ ...l, ...(l.k === 'spinach' ? { useBy: toISODate(addDays(todayIn(), 2)) } : {}) })), [], REGULARS) };
 }
 
 async function readPlan(): Promise<StoredPlan> {
@@ -250,6 +251,9 @@ export const demoBackend: Backend = {
   },
   async setStockQty(_weekId, k, q) {
     await changePlan((w) => ({ ...w, ...setStockQty(w.stock, w.extra, k, q) }));
+  },
+  async setStockUseBy(_weekId, k, useBy) {
+    await changePlan((w) => ({ ...w, ...setStockUseBy(w.stock, w.extra, k, useBy) }));
   },
   async setRegular(_weekId, k, on) {
     await changePlan((w) => ({ ...w, regularsOn: { ...w.regularsOn, [k]: on } }));

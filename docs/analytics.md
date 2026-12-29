@@ -42,6 +42,10 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Hand over the shop (milestone 11) | `shop_handed_over` | `items`, `method`: share, copy |
 | | `handover_opened` | `from`: home, link |
 | | `handover_banner_shown` | `kind`: ready (shopper), done (planner) |
+| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, stock, idea, web; `from`: home, shop |
+| | `suggestion_explored` | `kind`, `from` ("Explore…" tapped) |
+| | `suggestion_added` | `kind`, `from` (put on a day) |
+| | `use_by_set` | `set`: a date, or cleared |
 | Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: typed or not |
 | | `ideas_shown` | `count` |
 | | `ideas_failed` | `reason`: nothing_found, timeout, unknown |

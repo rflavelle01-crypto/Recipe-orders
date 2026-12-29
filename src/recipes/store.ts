@@ -43,8 +43,11 @@ export type RecipesSheet = 'add' | 'link' | 'photo' | 'ing' | 'unsaved' | null;
 export type Pending = { type: 'open'; id: string } | { type: 'add' } | { type: 'list' } | null;
 
 /** Where a new recipe goes once saved: started from the picker's "+ Add a new recipe for Tuesday". */
-/** `plan`: a day of the week being planned. `cur`: tonight, in the current week. */
-export type ReturnTo = { ctx: 'plan' | 'cur'; day: number };
+/**
+ * `plan`: a day of the week being planned. `cur`: tonight, in the current week. `suggest`: choose the
+ * day once it's saved (dinner suggestions, milestone 18; `day` isn't used).
+ */
+export type ReturnTo = { ctx: 'plan' | 'cur' | 'suggest'; day: number };
 
 type ReturnHandler = (rt: ReturnTo, recipe: Recipe) => void;
 const onReturn = new Map<ReturnTo['ctx'], ReturnHandler>();

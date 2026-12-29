@@ -21,6 +21,8 @@ import {
   recipeBook,
   todayIn,
   toISODate,
+  dueText,
+  firstToUse,
   tonightLink,
   tonightName,
   weekdayIndex,
@@ -33,6 +35,9 @@ import { LoadFailed } from '@/features/current/LoadFailed';
 import { useCurrentView, type CurrentView } from '@/features/current/useCurrentView';
 import { useCalendar } from '@/plan/calendar';
 import { usePlanView, type PlanView } from '@/features/plan/usePlanView';
+import { SuggestCard } from '@/features/shared/SuggestCard';
+import { useSuggestInput } from '@/features/shared/useSuggestions';
+import { useSuggest } from '@/suggest/store';
 import { useHousehold } from '@/household/store';
 import { myId, usePlan } from '@/plan/store';
 import { SheetButton } from '@/ui/SheetButton';
@@ -81,6 +86,7 @@ export function HomeScreen() {
       <View style={{ gap: 24, paddingTop: 4 }}>
         {status === 'error' ? <LoadFailed /> : null}
         <TonightCard v={v} ready={status === 'ready'} />
+        <UseItUpCard />
         {coming.length ? (
           <Section title="Coming up">
             <ComingUp v={v} days={coming} />
@@ -110,6 +116,33 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </Eyebrow>
       {children}
     </View>
+  );
+}
+
+/** Food close to its use-by date, and a dinner that uses it (agreed, milestone 18). */
+function UseItUpCard() {
+  const input = useSuggestInput();
+  const found = input ? firstToUse(input) : null;
+  if (!input || !found) return null;
+  const { item, suggestion: s } = found;
+  const label = input.cat[item.k]?.label ?? item.k;
+  return (
+    <Section title="Use it up">
+      <SuggestCard
+        rows={[
+          ...(s
+            ? [{ key: 'recipe', label: `${label} · ${dueText(item.useBy, input.today)}`, title: s.recipe.name, note: s.note, onPress: () => useSuggest.getState().show({ recipeId: s.recipe.id, kind: 'use_up', from: 'home', until: item.useBy }) }]
+            : []),
+          {
+            key: 'explore',
+            label: s ? undefined : `${label} · ${dueText(item.useBy, input.today)}`,
+            title: s ? 'Explore other ideas' : 'Explore dinners that use it',
+            link: true,
+            onPress: () => useSuggest.getState().explore('use_up', 'home', [label], ''),
+          },
+        ]}
+      />
+    </Section>
   );
 }
 

@@ -9,11 +9,13 @@ import { planDotNote } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { TonightPicker } from '@/features/current/TonightPicker';
 import { useShopNeeds } from '@/features/current/useCurrentView';
+import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
 import { useIdeas } from '@/ideas/store';
 import { useCalendar } from '@/plan/calendar';
 import { usePlan } from '@/plan/store';
 import { useDraftDirty, useRecipes } from '@/recipes/store';
+import { useSuggest } from '@/suggest/store';
 import { PARENT_TAB, TabBar, TABS, type TabDots } from '@/ui/TabBar';
 import { colour } from '@/ui/tokens';
 
@@ -46,6 +48,7 @@ export default function TabsLayout() {
       useCurrent.getState().reset();
       useCalendar.getState().reset();
       useIdeas.getState().reset();
+      useSuggest.getState().close();
     }
     loadedFor.current = householdId;
     void usePlan.getState().load();
@@ -74,6 +77,7 @@ export default function TabsLayout() {
       {/* Tonight's meal picker opens from Home and from Tonight. */}
       <TonightPicker />
       <IdeasSheet />
+      <SuggestSheet />
       <ConsentBanner />
     </>
   );

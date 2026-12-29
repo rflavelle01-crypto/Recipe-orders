@@ -49,6 +49,7 @@ import {
   type Regular,
   type StockAnswer,
   setStockQty,
+  setStockUseBy,
 } from '@/domain';
 import { useSession } from '@/auth/session';
 import { useCurrent } from '@/current/store';
@@ -121,6 +122,8 @@ type Actions = {
   answer(k: string, value: StockAnswer): void;
   /** Live stock (milestone 13): how much is left. Nothing left marks it Gone. */
   setQty(k: string, q: number): void;
+  /** Its use-by date (ISO), or null for none (milestone 18). */
+  setUseBy(k: string, useBy: string | null): void;
   openStockSheet(): void;
   closeStockSheet(): void;
   addStock(k: string): void;
@@ -403,6 +406,13 @@ export const usePlan = create<State & Actions>((set, get) => {
       track('stock_qty_changed', { up: q > before });
     },
 
+    setUseBy(k, useBy) {
+      const w = week();
+      setWeek(setStockUseBy(w.stock, w.extra, k, useBy));
+      track('use_by_set', { set: !!useBy });
+      persist(() => backend().setStockUseBy(id(), k, useBy));
+    },
+
     openStockSheet: () => set({ stockSheet: true }),
     closeStockSheet: () => set({ stockSheet: false }),
 
@@ -515,7 +525,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       const view = derivePlanWeek(w, k);
       if (view.progress.unresolved || get().finishing) return;
       const { carry, missed } = finishPlan(view.gaps, w.fixes);
-      const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat) });
+      const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat), useBy: Object.fromEntries(view.items.map((i) => [i.k, i.useBy])) });
       const toast = finishedToast(get().weekStart, w.days.length);
       set({ finishing: true });
       try {

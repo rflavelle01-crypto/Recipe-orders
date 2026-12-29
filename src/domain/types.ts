@@ -39,7 +39,8 @@ export type Day = { meal: Meal; serves: number; bought?: { meal: Meal; serves: n
 
 export type Regular = { k: string; label: string; packLabel: string; on: boolean };
 
-export type StockSeed = { k: string; q: number; note: string };
+/** Something at home. `useBy`: an ISO date, if one's been set (milestone 18). */
+export type StockSeed = { k: string; q: number; note: string; useBy?: string };
 
 export type Catalogue = Record<string, CatalogueItem>;
 export type RecipeBook = Record<string, Recipe>;

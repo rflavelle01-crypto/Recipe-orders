@@ -63,7 +63,7 @@ describe('step 1: stock take', () => {
   test('header, rows and the counter', async () => {
     await stockTake();
     expect(screen.getByText('Step 1 of 4')).toBeTruthy();
-    expect(screen.getByText('What you have comes off the shop. Tap an item to change how much is left.')).toBeTruthy();
+    expect(screen.getByText('What you have comes off the shop. Tap an item to change how much is left or add a use-by date.')).toBeTruthy();
     expect(screen.getByText('5 to check')).toBeTruthy();
     expect(screen.getByText('225g · Unopened · pasta was skipped')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next · 5 to check' })).toBeDisabled?.();

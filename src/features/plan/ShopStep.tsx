@@ -4,9 +4,12 @@ import { Platform, Share, View } from 'react-native';
 
 import { track } from '@/analytics';
 import { DEMO } from '@/data/mode';
-import { byAisle, packText, plural, shopProgress, shopRows, weekDemand, type ShopRow } from '@/domain';
+import { byAisle, packText, plural, recipeIdea, shopProgress, shopRows, stockSuggestion, weekDemand, type ShopRow } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { useShopNeeds } from '@/features/current/useCurrentView';
+import { SuggestCard, type SuggestRow } from '@/features/shared/SuggestCard';
+import { useSuggestInput } from '@/features/shared/useSuggestions';
+import { useSuggest } from '@/suggest/store';
 import { useHousehold } from '@/household/store';
 import { appUrl } from '@/lib/appUrl';
 import { myId, usePlan } from '@/plan/store';
@@ -128,6 +131,28 @@ export function ShopList({ rows }: { rows: ShopRow[] }) {
   );
 }
 
+/** While you're shopping (agreed, milestone 18): a dinner from what's at home, and another idea to explore. */
+function DinnerIdeas() {
+  const input = useSuggestInput();
+  if (!input) return null;
+  const stock = stockSuggestion(input);
+  const idea = recipeIdea(input, stock?.recipe.id);
+  const { show, explore } = useSuggest.getState();
+  const rows: SuggestRow[] = [];
+  if (stock) rows.push({ key: 'stock', label: 'From your stock', title: stock.recipe.name, note: stock.note, onPress: () => show({ recipeId: stock.recipe.id, kind: 'stock', from: 'shop' }) });
+  if (idea) {
+    rows.push({ key: 'idea', label: 'Something different', title: idea.recipe.name, note: [idea.recipe.time, plural(idea.recipe.ings.length, 'ingredient', 'ingredients')].filter(Boolean).join(' · '), onPress: () => show({ recipeId: idea.recipe.id, kind: 'idea', from: 'shop' }) });
+    rows.push({ key: 'explore', title: 'Explore more like this', link: true, onPress: () => explore('idea', 'shop', [], `something like ${idea.recipe.name}`) });
+  }
+  if (!rows.length) return null;
+  return (
+    <View role="region" aria-label="Dinner ideas" style={{ gap: 8 }}>
+      <Eyebrow size={13} role="heading" aria-level={2}>Dinner ideas</Eyebrow>
+      <SuggestCard rows={rows} />
+    </View>
+  );
+}
+
 /** Step 3: the shop, with anything confirmed dinners still need (milestones 15 and 16). */
 export function ShopStep({ p }: { p: PlanView }) {
   const online = usePlan((s) => s.online);
@@ -155,6 +180,8 @@ export function ShopStep({ p }: { p: PlanView }) {
           <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>Coming soon</Text>
         </Tap>
       </View>
+
+      <DinnerIdeas />
 
       <ShopList rows={rows} />
 

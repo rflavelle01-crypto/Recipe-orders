@@ -1,4 +1,5 @@
 /** The stock take. */
+import { formatDay, fromISODate } from './dates';
 import { formatQty, listJoin, plural } from './format';
 import type { Catalogue, Pantry, StockAnswer, StockSeed } from './types';
 
@@ -40,10 +41,10 @@ export function anyAnswered(answers: Answers): boolean {
   return Object.values(answers).some((v) => !!v);
 }
 
-/** A stock row's second line: "250g · Half a bag, opened Thursday". */
+/** A stock row's second line: "250g · Half a bag, opened Thursday", or "250g · Use by Tue 5 Jan". */
 export function stockRowSub(item: StockSeed, cat: Catalogue): string {
   const c = cat[item.k];
-  return `${formatQty(item.q, c?.unit ?? '')} · ${item.note}`;
+  return `${formatQty(item.q, c?.unit ?? '')} · ${item.useBy ? `Use by ${formatDay(fromISODate(item.useBy))}` : item.note}`;
 }
 
 /** Home's stock line: "4 items at home · 1 to check", or "5 items to check". */
@@ -68,6 +69,12 @@ function listJoinLabels(keys: readonly string[], cat: Catalogue): string {
  */
 export function setStockQty(stock: readonly StockSeed[], extra: readonly StockSeed[], k: string, q: number): { stock: StockSeed[]; extra: StockSeed[] } {
   const put = (items: readonly StockSeed[]) => items.map((i) => (i.k === k ? { ...i, q } : i));
+  return { stock: put(stock), extra: put(extra) };
+}
+
+/** A use-by date for something at home, or none (agreed, milestone 18). */
+export function setStockUseBy(stock: readonly StockSeed[], extra: readonly StockSeed[], k: string, useBy: string | null): { stock: StockSeed[]; extra: StockSeed[] } {
+  const put = (items: readonly StockSeed[]) => items.map((i) => (i.k === k ? { ...i, useBy: useBy ?? undefined } : i));
   return { stock: put(stock), extra: put(extra) };
 }
 

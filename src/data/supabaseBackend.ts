@@ -60,7 +60,7 @@ type WeekRow = {
   handed_over_by: string | null;
   shop_done_by: string | null;
   week_days: DayRow[];
-  stock_items: { ingredient_id: string; qty: number; note: string; status: 'have' | 'gone' | null; added_by_user: boolean; position: number; updated_at: string }[];
+  stock_items: { ingredient_id: string; qty: number; note: string; use_by: string | null; status: 'have' | 'gone' | null; added_by_user: boolean; position: number; updated_at: string }[];
   week_regulars: { regular_id: string; on: boolean }[];
   carry_over: { ingredient_id: string }[];
   shopping_ticks: { item_key: string; ticked: boolean }[];
@@ -213,7 +213,7 @@ export const supabaseBackend: Backend = {
       supabase
         .from('weeks')
         .select(
-          `id,week_start,day_count,plan_step,plan_step_max,handed_over_by,shop_done_by,week_days(${DAY_COLS}),stock_items(ingredient_id,qty,note,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)`,
+          `id,week_start,day_count,plan_step,plan_step_max,handed_over_by,shop_done_by,week_days(${DAY_COLS}),stock_items(ingredient_id,qty,note,use_by,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)`,
         )
         .eq('id', weekId)
         .single<WeekRow>(),
@@ -230,7 +230,7 @@ export const supabaseBackend: Backend = {
 
     // Seeded rows first in their order, then items added by hand in the order they were added.
     const items = [...w.stock_items].sort((a, b) => a.position - b.position || a.updated_at.localeCompare(b.updated_at));
-    const seed = (i: WeekRow['stock_items'][number]): StockSeed => ({ k: i.ingredient_id, q: Number(i.qty), note: i.note });
+    const seed = (i: WeekRow['stock_items'][number]): StockSeed => ({ k: i.ingredient_id, q: Number(i.qty), note: i.note, ...(i.use_by ? { useBy: i.use_by } : {}) });
     const answers: Answers = {};
     for (const i of items) if (i.status) answers[i.ingredient_id] = i.status;
     const ticked: Ticks = {};
@@ -294,6 +294,10 @@ export const supabaseBackend: Backend = {
     must(await supabase.from('stock_items').update({ qty: q, updated_at: new Date().toISOString() }).eq('week_id', weekId).eq('ingredient_id', k));
   },
 
+  async setStockUseBy(weekId, k, useBy) {
+    must(await supabase.from('stock_items').update({ use_by: useBy }).eq('week_id', weekId).eq('ingredient_id', k));
+  },
+
   async setRegular(weekId, k, on) {
     must(await supabase.from('week_regulars').upsert({ week_id: weekId, regular_id: k, on }, { onConflict: 'week_id,regular_id' }));
   },
@@ -324,7 +328,7 @@ export const supabaseBackend: Backend = {
         p_week: weekId,
         p_missed: missed,
         p_carry: carry,
-        p_stock: stock.map((s) => ({ ingredient_id: s.k, qty: s.q, note: s.note })),
+        p_stock: stock.map((s) => ({ ingredient_id: s.k, qty: s.q, note: s.note, use_by: s.useBy ?? null })),
       }),
     );
   },

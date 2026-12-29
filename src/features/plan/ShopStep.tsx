@@ -4,9 +4,9 @@ import { Platform, Share, View } from 'react-native';
 
 import { track } from '@/analytics';
 import { DEMO } from '@/data/mode';
-import { byAisle, packText, plural, shopProgress, shopRows, type ShopRow } from '@/domain';
+import { byAisle, packText, plural, shopProgress, shopRows, weekDemand, type ShopRow } from '@/domain';
 import { useCurrent } from '@/current/store';
-import { useCurrentView } from '@/features/current/useCurrentView';
+import { useShopNeeds } from '@/features/current/useCurrentView';
 import { useHousehold } from '@/household/store';
 import { appUrl } from '@/lib/appUrl';
 import { myId, usePlan } from '@/plan/store';
@@ -71,11 +71,16 @@ function SendToShopper({ items }: { items: number }) {
   );
 }
 
-/** Ticks a Shop row: on the plan's list, on what this week still needs, or both. */
+/** Ticks a Shop row: on the plan's list, on what confirmed dinners still need, or both. */
 function tickRow(r: ShopRow) {
   const to = !r.on;
   if (r.plan && !!usePlan.getState().week?.ticked[r.key] !== to) usePlan.getState().tick(r.key);
-  if (r.thisWeek && !!useCurrent.getState().week?.topped[r.key] !== to) useCurrent.getState().toggleTop(r.key);
+  const cur = useCurrent.getState();
+  for (const n of r.needs) {
+    if (n.on === to) continue;
+    if (n.weekId === cur.weekId) cur.toggleTop(n.k);
+    else cur.toggleAhead(n.weekId, n.k);
+  }
 }
 
 /** The shop, ticked off aisle by aisle: progress, then the items. */
@@ -124,12 +129,13 @@ export function ShopList({ rows }: { rows: ShopRow[] }) {
   );
 }
 
-/** Step 3: the shop, with anything this week's dinners still need (milestone 15). */
+/** Step 3: the shop, with anything confirmed dinners still need (milestones 15 and 16). */
 export function ShopStep({ p }: { p: PlanView }) {
   const online = usePlan((s) => s.online);
   const { view, week } = p;
-  const needed = useCurrentView().topUp;
-  const rows = shopRows(view.list, week.ticked, needed, p.cat);
+  const { needs } = useShopNeeds();
+  const demand = weekDemand(week.days, view.book);
+  const rows = shopRows(view.list, week.ticked, needs, p.cat, (k) => week.carry.includes(k) && !demand.has(k));
 
   return (
     <View style={{ gap: 16 }}>

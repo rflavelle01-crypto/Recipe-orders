@@ -425,7 +425,8 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 - Whatever this week's dinners still need, after a swap or missed last time, is ordinary shopping: it's in the Shop tab's one list, by aisle, with "For Thu". It has no list of its own there. An ingredient the next plan also needs is one row, with a pack for each, and one tick for both.
 - With no plan confirmed yet, Shop shows those items ("Shopping for this week's dinners") with the usual ticks and progress, then "Confirm your plan to add its shopping here." and **Go to Plan**. The Shop tab has its dot while any are left to buy.
 - Home's top-up list stays, and ticks match in both places.
-- A swap in a confirmed plan that hasn't started yet joins the shop when that plan starts.
+- **Shopping ahead (agreed, milestone 16):** confirmed plans that start later are part of the same list straight away, with the date ("For Tue 5 Jan"). The heading then reads "Shopping for your confirmed dinners". Home's top-up list stays this week's only.
+- An item put on the next plan's list by "Buy later" is the same pack this week's dinner is waiting for, so it's counted once.
 
 ### Dinner ideas online (agreed, milestone 14)
 

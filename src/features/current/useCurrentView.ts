@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { addDays, DAYS, emptyWeek, fromISODate, recipeBook, tonight, topUpList, weekdayIndex, weekProgress, type CurrentWeek } from '@/domain';
+import { addDays, aheadNeeds, DAYS, emptyWeek, fromISODate, recipeBook, todayIn, toISODate, tonight, topUpList, weekdayIndex, weekProgress, type CurrentWeek, type ShopNeed } from '@/domain';
 import { todayIndex, useCurrent } from '@/current/store';
 import { useRecipes } from '@/recipes/store';
 
@@ -22,3 +22,15 @@ export function useCurrentView() {
 }
 
 export type CurrentView = ReturnType<typeof useCurrentView>;
+
+/** What confirmed dinners still need, for the Shop tab: this week's, then plans that start later (milestone 16). */
+export function useShopNeeds(): { needs: ShopNeed[]; ahead: boolean } {
+  const { topUp, cat, recipes } = useCurrentView();
+  const weekId = useCurrent((s) => s.weekId);
+  const plans = useCurrent((s) => s.ahead);
+  const day = toISODate(todayIn());
+  return useMemo(() => {
+    const later = aheadNeeds(plans, fromISODate(day), recipeBook(recipes), cat);
+    return { needs: [...topUp.map((n) => ({ ...n, weekId })), ...later], ahead: later.length > 0 };
+  }, [topUp, weekId, plans, day, recipes, cat]);
+}

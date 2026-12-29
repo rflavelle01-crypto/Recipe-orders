@@ -110,6 +110,18 @@ const fromDay = (d: Day) => ({
   serves: d.serves,
 });
 
+const CURRENT_COLS = `id,week_start,day_count,week_days(${DAY_COLS},cooked_at),missed_items(ingredient_id,position,topped_up_at)` as const;
+
+/** A finished plan from its row. */
+function toCurrent(row: CurrentRow): CurrentData {
+  const missed = [...row.missed_items].sort((a, b) => a.position - b.position);
+  const topped: Record<string, boolean> = {};
+  for (const m of missed) if (m.topped_up_at) topped[m.ingredient_id] = true;
+  const cooked: Record<number, boolean> = {};
+  for (const d of row.week_days) if (d.cooked_at) cooked[d.weekday] = true;
+  return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped, cooked } };
+}
+
 function must<T>(r: { data: T | null; error: unknown }): T {
   if (r.error) throw r.error;
   return r.data as T;
@@ -382,7 +394,7 @@ export const supabaseBackend: Backend = {
     const row = must(
       await supabase
         .from('weeks')
-        .select(`id,week_start,day_count,week_days(${DAY_COLS},cooked_at),missed_items(ingredient_id,position,topped_up_at)`)
+        .select(CURRENT_COLS)
         .eq('household_id', householdId)
         .lte('week_start', today)
         .gte('week_end', today)
@@ -392,12 +404,22 @@ export const supabaseBackend: Backend = {
         .maybeSingle<CurrentRow>(),
     );
     if (!row) return null;
-    const missed = [...row.missed_items].sort((a, b) => a.position - b.position);
-    const topped: Record<string, boolean> = {};
-    for (const m of missed) if (m.topped_up_at) topped[m.ingredient_id] = true;
-    const cooked: Record<number, boolean> = {};
-    for (const d of row.week_days) if (d.cooked_at) cooked[d.weekday] = true;
-    return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped, cooked } };
+    return toCurrent(row);
+  },
+
+  async loadAhead(today) {
+    const householdId = useSession.getState().householdId;
+    if (!householdId) throw new Error('No household');
+    const rows = must(
+      await supabase
+        .from('weeks')
+        .select(CURRENT_COLS)
+        .eq('household_id', householdId)
+        .gte('week_end', today)
+        .in('status', ['current', 'past'])
+        .order('finished_at', { ascending: true, nullsFirst: true }),
+    ) as CurrentRow[];
+    return rows.map(toCurrent);
   },
 
   async startCurrent(today) {

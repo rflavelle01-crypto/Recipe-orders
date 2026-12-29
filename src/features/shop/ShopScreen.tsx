@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { track } from '@/analytics';
 import { useCurrent } from '@/current/store';
 import { shopRows } from '@/domain';
-import { useCurrentView } from '@/features/current/useCurrentView';
+import { useCurrentView, useShopNeeds } from '@/features/current/useCurrentView';
 import { GapsStep } from '@/features/plan/GapsStep';
 import { MealPicker } from '@/features/plan/MealPicker';
 import { PlanGate, planRange } from '@/features/plan/PlanGate';
@@ -29,8 +29,9 @@ export const SHOP_NOT_READY = 'Confirm your plan to make the shopping list.';
 export function ShopScreen({ fromLink }: { fromLink?: boolean } = {}) {
   const finishing = usePlan((s) => s.finishing);
   const { next, save, goTo } = usePlan();
-  // What this week's dinners still need is part of the shop (agreed, milestone 15).
-  const now = useCurrentView();
+  // What confirmed dinners still need is part of the shop (agreed, milestones 15 and 16).
+  const { cat } = useCurrentView();
+  const { needs, ahead } = useShopNeeds();
   useOnFocus(() => void useCurrent.getState().load(true));
   const ready = () => {
     const w = usePlan.getState().week;
@@ -43,11 +44,11 @@ export function ShopScreen({ fromLink }: { fromLink?: boolean } = {}) {
     <PlanGate eyebrow="Shop" title="Shop" onReady={ready}>
       {(p) => {
         const { week, view } = p;
-        if (week.stepMax < 2 && now.topUp.length) {
+        if (week.stepMax < 2 && needs.length) {
           return (
-            <Screen header={<Header eyebrow="Shopping for this week’s dinners" title="Shop" />}>
+            <Screen header={<Header eyebrow={ahead ? 'Shopping for your confirmed dinners' : 'Shopping for this week’s dinners'} title="Shop" />}>
               <View style={{ gap: 16 }}>
-                <ShopList rows={shopRows([], {}, now.topUp, now.cat)} />
+                <ShopList rows={shopRows([], {}, needs, cat)} />
                 <Text style={{ color: colour.muted, lineHeight: 21 }}>{SHOP_THIS_WEEK}</Text>
                 <SheetButton kind="outline" label="Go to Plan" onPress={() => router.navigate('/plan')} />
               </View>

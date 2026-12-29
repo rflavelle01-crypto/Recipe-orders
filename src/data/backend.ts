@@ -93,6 +93,8 @@ export interface Backend {
    * one finished last. A plan finished early waits for its first day.
    */
   loadCurrent(today: string): Promise<CurrentData | null>;
+  /** Finished plans not over by `today`, in the order they were finished: for shopping ahead (milestone 16). */
+  loadAhead(today: string): Promise<CurrentData[]>;
   /**
    * Choosing tonight's dinner when no finished plan covers today: starts a one-day plan for it.
    * Null if the plan being made covers today (it's finished from the Plan tab).

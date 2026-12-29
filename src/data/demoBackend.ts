@@ -186,6 +186,12 @@ async function changeWeek(n: number, fn: (w: StoredWeek) => StoredWeek) {
   await save(WEEKS_KEY, weeks);
 }
 
+const toCurrent = (w: StoredWeek, n: number): CurrentData => ({
+  weekId: `preview-${w.weekStart}-${n}`,
+  weekStart: w.weekStart,
+  week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped }, cooked: { ...w.cooked } },
+});
+
 export const demoBackend: Backend = {
   async loadKitchen() {
     cache ??= await read();
@@ -304,7 +310,11 @@ export const demoBackend: Backend = {
       await save(WEEKS_KEY, weeks);
     }
     if (!w) return null;
-    return { weekId: `preview-${w.weekStart}-${weeks.indexOf(w)}`, weekStart: w.weekStart, week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped }, cooked: { ...w.cooked } } };
+    return toCurrent(w, weeks.indexOf(w));
+  },
+  async loadAhead(today) {
+    weeks ??= await readWeeks();
+    return weeks.map(toCurrent).filter((_, n) => endOf(weeks![n]!) >= today);
   },
   async startCurrent(today) {
     weeks ??= await readWeeks();

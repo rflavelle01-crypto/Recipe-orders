@@ -7,7 +7,7 @@ import { useCurrent } from '@/current/store';
 import { setBackend } from '@/data';
 import type { CurrentData } from '@/data/backend';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
-import { todayIn, toISODate } from '@/domain';
+import { addDays, todayIn, toISODate } from '@/domain';
 import { HouseholdItemsScreen } from '@/features/setup/HouseholdItemsScreen';
 import { SetupScreen } from '@/features/setup/SetupScreen';
 import { ShopScreen } from '@/features/shop/ShopScreen';
@@ -115,4 +115,17 @@ test('Shop lists what this week’s dinners still need, before a new plan is con
   });
   expect(screen.getByText('1 of 1 got')).toBeTruthy();
   expect(setTopped).toHaveBeenCalledWith('w', 'coconut', true);
+});
+
+test('Shop includes confirmed plans that start later (milestone 16)', async () => {
+  const later: CurrentData = { weekId: 'later', weekStart: toISODate(addDays(todayIn(), 3)), week: { days: [{ meal: 'thai', serves: 2 }], missed: ['coconut'], topped: {} } };
+  const setTopped = jest.fn(async () => {});
+  setBackend({ ...demoBackend, loadCurrent: async () => null, loadAhead: async () => [later], setTopped });
+  await wrap(<ShopScreen />);
+  expect(await screen.findByText('Shopping for your confirmed dinners')).toBeTruthy();
+  await act(async () => {
+    await fireEvent.press(screen.getByRole('checkbox', { name: /For \w{3} \d+ \w{3}/ }));
+  });
+  expect(screen.getByText('1 of 1 got')).toBeTruthy();
+  expect(setTopped).toHaveBeenCalledWith('later', 'coconut', true);
 });

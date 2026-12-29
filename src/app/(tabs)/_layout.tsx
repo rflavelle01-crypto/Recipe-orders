@@ -60,7 +60,7 @@ export default function TabsLayout() {
   return (
     <>
       <Tabs
-        tabBar={(props) => <TabBar {...props} dots={dots} />}
+        tabBar={(props) => <TabBar {...props} dots={dots} onTab={() => usePlan.getState().setGuided(false)} />}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colour.background } }}
       >
         {TABS.map((t) => (

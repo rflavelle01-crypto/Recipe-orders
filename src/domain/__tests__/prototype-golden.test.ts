@@ -91,14 +91,14 @@ const curMonday = (s: ProtoState) => addDays(FIRST_MONDAY, 7 * s.curNo);
 
 /**
  * Agreed copy changes since the prototype. Milestone 10 (plan any dates): "Week" becomes "Days",
- * and buttons no longer say "week".
+ * and buttons no longer say "week". Milestone 17: nothing to confirm and no Save buttons.
  */
 const AGREED: Record<string, string> = {
   Week: 'Days',
   'Next: plan the week': 'Next: plan your days',
-  'Done · set this week': 'Done · set the plan',
+  'Done · set this week': 'Done',
 };
-const agreed = (s: string) => AGREED[s] ?? s.replace(/^Confirm week · /, 'Confirm · ');
+const agreed = (s: string) => AGREED[s] ?? s.replace(/^Confirm week · /, 'Next: shop · ');
 
 describe.each(scenarios)('prototype scenario %s', (_name, f) => {
   const s = f.state;
@@ -116,7 +116,7 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
   });
 
   test('Plan tab action bar', () => {
-    expect(v.action).toEqual({ label: agreed(f.cta!.label), disabled: f.cta!.disabled, ...(f.cta!.secondary ? { secondary: f.cta!.secondary } : {}) });
+    expect(v.action).toEqual({ label: agreed(f.cta!.label), disabled: f.cta!.disabled });
   });
 
   test('stock take', () => {

@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
-import { addDays, formatRange, formatShort, mondayOf, todayIn } from '@/domain';
+import { addDays, formatShort, mondayOf, todayIn } from '@/domain';
 import { PlanFlow } from '@/test/PlanFlow';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -62,8 +62,8 @@ async function weekStep() {
 describe('step 1: stock take', () => {
   test('header, rows and the counter', async () => {
     await stockTake();
-    expect(screen.getByText(`Planning ${formatRange(monday, addDays(monday, 6))}`)).toBeTruthy();
-    expect(screen.getByText("Check what's left from this week, and add anything else in the cupboard. What you have comes off next week's list.")).toBeTruthy();
+    expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    expect(screen.getByText('What you have comes off the shop. Tap an item to change how much is left.')).toBeTruthy();
     expect(screen.getByText('5 to check')).toBeTruthy();
     expect(screen.getByText('225g · Unopened · pasta was skipped')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next · 5 to check' })).toBeDisabled?.();
@@ -98,12 +98,11 @@ describe('step 1: stock take', () => {
     expect(names()).toEqual(['stock_take_started', 'stock_item_added']);
   });
 
-  test('Save keeps progress and goes Home', async () => {
+  test('nothing to save: no Save button, and Back goes Home (agreed, milestone 17)', async () => {
     await stockTake();
-    await press('Save');
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    await press('Back to Home');
     expect(mockNavigate).toHaveBeenCalledWith('/');
-    expect(useToast.getState().text).toBe('Stock take saved');
-    expect(events).toContainEqual(['stock_take_saved', { open_count: 5 }]);
   });
 
   test('answers and the step are kept', async () => {
@@ -124,7 +123,6 @@ test('live stock: change how much is left, or used up (agreed, milestone 13)', a
   await press('50g less');
   await press('50g less');
   expect(screen.getByLabelText('Chorizo ring: 125g left')).toBeTruthy();
-  await act(async () => press('Save amount'));
   expect(screen.getByText(/^125g · /)).toBeTruthy();
   expect(usePlan.getState().week!.answers.chorizo).toBe('have');
   expect(events).toContainEqual(['stock_qty_changed', { up: false }]);
@@ -163,7 +161,7 @@ describe('step 2: plan the week', () => {
     expect(screen.getByRole('button', { name: new RegExp(`^${tuesday}: Chicken fajitas, 25 min.*\\. Change$`) })).toBeTruthy();
     expect(screen.getByText('Uses soured cream from home')).toBeTruthy();
     expect(screen.getByText('Tap a day to change it.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Confirm · \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Next: shop · \d+ items$/ })).toBeTruthy();
     expect(events).toContainEqual(['day_meal_set', { source: 'plan', weekday: 1 }]);
 
     await act(() => useToast.getState().runUndo());
@@ -229,17 +227,16 @@ describe('step 2: plan the week', () => {
     expect(events).toContainEqual(['regular_toggled', { on: false }]);
   });
 
-  test('Confirm week moves on to the shop', async () => {
+  test('Next moves on to the shop; Back returns to the plan, and Next is still there', async () => {
     await weekStep();
     await act(() => usePlan.getState().loadUsual());
-    await press(/^Confirm · /);
+    await press(/^Next: shop · /);
     expect(mockNavigate).toHaveBeenLastCalledWith('/shop');
     expect(screen.getByRole('heading', { name: 'Shop' })).toBeTruthy();
     expect(events).toContainEqual(['week_confirmed', { dinners: 6, items: expect.any(Number) }]);
-    // Back on the Plan tab, the button goes to the list it made.
     await act(() => usePlan.getState().goTo(1));
     expect(screen.getByText('Plan your days')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Go to shop · / })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Next: shop · / })).toBeTruthy();
   });
 
   test('+ Add a new recipe puts it on that day once saved', async () => {

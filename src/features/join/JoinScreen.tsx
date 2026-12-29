@@ -96,7 +96,7 @@ export function JoinScreen() {
             Join to share one meal planner: the week’s dinners, recipes, stock take and shopping list. You’ll both see and change the same plan.
           </Text>
           {signedIn && state?.hasOwn ? (
-            <View style={{ backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder, borderRadius: 12, padding: 12 }}>
+            <View style={{ backgroundColor: colour.amberTint, borderRadius: 12, padding: 12 }}>
               <Text style={{ color: colour.amberText, fontSize: 14, lineHeight: 20 }}>
                 You’ll leave the planner you use now. Its recipes and plans will be deleted.
               </Text>

@@ -33,8 +33,8 @@ export function SetupScreen() {
 
   return (
     <Screen header={<Header eyebrow="Set once, change any time" title="My setup" />}>
-      <View style={{ gap: 10 }}>
-        <Row Icon={RecipesIcon} title="Recipes" sub={plural(recipes.length, 'recipe', 'recipes')} onPress={() => router.navigate('/recipes')} />
+      <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
+        <Row first Icon={RecipesIcon} title="Recipes" sub={plural(recipes.length, 'recipe', 'recipes')} onPress={() => router.navigate('/recipes')} />
         <Row Icon={StockIcon} title="Household items" sub={`${plural(regulars.length, 'item', 'items')} · ${regulars.filter((r) => r.on).length} on every shop`} onPress={() => router.navigate('/items')} />
         <Row Icon={RepeatIcon} title="Usual week" sub={`${usualCount} of 7 days set`} onPress={() => router.navigate('/usual')} />
       </View>
@@ -47,11 +47,11 @@ export function SetupScreen() {
   );
 }
 
-function Row({ Icon, title, sub, onPress }: { Icon: ComponentType<{ color: string }>; title: string; sub: string; onPress: () => void }) {
+function Row({ Icon, title, sub, first, onPress }: { first?: boolean; Icon: ComponentType<{ color: string }>; title: string; sub: string; onPress: () => void }) {
   return (
     <Tap
       onPress={onPress}
-      style={{ minHeight: 64, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: radius.card, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+      style={{ minHeight: 64, borderTopWidth: first ? 0 : 1, borderTopColor: colour.divider, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
     >
       <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colour.background, alignItems: 'center', justifyContent: 'center' }}>
         <Icon color={colour.ink} />

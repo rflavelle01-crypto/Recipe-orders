@@ -15,7 +15,7 @@ export function UnsavedSheet() {
     <BottomSheet visible={visible} title={unsavedTitle(draft)} onClose={closeSheet}>
       <View style={{ gap: 10 }}>
         <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{unsavedLine(draft)}</Text>
-        <SheetButton label="Save changes" onPress={() => void unsavedSave()} />
+        <SheetButton label={draft.id ? 'Save changes' : 'Add recipe'} onPress={() => void unsavedSave()} />
         <SheetButton kind="danger" label="Discard changes" onPress={unsavedDiscard} />
         <SheetButton kind="text" label="Keep editing" onPress={closeSheet} />
       </View>

@@ -41,7 +41,7 @@ export function IdeasSheet() {
                   key={idea.url}
                   accessibilityLabel={`${idea.name}, ${sub}${uses ? `, ${uses}` : ''}. Import it`}
                   onPress={() => choose(idea)}
-                  style={{ minHeight: 56, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, gap: 2 }}
+                  style={{ minHeight: 56, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, gap: 2 }}
                 >
                   <Text style={{ fontFamily: font.semibold }}>{idea.name}</Text>
                   <Text style={{ fontSize: 12, color: colour.muted }}>{sub}</Text>

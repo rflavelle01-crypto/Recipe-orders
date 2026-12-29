@@ -19,7 +19,7 @@ export function AddRecipeSheet() {
     <BottomSheet visible={visible} title="Add a recipe" onClose={closeSheet}>
       <View style={{ gap: 8 }}>
         {options.map((o) => (
-          <Tap key={o.id} onPress={o.go} style={{ minHeight: 64, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Tap key={o.id} onPress={o.go} style={{ minHeight: 64, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View aria-hidden style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colour.errorTint, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: colour.primary, fontFamily: font.bold }}>{o.mark}</Text>
             </View>

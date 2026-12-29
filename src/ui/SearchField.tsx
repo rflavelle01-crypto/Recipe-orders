@@ -20,7 +20,7 @@ export function SearchField({ value, onChange, label, placeholder }: { value: st
         autoCorrect={false}
         inputMode="search"
         enterKeyHint="search"
-        style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colour.outline, backgroundColor: colour.surface, paddingLeft: 42, paddingRight: 14, fontSize: inputFontSize, fontFamily: font.body, color: colour.ink }}
+        style={{ minHeight: 48, borderRadius: 12, backgroundColor: colour.border, paddingLeft: 42, paddingRight: 14, fontSize: inputFontSize, fontFamily: font.body, color: colour.ink }}
       />
     </View>
   );

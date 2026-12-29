@@ -20,13 +20,13 @@ export type EventMap = {
   tab_viewed: { tab: TabId };
   // Home
   home_tonight_opened: None;
+  topup_prompt_answered: { answer: 'yes' | 'no' };
   topup_item_ticked: { ticked: boolean };
   next_shop_cta_tapped: { status: NextShopStatus };
   // Stock take
   stock_take_started: None;
   stock_item_marked: { value: 'have' | 'gone' };
   stock_item_added: None;
-  stock_take_saved: { open_count: number };
   stock_take_completed: { have: number; gone: number };
   // Planning
   usual_week_loaded: { replaced: boolean };
@@ -38,7 +38,6 @@ export type EventMap = {
   week_confirmed: { dinners: number; items: number };
   // Plan dates and shopped days (milestone 10)
   plan_dates_changed: { days: number; starts_in: number };
-  plan_saved: { step: number };
   shopped_day_changed: { where: 'plan' | 'home'; freed: number; top_up: number };
   // Dinner ideas online (milestone 14)
   ideas_searched: { have: number; wish: boolean };

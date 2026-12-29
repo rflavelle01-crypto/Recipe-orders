@@ -289,7 +289,7 @@ describe('next week status', () => {
   test.each([
     [{}, 'Not started', 'Starts with a stock take', 'Start'],
     [{ anyAnswered: true }, 'In progress', 'Stock take started', 'Continue'],
-    [{ planned: 1 }, 'In progress', 'Stock take started', 'Continue'],
+    [{ planned: 1 }, 'In progress', '1 of 7 days planned', 'Continue'],
     [{ step: 1, stepMax: 1, planned: 3 }, 'In progress', '3 of 7 days planned', 'Continue'],
     [{ step: 2, stepMax: 2, listCount: 22 }, 'Ready to shop', '22 items on the list', 'Go shopping'],
     [{ step: 2, stepMax: 2, listCount: 22, ticked: 19 }, 'Ready to shop', '19 of 22 got so far', 'Continue'],

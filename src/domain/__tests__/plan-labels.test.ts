@@ -1,17 +1,12 @@
 /** Plan tab labels added in milestone 4 (prototype renderVals: steps, tabs, picker). */
-import { noRecipeMatchPicker, planDotNote, STEP_TITLES, stepBarLabel } from '..';
+import { noRecipeMatchPicker, planDotNote, STEP_TITLES, stepLine, type PlanStep } from '..';
 
 test('step titles', () => {
   expect(STEP_TITLES).toEqual(["What's at home?", 'Plan your days', 'Shop', 'Anything missing?']);
 });
 
-test('step bar labels say which steps are done, current or still to come', () => {
-  expect([0, 1, 2, 3].map((i) => stepBarLabel(i, 1, 2))).toEqual([
-    'Step 1 of 4: Stock, done',
-    'Step 2 of 4: Days, current',
-    'Step 3 of 4: Shop, done',
-    'Step 4 of 4: Gaps, not started yet',
-  ]);
+test('Next shop says which step you are on', () => {
+  expect([0, 1, 2, 3].map((i) => stepLine(i as PlanStep))).toEqual(['Step 1 of 4', 'Step 2 of 4', 'Step 3 of 4', 'Step 4 of 4']);
 });
 
 test('the Plan tab dot shows from the Days step on', () => {

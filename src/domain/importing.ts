@@ -18,7 +18,7 @@ export type ImportMethod = 'link' | 'photo';
 export const URL_HELP = 'Works with most recipe sites, e.g. BBC Good Food.';
 export const URL_EMPTY = 'Paste a recipe link first.';
 export const URL_INVALID = 'That doesn’t look like a link. It should start with https://';
-export const LINK_NOTE = 'Imported from the link. Check the amounts, then save.';
+export const LINK_NOTE = 'Imported from the link. Check the amounts, then add it.';
 export const PHOTO_NOTE = 'Read from your photo. Check every amount before saving.';
 
 /** Why an import failed, in words (new copy, milestone 7). */

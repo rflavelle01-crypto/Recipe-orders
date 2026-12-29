@@ -68,7 +68,7 @@ async function daysStep() {
 describe('the Plan calendar (agreed, milestone 12)', () => {
   test('opens on the plan’s week; tapping a later day takes the plan to it', async () => {
     await daysStep();
-    expect(screen.getByText('Planning 21–27 Dec')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 4')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Next week' })).toBeTruthy();
     expect(screen.getAllByText('Tap to add a dinner')).toHaveLength(7);
 
@@ -76,7 +76,7 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     await act(async () => press('Next week'));
     expect(screen.getByRole('heading', { name: '28 Dec–3 Jan' })).toBeTruthy();
     await act(async () => press('Monday 28 Dec: Nothing planned, Tap to add a dinner'));
-    expect(await screen.findByText('Planning 21–28 Dec')).toBeTruthy();
+    expect(usePlan.getState().week!.days).toHaveLength(8);
     expect(events).toContainEqual(['plan_dates_changed', { days: 8, starts_in: 6 }]);
     expect(screen.getByRole('heading', { name: 'Monday 28 Dec' })).toBeTruthy();
     await act(async () => press(/^Chicken fajitas/));
@@ -84,7 +84,7 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     expect(screen.getByRole('button', { name: 'Monday 28 Dec, Planned' })).toBeTruthy();
   });
 
-  test('Confirm drops empty days at either end and opens the list', async () => {
+  test('finishing the shop drops empty days at either end', async () => {
     await daysStep();
     await act(async () => {
       usePlan.getState().openPicker(1);
@@ -94,25 +94,27 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
       usePlan.getState().openPicker(3);
       usePlan.getState().pick('thai');
     });
-    await act(async () => press(/^Confirm · /));
+    await act(async () => press(/^Next: shop · /));
+    await act(async () => press(/^Finish shop · /));
+    await act(() => planSaved());
     expect(usePlan.getState().weekStart).toBe('2026-12-22');
     expect(usePlan.getState().week!.days).toHaveLength(3);
     expect(mockNavigate).toHaveBeenLastCalledWith('/shop');
     expect(events).toContainEqual(['week_confirmed', { dinners: 2, items: expect.any(Number) }]);
-    expect(await screen.findByText('Shopping for 22–24 Dec')).toBeTruthy();
+    expect(usePlan.getState().week!.step).toBe(3);
   });
 
-  test('this week: days shopped for are Confirmed; past days are view only; a coming one can change', async () => {
+  test('this week: days shopped for are Shopped; past days are view only; a coming one can change', async () => {
     await daysStep();
     await act(async () => press('Previous week'));
     expect(screen.getByRole('heading', { name: 'This week' })).toBeTruthy();
     // Monday 14 Dec is past; Tuesday 15 Dec is today.
-    expect(screen.getByRole('button', { name: 'Monday 14 Dec, Confirmed' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Tuesday 15 Dec, today, Confirmed' })).toBeTruthy();
-    expect(screen.getAllByText('Confirmed').length).toBeGreaterThanOrEqual(7);
+    expect(screen.getByRole('button', { name: 'Monday 14 Dec, Shopped' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tuesday 15 Dec, today, Shopped' })).toBeTruthy();
+    expect(screen.getAllByText('Shopped').length).toBeGreaterThanOrEqual(7);
 
     // Changing one: what isn’t used goes to the next stock take, what’s needed to the top-up list.
-    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese, .*Confirmed\. Change$/));
+    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese, .*Shopped\. Change$/));
     expect(screen.getByRole('heading', { name: 'Thursday 17 Dec' })).toBeTruthy();
     await act(async () => press(/^Halloumi wraps/));
     await act(() => planSaved());
@@ -125,19 +127,11 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toMatchObject({ q: 500 });
   });
 
-  test('Save works on every step and goes Home', async () => {
-    await daysStep();
-    await act(async () => press('Save'));
-    await act(() => planSaved());
-    expect(mockNavigate).toHaveBeenCalledWith('/');
-    expect(useToast.getState().text).toBe('Plan saved');
-    expect(events).toContainEqual(['plan_saved', { step: 1 }]);
-  });
 });
 
 describe('changing a day from Home', () => {
   test('Coming up shows the next seven days from every plan: saved plan days as Planned (fix after milestone 14)', async () => {
-    // The plan being made starts Mon 21 Dec. Plan Monday and Tuesday and save, without confirming.
+    // The plan being made starts Mon 21 Dec. Plan Monday and Tuesday and leave it there.
     await act(async () => {
       await usePlan.getState().load();
       const s = usePlan.getState();
@@ -149,8 +143,8 @@ describe('changing a day from Home', () => {
     });
     await wrap(<HomeScreen />);
     await screen.findByText('Thai green curry');
-    // Wed 16 to Sun 20 from this week (Confirmed), then Mon 21 and Tue 22 from the plan.
-    expect(screen.getByRole('button', { name: /^Wednesday 16 Dec: .*, Confirmed\. Change$/ })).toBeTruthy();
+    // Wed 16 to Sun 20 from this week (Shopped), then Mon 21 and Tue 22 from the plan.
+    expect(screen.getByRole('button', { name: /^Wednesday 16 Dec: .*, Shopped\. Change$/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Monday 21 Dec: Chicken fajitas, Planned\. Change$/ })).toBeTruthy();
     // Tuesday 22 Dec has nothing planned yet: not listed.
     expect(screen.queryByRole('button', { name: /^Tuesday 22 Dec/ })).toBeNull();
@@ -167,7 +161,7 @@ describe('changing a day from Home', () => {
     // Today is Tuesday: Wednesday to Sunday can still change.
     expect(screen.getByLabelText('Coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Monday 14 Dec/ })).toBeNull();
-    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese, Confirmed\. Change$/));
+    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese, Shopped\. Change$/));
     expect(screen.getByText('Thursday 17 Dec')).toBeTruthy();
     await act(async () => press(/^Halloumi wraps/));
     await act(() => currentSaved());
@@ -189,7 +183,7 @@ describe('changing a day from Home', () => {
     await act(() => useToast.getState().runUndo());
     await act(() => currentSaved());
     expect(useCurrent.getState().week!.days[3]!.meal).toBe('bolognese');
-    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Spaghetti bolognese, Confirmed\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Spaghetti bolognese, Shopped\. Change$/ })).toBeTruthy();
     expect(useCurrent.getState().week!.missed).not.toContain('halloumi');
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toBeUndefined();
   });

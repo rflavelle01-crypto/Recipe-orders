@@ -93,9 +93,9 @@ test('link: a good import opens an unsaved draft with the review note', async ()
   await press('Import recipe');
   expect(importLink).toHaveBeenCalledWith('https://www.bbcgoodfood.com/recipes/chicken-katsu-curry');
   expect(await screen.findByRole('heading', { name: 'Chicken katsu curry' })).toBeTruthy();
-  expect(screen.getByText('Imported from the link. Check the amounts, then save.')).toBeTruthy();
+  expect(screen.getByText('Imported from the link. Check the amounts, then add it.')).toBeTruthy();
   expect(screen.queryByText(/Not matched/)).toBeNull();
-  expect(screen.getByRole('button', { name: 'Save recipe' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Add recipe' })).toBeTruthy();
   expect(useRecipes.getState().recipes).toHaveLength(8); // nothing saved yet
   expect(events).toEqual([
     ['recipe_import_started', { method: 'link' }],
@@ -199,7 +199,7 @@ test('saving an imported draft keeps its link and adds it to the list', async ()
   await fireEvent.changeText(screen.getByLabelText('Recipe link'), 'https://www.bbcgoodfood.com/recipes/chicken-katsu-curry');
   await press('Import recipe');
   await screen.findByRole('heading', { name: 'Chicken katsu curry' });
-  await press('Save recipe');
+  await press('Add recipe');
   const saved = useRecipes.getState().recipes.find((r) => r.name === 'Chicken katsu curry');
   expect(saved).toMatchObject({ source: 'imported' });
   expect(screen.queryByText(/Not matched/)).toBeNull();

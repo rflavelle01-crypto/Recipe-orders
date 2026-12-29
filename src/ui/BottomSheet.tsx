@@ -54,13 +54,13 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
           style={{ backgroundColor: colour.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, maxHeight: '90%', width: '100%', maxWidth: 600, alignSelf: 'center' }}
         >
           <ScrollView contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 26 + insets.bottom, gap: 10 }}>
-            <View aria-hidden style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colour.outline }} />
+            <View aria-hidden style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: colour.outline }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text role="heading" aria-level={2} style={{ flex: 1, fontFamily: font.display, fontSize: 22 }}>{title}</Text>
               <Tap
                 accessibilityLabel="Close"
                 onPress={onClose}
-                style={{ width: minTarget, height: minTarget, borderRadius: 22, borderWidth: 1, borderColor: colour.iconButtonBorder, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: minTarget, height: minTarget, borderRadius: 22, backgroundColor: colour.border, alignItems: 'center', justifyContent: 'center' }}
               >
                 <CloseIcon color={colour.ink} />
               </Tap>

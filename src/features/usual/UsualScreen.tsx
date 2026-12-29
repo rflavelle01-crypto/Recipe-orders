@@ -53,7 +53,7 @@ export function UsualScreen() {
                   role="listitem"
                   style={{ borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, backgroundColor: none ? colour.amberTint : colour.surface, borderColor: none ? colour.amberBorder : colour.border }}
                 >
-                  <Text style={{ width: 40, fontSize: 12, fontFamily: font.semibold, color: colour.muted, textTransform: 'uppercase' }}>{DAYS[i]}</Text>
+                  <Text style={{ width: 40, fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>{DAYS[i]}</Text>
                   <Tap
                     accessibilityLabel={`${FULLDAYS[i]}: ${name}, ${sub}. Change`}
                     onPress={() => setPicking(i)}

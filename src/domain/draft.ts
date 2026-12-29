@@ -30,8 +30,8 @@ export function draftName(draft: Draft): string {
 }
 
 /** Editor eyebrow: "New recipe", "Unsaved changes" or "Recipe". */
-export function editorEyebrow(isNew: boolean, dirty: boolean): string {
-  return isNew ? 'New recipe' : dirty ? 'Unsaved changes' : 'Recipe';
+export function editorEyebrow(isNew: boolean): string {
+  return isNew ? 'New recipe' : 'Recipe';
 }
 
 export type DraftProblem = 'name' | 'ingredients';

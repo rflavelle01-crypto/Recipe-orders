@@ -74,7 +74,7 @@ test('household items: add your own, change one, take one off every shop, remove
   // How much changes.
   await press('Coffee, 1 jar. Change');
   await fireEvent.changeText(screen.getByLabelText('How much'), '2 jars');
-  await act(async () => press('Save'));
+  await act(async () => press('Close'));
   expect(screen.getByRole('button', { name: 'Coffee, 2 jars. Change' })).toBeTruthy();
 
   // Off every shop.
@@ -94,26 +94,25 @@ test('household items: add your own, change one, take one off every shop, remove
   expect(usePlan.getState().regulars.find((r) => r.label === 'Coffee')).toBeUndefined();
 });
 
-test('Shop with nothing to buy and no plan confirmed points to the Plan tab', async () => {
+test('Shop with no dinners planned points to the Plan tab', async () => {
   setBackend({ ...demoBackend, loadCurrent: async () => null });
   await wrap(<ShopScreen />);
-  expect(await screen.findByText('Confirm your plan to make the shopping list.')).toBeTruthy();
+  expect(await screen.findByText('Add dinners to your plan and what they need shows up here.')).toBeTruthy();
   await press('Go to Plan');
   expect(mockNavigate).toHaveBeenCalledWith('/plan');
 });
 
-test('Shop lists what this week’s dinners still need, before a new plan is confirmed (milestone 15)', async () => {
+test('Shop lists what this week’s dinners still need, with the household items (milestones 15 and 17)', async () => {
   const thai = { meal: 'thai', serves: 2 };
   const current: CurrentData = { weekId: 'w', weekStart: toISODate(todayIn()), week: { days: [thai], missed: ['coconut'], topped: {} } };
   const setTopped = jest.fn(async () => {});
   setBackend({ ...demoBackend, loadCurrent: async () => current, setTopped });
   await wrap(<ShopScreen />);
-  expect(await screen.findByText('0 of 1 got')).toBeTruthy();
-  expect(screen.getByText('Confirm your plan to add its shopping here.')).toBeTruthy();
+  expect(await screen.findByText('0 of 4 got')).toBeTruthy();
   await act(async () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: /For tonight/ }));
   });
-  expect(screen.getByText('1 of 1 got')).toBeTruthy();
+  expect(screen.getByText('1 of 4 got')).toBeTruthy();
   expect(setTopped).toHaveBeenCalledWith('w', 'coconut', true);
 });
 
@@ -122,10 +121,31 @@ test('Shop includes confirmed plans that start later (milestone 16)', async () =
   const setTopped = jest.fn(async () => {});
   setBackend({ ...demoBackend, loadCurrent: async () => null, loadAhead: async () => [later], setTopped });
   await wrap(<ShopScreen />);
-  expect(await screen.findByText('Shopping for your confirmed dinners')).toBeTruthy();
+  expect(await screen.findByText('0 of 4 got')).toBeTruthy();
   await act(async () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: /For \w{3} \d+ \w{3}/ }));
   });
-  expect(screen.getByText('1 of 1 got')).toBeTruthy();
+  expect(screen.getByText('1 of 4 got')).toBeTruthy();
   expect(setTopped).toHaveBeenCalledWith('later', 'coconut', true);
+});
+
+test('on the tabs themselves nothing is in order: shop without a stock take or anything confirmed (agreed, milestone 17)', async () => {
+  await act(async () => {
+    await Promise.all([useRecipes.getState().load(), usePlan.getState().load()]);
+    usePlan.getState().openPicker(0);
+    usePlan.getState().pick('fajitas');
+  });
+  await wrap(<ShopScreen />);
+  // The list is there straight away; the stock take was never done.
+  expect(await screen.findByText(/^Shopping for /)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull();
+  expect(usePlan.getState().week!.stepMax).toBe(0);
+  await act(async () => {
+    await fireEvent.press(screen.getAllByRole('checkbox')[0]!);
+  });
+  // The first tick starts the shop.
+  expect(usePlan.getState().week!.stepMax).toBe(2);
+  expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
+  await act(async () => press(/^Finish shop · /));
+  expect(await screen.findByRole('heading', { name: 'Anything missing?' })).toBeTruthy();
 });

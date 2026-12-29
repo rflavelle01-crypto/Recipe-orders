@@ -12,7 +12,7 @@ import { SearchField } from '@/ui/SearchField';
 import { SheetButton } from '@/ui/SheetButton';
 import { Tap } from '@/ui/Tap';
 import { Text } from '@/ui/Text';
-import { colour, font } from '@/ui/tokens';
+import { colour, font, radius } from '@/ui/tokens';
 
 export const LOAD_FAILED = 'We couldn’t load your recipes. Check your connection and try again.';
 
@@ -36,14 +36,14 @@ export function RecipeList() {
       ) : (
         <View style={{ gap: 12 }}>
           <SearchField value={query} onChange={setQuery} label="Search recipes" placeholder="Search recipes" />
-          <View role="list" aria-label="Your recipes" style={{ gap: 8 }}>
-            {rows.map((r) => {
+          <View role="list" aria-label="Your recipes" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
+            {rows.map((r, i) => {
               const tag = weekTags[r.id]?.join(', ');
               return (
                 <View role="listitem" key={r.id}>
                   <Tap
                     onPress={() => open(r.id)}
-                    style={{ minHeight: 64, backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 14, paddingVertical: 10, paddingLeft: 14, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                    style={{ minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: colour.divider, paddingVertical: 10, paddingLeft: 14, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}
                   >
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={{ fontFamily: font.semibold }}>{r.name}</Text>

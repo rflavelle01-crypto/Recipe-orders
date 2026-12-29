@@ -39,7 +39,7 @@ export function SignInScreen() {
     return (
       <Screen
         header={<Header eyebrow="Meal planner" title="Check your email" />}
-        actionBar={<ActionBar primary={{ label: 'Use a different email', noArrow: true, onPress: () => { setSentTo(''); setEmail(''); } }} />}
+        actionBar={<ActionBar primary={{ label: 'Use a different email', onPress: () => { setSentTo(''); setEmail(''); } }} />}
       >
         <Text role="status" aria-live="polite" style={{ color: colour.muted, lineHeight: 21 }}>
           {`We’ve sent a sign-in link to ${sentTo}. Open it on this device.`}

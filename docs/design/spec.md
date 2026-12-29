@@ -13,7 +13,7 @@ When this spec and the prototype disagree on behaviour, the prototype wins, and 
 
 - **Keep it simple. No unnecessary features.** Build only what the design shows. If something seems missing, suggest it; don't build it.
 - **No "select all" or "tick all" shortcuts** anywhere.
-- **One primary action per screen.** It sits in a bottom action bar above the tab bar. A secondary action (for example Save or Discard) sits to its left in an outline style.
+- **One primary action per screen.** It sits in a bottom action bar above the tab bar. A secondary action (for example Swap or Discard) sits to its left in an outline style.
 - **Mobile first.** Design at 390 px wide. Web first, then iOS from the same Expo codebase.
 - **Accessible as built.**
   - Touch targets are at least 44 px.
@@ -253,28 +253,23 @@ Two logins share one planner. It follows the familiar two-person music-plan patt
 
 ## 5. Visual tokens
 
+Restyled in milestone 17; `src/ui/tokens.ts` is the source. The prototype's own palette and fonts no longer apply.
+
 | Token | Value |
 |---|---|
-| Background | `#F4F5F1` |
+| Background | `#F2F2F7` |
 | Surface | `#FFFFFF` |
-| Ink | `#1B1F1D` |
-| Muted text | `#5B635F` |
-| Border | `#E2E4DE` |
-| Divider | `#EEF0EB` |
-| Primary (brand orange) | `#B93A12` |
-| Success green | `#2E6A4E` |
-| Success tint | `#E7F0EA` (text `#1F4A36`) |
-| Amber tint | `#FDF0D2` (border `#F0DCA8`, text `#4A3304`) |
-| Error | `#A32D0C` (tint `#FBE4DA`) |
-| Info tint | `#DCE8F7` (text `#183B66`) |
-| Dark-card chip | `#2E3431` |
-| Checkbox border | `#858C87` |
-| Focus ring | `#1F5FBF`, 3 px |
+| Ink | `#1C1C1E` |
+| Muted text | `#636366` |
+| Primary, success | `#1B7A3E` |
+| Shopped text | `#17683A` |
+| Planned text | `#9A4700` |
+| Error | `#C4291C` on `#FDECEA` |
+| Amber notice | `#7A4300` on `#FFF4E0` |
 
-- **Type:** "Bricolage Grotesque" 700 for display (titles and numbers); "Inter" 400–700 for body. Body 15 px; secondary text 13–14 px; eyebrows and labels 12–13 px uppercase with 0.05–0.06em tracking.
-- **Shape:** cards 16 px radius; the Tonight card 20 px; sheets 24 px at the top; pills and buttons fully rounded.
-- **Spacing:** screen padding 20 px; 24 px between Home sections; 8–14 px inside cards.
-- **Icons:** simple stroke icons (24 px in tabs, 16–20 px inline). No emoji.
+- **Type:** the system font (San Francisco on Apple devices). Titles 32 px bold; section headings 18 px semibold; body 16 px; secondary text 13–14 px. No uppercase labels.
+- **Shape:** grouped lists 16 px radius with hairline dividers and no outline; buttons are 52 px pills; targets at least 44 px.
+- **Contrast:** text at least 4.5:1.
 
 ## 6. Domain rules (unit-test all of these)
 
@@ -428,6 +423,19 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 - **Shopping ahead (agreed, milestone 16):** confirmed plans that start later are part of the same list straight away, with the date ("For Tue 5 Jan"). The heading then reads "Shopping for your confirmed dinners". Home's top-up list stays this week's only.
 - An item put on the next plan's list by "Buy later" is the same pack this week's dinner is waiting for, so it's counted once.
 
+### Simpler flow and a calmer look (agreed, milestone 17)
+
+These replace the matching parts of the prototype and of the milestones above.
+
+- **No Save buttons.** Every change saves as it's made, on every screen. Stock amounts save on each tap; a household item saves when its sheet closes; a recipe already in the library saves itself moments after each change and on the way out. Adding something new still has its own button (**Add recipe**, **Add**), because nothing exists until then. The unsaved-changes sheet only shows for a new recipe, or one that can't be saved as it is (no name, no ingredients, no signal).
+- **Back buttons.** A "‹ Back" link sits above the title on Tonight, on every My setup screen, and on every step of Next shop. On "Anything missing?" it goes back to the list.
+- **Nothing to confirm.** The shop follows the plan as dinners are added, so there's no Confirm step. The first item ticked, "Send to shopper", or Next from the plan starts the shop. Empty days at either end of the plan are dropped when the shop is finished. Days shopped for are tagged **Shopped** (was Confirmed); Planned and Swapped stay.
+- **Next shop is guided.** From Home's Next shop card the four steps run in order, "Step 1 of 4" to "Step 4 of 4", each with Back and one Next button: "Next: plan your days" (once everything is checked), "Next: shop · 22 items" (once there's a dinner), "Finish shop · 3 not got", "Done".
+- **The tabs are flexible.** Opened from the tab bar, Stock, Plan and Shop have no order: no step line, no Next, nothing locked. Shop shows the household items and "Add dinners to your plan and what they need shows up here." until there's a dinner; after that it can be finished from there too.
+- **Top-up is a question.** Home asks "Need a top-up shop?", says what's still needed, and offers **No** and **Yes**. Yes opens Shop, where the items are. No puts it away until tomorrow, or until something else is needed (kept on that device).
+- **Tonight from the plan.** With no finished plan covering today, Home and Tonight show today's dinner from the plan being made. It's changed on the Plan tab.
+- **Look.** Closer to Apple's own apps: the device's system font, large titles, white grouped lists on light grey, one green accent, status as plain coloured text. No uppercase labels, dashed boxes, dark cards or arrows in buttons. The tokens below are the current ones.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.
@@ -468,7 +476,7 @@ A proposal; the agreed migration is in `supabase/migrations/`.
 
 - **Link:** fetch the page server-side in a Supabase Edge Function. Parse the schema.org `Recipe` JSON-LD for name, yield, ingredients and steps. Map ingredient lines to the catalogue with a confidence score, and flag anything that doesn't match for review.
 - **Cookbook photo:** upload to Storage, then an Edge Function calls the Claude API with vision. It returns structured JSON (name, servings, ingredients with quantity and unit, and steps), checked against a schema.
-- Both routes land in the editor as an **unsaved draft** with the review note. Nothing is saved without the user tapping Save.
+- Both routes land in the editor as an **unsaved draft** with the review note. Nothing is added without the user tapping Add recipe.
 - Failures show a clear message and a retry. A failed import never leaves a half-saved recipe.
 
 ### How it's built (milestone 7)

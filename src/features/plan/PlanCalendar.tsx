@@ -21,13 +21,14 @@ import {
   MAX_SERVES,
   MIN_SERVES,
   mondayOf,
-  NO_MEAL,
   pickerOptions,
+  planAction,
   planDaySub,
   planHint,
   plural,
   recipeBook,
   showUnused,
+  stepLine,
   stockMatches,
   todayIn,
   toISODate,
@@ -49,13 +50,12 @@ import { Screen } from '@/ui/Screen';
 import { Stepper } from '@/ui/Stepper';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
-import { colour, font, minTarget } from '@/ui/tokens';
+import { colour, font, minTarget, radius } from '@/ui/tokens';
 
 import { MealPicker } from './MealPicker';
 import { PlanGate, planRange } from './PlanGate';
 import type { PlanView } from './usePlanView';
 
-const DASHED = '#A9AFA9';
 /** How far back and ahead the calendar goes, in weeks from this one. */
 const WEEKS_BACK = 8;
 const WEEKS_AHEAD = 7;
@@ -74,17 +74,18 @@ type Cell = {
   status: 'confirmed' | 'swapped' | 'planned' | 'none';
 };
 
-const STATUS: Record<Cell['status'], { label: string; dot: string; bg: string; fg: string } | null> = {
-  confirmed: { label: 'Confirmed', dot: colour.success, bg: colour.successTint, fg: colour.successText },
-  swapped: { label: 'Swapped', dot: colour.ink, bg: colour.divider, fg: colour.ink },
-  planned: { label: 'Planned', dot: colour.primary, bg: colour.amberTint, fg: colour.amberText },
+const STATUS: Record<Cell['status'], { label: string; dot: string; fg: string } | null> = {
+  confirmed: { label: 'Shopped', dot: colour.success, fg: colour.successText },
+  swapped: { label: 'Swapped', dot: colour.ink, fg: colour.ink },
+  planned: { label: 'Planned', dot: '#C25A00', fg: '#9A4700' },
   none: null,
 };
 
 /**
- * Plan tab (agreed, milestone 12): a calendar of your days. A week strip shows what's confirmed
- * (shopped) and planned; the week's days are listed below. Tap any day from today on to choose or
- * change its dinner; past days are view only. "Confirm" makes the shopping list.
+ * Plan tab (agreed, milestone 12): a calendar of your days. A week strip shows what's shopped and
+ * planned; the week's days are listed below. Tap any day from today on to choose or change its
+ * dinner; past days are view only. Everything saves as you go and the shop follows, so there's
+ * nothing to confirm; from Next shop it's step 2, with Back and Next (agreed, milestone 17).
  */
 export function PlanCalendar() {
   return <PlanGate eyebrow="Plan" title="Plan">{(p) => <Calendar p={p} />}</PlanGate>;
@@ -98,7 +99,8 @@ function Calendar({ p }: { p: PlanView }) {
   const from = toISODate(monday);
   const to = toISODate(addDays(monday, 6));
   const confirmed = useCalendar((s) => s.days);
-  const { confirmPlan, save, loadUsual, serves, planDate, openPicker, toggleRegular } = usePlan();
+  const guided = usePlan((s) => s.guided);
+  const { next, loadUsual, serves, planDate, openPicker, toggleRegular } = usePlan();
   const regulars = usePlan((s) => s.regulars);
   const { view, week, cat } = p;
 
@@ -140,15 +142,25 @@ function Calendar({ p }: { p: PlanView }) {
     void planDate(c.iso);
   };
 
-  const action = view.progress.dinners
-    ? { label: `${week.stepMax >= 2 ? 'Go to shop' : 'Confirm'} · ${plural(view.list.length, 'item', 'items')}`, disabled: false, onPress: () => void confirmPlan() }
-    : { label: 'Add a dinner first', disabled: true, onPress: () => {} };
+  const action = planAction({ ...view.progress, step: 1 });
 
   return (
     <>
       <Screen
-        header={<Header eyebrow={`Planning ${planRange(p)}`} title="Plan your days" />}
-        actionBar={<ActionBar primary={action} secondary={{ label: 'Save', onPress: () => void save() }} />}
+        header={<Header eyebrow={guided ? stepLine(1) : `Planning ${planRange(p)}`} title="Plan your days" back={guided ? { label: 'Back to stock', onPress: () => router.navigate('/stock') } : undefined} />}
+        actionBar={
+          guided ? (
+            <ActionBar
+              primary={{
+                ...action,
+                onPress: () => {
+                  next(1);
+                  router.navigate('/shop');
+                },
+              }}
+            />
+          ) : undefined
+        }
       >
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -172,16 +184,16 @@ function Calendar({ p }: { p: PlanView }) {
                     style={{
                       minHeight: 64,
                       borderRadius: 14,
-                      borderWidth: c.today ? 2 : 1,
-                      borderColor: c.today ? colour.ink : colour.border,
-                      backgroundColor: c.past ? colour.background : colour.surface,
+                      borderWidth: 2,
+                      borderColor: c.today ? colour.primary : 'transparent',
+                      backgroundColor: c.past ? 'transparent' : colour.surface,
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 3,
                       opacity: c.past ? 0.6 : 1,
                     }}
                   >
-                    <Text style={{ fontSize: 11, fontFamily: font.semibold, color: colour.muted, textTransform: 'uppercase' }}>{DAYS[weekdayIndex(c.date)]}</Text>
+                    <Text style={{ fontSize: 11, fontFamily: font.semibold, color: colour.muted }}>{DAYS[weekdayIndex(c.date)]}</Text>
                     <Text style={{ fontFamily: font.display, fontSize: 18 }}>{c.date.d}</Text>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st ? st.dot : 'transparent' }} />
                   </Tap>
@@ -203,28 +215,28 @@ function Calendar({ p }: { p: PlanView }) {
             <Text style={{ flex: 1, fontSize: 14, color: colour.muted, lineHeight: 20 }}>{planHint(view.progress.planned)}</Text>
             <Tap
               onPress={loadUsual}
-              style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colour.iconButtonBorder, backgroundColor: colour.surface, justifyContent: 'center' }}
+              style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colour.surface, justifyContent: 'center' }}
             >
               <Text style={{ fontSize: 13, fontFamily: font.semibold }}>Load usual</Text>
             </Tap>
           </View>
 
           {unusedShown ? (
-            <View role="status" style={{ backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 }}>
+            <View role="status" style={{ backgroundColor: colour.amberTint, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 }}>
               <Text style={{ fontSize: 14, color: colour.amberText, lineHeight: 20 }}>{unusedLine(view.unused, cat)}</Text>
             </View>
           ) : null}
 
-          <View role="list" aria-label="Dinners" style={{ gap: 8 }}>
-            {cells.map((c) => (
-              <DayCard key={c.iso} c={c} p={p} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
+          <View role="list" aria-label="Dinners" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
+            {cells.map((c, i) => (
+              <DayRow key={c.iso} first={i === 0} c={c} p={p} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
             ))}
           </View>
 
           <View style={{ gap: 8, marginTop: 8 }}>
             <Eyebrow size={13} role="heading" aria-level={2}>Household items</Eyebrow>
             <Text style={{ fontSize: 13, color: colour.muted }}>Ticked ones go on the shop.</Text>
-            <View style={{ backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border, borderRadius: 16, overflow: 'hidden' }}>
+            <View style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
               {regulars.map((r, i) => {
                 const on = !!week.regularsOn[r.k];
                 return (
@@ -258,18 +270,17 @@ function NavButton({ label, onPress, disabled, flip }: { label: string; onPress:
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={{ width: minTarget, height: minTarget, borderRadius: 22, borderWidth: 1, borderColor: colour.iconButtonBorder, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
+      style={{ width: minTarget, height: minTarget, borderRadius: 22, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
     >
       {flip ? <BackIcon color={colour.ink} /> : <ChevronIcon color={colour.ink} />}
     </Tap>
   );
 }
 
-function DayCard({ c, p, onPress, onServes }: { c: Cell; p: PlanView; onPress: () => void; onServes: (dir: 1 | -1) => void }) {
+function DayRow({ c, p, first, onPress, onServes }: { c: Cell; first: boolean; p: PlanView; onPress: () => void; onServes: (dir: 1 | -1) => void }) {
   const { view, cat } = p;
   const d = c.day;
   const m = d ? dinnerOf(d, view.book) : null;
-  const none = d?.meal === NO_MEAL;
   const empty = !d?.meal;
   const name = d ? dayName(d, view.book) : 'Nothing planned';
   const inPlan = c.plan !== undefined;
@@ -278,15 +289,10 @@ function DayCard({ c, p, onPress, onServes }: { c: Cell; p: PlanView; onPress: (
   const freed = d && inPlan && d.bought && !isKept(d) ? freedLine(d, view.book, cat) : null;
   const st = STATUS[c.status];
   const wd = weekdayIndex(c.date);
-  const card = empty
-    ? { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: DASHED }
-    : none
-      ? { backgroundColor: colour.amberTint, borderWidth: 1, borderColor: colour.amberBorder }
-      : { backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border };
   return (
-    <View role="listitem" style={[{ borderRadius: 16, paddingVertical: 8, paddingLeft: 12, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: c.past ? 0.6 : 1 }, card]}>
+    <View role="listitem" style={{ paddingVertical: 8, paddingLeft: 12, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: colour.divider }}>
       <View style={{ width: 40, alignItems: 'center' }}>
-        <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted, textTransform: 'uppercase' }}>{DAYS[wd]}</Text>
+        <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>{DAYS[wd]}</Text>
         <Text style={{ fontFamily: font.display, fontSize: 22 }}>{c.date.d}</Text>
       </View>
       <Tap
@@ -297,13 +303,13 @@ function DayCard({ c, p, onPress, onServes }: { c: Cell; p: PlanView; onPress: (
         style={{ flex: 1, minWidth: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 6 }}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ flexShrink: 1, fontFamily: font.semibold, lineHeight: 19 }}>{name}</Text>
-            {st ? (
-              <Text style={{ fontSize: 11, fontFamily: font.bold, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden', backgroundColor: st.bg, color: st.fg }}>{st.label}</Text>
-            ) : null}
-          </View>
-          {sub ? <Text style={{ fontSize: 13, color: colour.muted }}>{sub}</Text> : null}
+          <Text style={{ fontFamily: empty ? font.body : font.semibold, color: empty || c.past ? colour.muted : colour.ink, lineHeight: 21 }}>{name}</Text>
+          {st || sub ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
+              {st ? <Text style={{ fontSize: 13, fontFamily: font.medium, color: st.fg }}>{st.label}</Text> : null}
+              {sub ? <Text style={{ fontSize: 13, color: colour.muted }}>{sub}</Text> : null}
+            </View>
+          ) : null}
           {home.length ? <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.successText }}>{`Uses ${listJoin(home)} from home`}</Text> : null}
           {freed ? <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.amberText }}>{freed}</Text> : null}
         </View>

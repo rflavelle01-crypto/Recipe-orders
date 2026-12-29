@@ -39,21 +39,6 @@ html = html.replace(/<script src="([^"]+)"[^>]*><\/script>/g, (_, src) => {
 });
 if (!scripts.length) throw new Error('No scripts found in the export');
 
-// Fonts as data URIs, under the family names the app uses (src/ui/tokens.ts).
-const fonts = {
-  BricolageGrotesque_700Bold: '@expo-google-fonts/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf',
-  Inter_400Regular: '@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf',
-  Inter_500Medium: '@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf',
-  Inter_600SemiBold: '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf',
-  Inter_700Bold: '@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf',
-};
-const fontCss = Object.entries(fonts)
-  .map(([family, file]) => {
-    const b64 = fs.readFileSync(path.join(root, 'node_modules', file)).toString('base64');
-    return `@font-face{font-family:${family};src:url(data:font/ttf;base64,${b64}) format("truetype");font-display:block}`;
-  })
-  .join('\n');
-
 // Expo Router reads the address: start the preview at Home whatever path the host serves it from.
 const boot = `try{if(location.pathname!=='/')history.replaceState(null,'','/')}catch(e){window.__previewPathError=String(e)}`;
 
@@ -64,7 +49,7 @@ html = html
   .replace(/<link rel="(apple-touch-icon|manifest)"[^>]*>\s*/g, '')
   .replace(/<title>[^<]*<\/title>/, () => `<title>Meal planner preview</title>\n    ${search}`)
   // Function replacements: the bundle contains `$&`-style sequences that a string replacement would expand.
-  .replace('</head>', () => `<style>${fontCss}</style>\n<script>${boot}</script>\n</head>`)
+  .replace('</head>', () => `<script>${boot}</script>\n</head>`)
   .replace('</body>', () => `${scripts.map((s) => `<script>${s.replace(/<\/script/gi, () => '<\\/script').replace(/<!--/g, () => '<\\!--')}</script>`).join('\n')}\n</body>`);
 
 fs.writeFileSync(path.join(out, 'index.html'), html);

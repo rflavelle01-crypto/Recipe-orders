@@ -136,6 +136,11 @@ const initial: State = {
 /** Each import gets a number; closing the sheet makes a late answer stale. */
 let importRun = 0;
 
+/** How long after a change a saved recipe saves itself. */
+export const AUTOSAVE_MS = 700;
+let autosave: ReturnType<typeof setTimeout> | undefined;
+let saving: Promise<boolean> = Promise.resolve(true);
+
 export const useRecipes = create<State & Actions>((set, get) => {
   const saved = () => {
     const d = get().draft;
@@ -147,7 +152,45 @@ export const useRecipes = create<State & Actions>((set, get) => {
   };
   const edit = (fn: (d: Draft) => Draft) => {
     const d = get().draft;
-    if (d) set({ draft: fn(d) });
+    if (!d) return;
+    set({ draft: fn(d) });
+    // A saved recipe saves itself as you go (milestone 17). A new one waits for "Add recipe".
+    if (!d.id) return;
+    clearTimeout(autosave);
+    autosave = setTimeout(() => void saveNow(), AUTOSAVE_MS);
+  };
+  /** Saves changes to a recipe that's already in the library, keeping it open. False if it can't be saved. */
+  const saveNow = (): Promise<boolean> => {
+    clearTimeout(autosave);
+    saving = saving.then(async () => {
+      const d = get().draft;
+      if (!d?.id || !dirty()) return true;
+      if (draftProblem(d)) return false;
+      try {
+        const r = await backend().saveRecipe(d);
+        set({ recipes: get().recipes.map((x) => (x.id === r.id ? r : x)) });
+        track('recipe_saved', { is_new: false, ingredients: r.ings.length, steps: cleanSteps(r.steps).length });
+        return true;
+      } catch {
+        showToast(SAVE_FAILED);
+        return false;
+      }
+    });
+    return saving;
+  };
+  /**
+   * Leaving the draft: a saved recipe's changes are saved first; a new recipe, or one that can't be
+   * saved as it is (no name, no ingredients), asks. `go` runs once it's fine to leave.
+   */
+  const leave = (pending: Pending, go: () => void, rt?: ReturnTo) => {
+    const d = get().draft;
+    if (!d || !dirty()) return go();
+    if (!d.id || draftProblem(d)) return set({ sheet: 'unsaved', pending, ...(rt ? { returnTo: rt } : {}) });
+    void saveNow().then((ok) => {
+      if (ok && !dirty()) go();
+      // No signal: ask, so you can still leave.
+      else if (!ok) set({ sheet: 'unsaved', pending, ...(rt ? { returnTo: rt } : {}) });
+    });
   };
   const openNow = (id: string) => {
     const r = get().recipes.find((x) => x.id === id);
@@ -199,18 +242,15 @@ export const useRecipes = create<State & Actions>((set, get) => {
     open(id) {
       const d = get().draft;
       if (d && d.id === id) return;
-      if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'open', id } });
-      openNow(id);
+      leave({ type: 'open', id }, () => openNow(id));
     },
 
     openAdd() {
-      if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'add' } });
-      set({ sheet: 'add' });
+      leave({ type: 'add' }, () => set({ sheet: 'add' }));
     },
 
     openAddFor(rt) {
-      if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'add' }, returnTo: rt });
-      set({ sheet: 'add', returnTo: rt });
+      leave({ type: 'add' }, () => set({ sheet: 'add', returnTo: rt }), rt);
     },
 
     openLink: () => set({ sheet: 'link', importUrl: '', urlErr: '', importErr: '' }),
@@ -229,7 +269,8 @@ export const useRecipes = create<State & Actions>((set, get) => {
     },
 
     async importIdea(url, rt) {
-      // Unsaved changes to another recipe come first, as for "+ Add a new recipe".
+      // Another recipe's changes come first, as for "+ Add a new recipe".
+      if (dirty() && get().draft?.id) await saveNow();
       if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'add' }, returnTo: rt });
       set({ returnTo: rt, sheet: 'link', importUrl: url, urlErr: '', importErr: '' });
       await get().importLink();
@@ -249,8 +290,7 @@ export const useRecipes = create<State & Actions>((set, get) => {
     },
 
     back() {
-      if (dirty()) return set({ sheet: 'unsaved', pending: { type: 'list' } });
-      clearDraft();
+      leave({ type: 'list' }, clearDraft);
     },
 
     setName: (name) => {
@@ -346,12 +386,14 @@ export const useRecipes = create<State & Actions>((set, get) => {
 
     reset: () => {
       importRun++;
+      clearTimeout(autosave);
+      saving = Promise.resolve(true);
       set(initial);
     },
   };
 });
 
-/** Whether the draft has unsaved changes (drives the editor CTA, eyebrow and the tab dot). */
+/** Whether the draft has unsaved changes (drives the tab dot). */
 export function useDraftDirty(): boolean {
   return useRecipes((s) => {
     if (!s.draft) return false;

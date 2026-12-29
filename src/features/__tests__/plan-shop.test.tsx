@@ -48,7 +48,7 @@ async function shop() {
     s.next();
     s.loadUsual();
   });
-  await press('Confirm · 22 items');
+  await press('Next: shop · 22 items');
   await screen.findByRole('heading', { name: 'Shop' });
 }
 
@@ -69,7 +69,7 @@ describe('step 3: shop', () => {
   test('modes, progress, aisles and ticking', async () => {
     await shop();
     expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
-    expect(screen.getByText(`Shopping for ${formatRange(monday, addDays(monday, 6))}`)).toBeTruthy();
+    expect(screen.getByText('Step 3 of 4')).toBeTruthy();
     expect(screen.getByText('Tick as you shop')).toBeTruthy();
     expect(screen.getByText('0 of 22 got')).toBeTruthy();
     expect(screen.getByText('Tick each item as it goes in the trolley. Leave anything you can’t get.')).toBeTruthy();
@@ -109,7 +109,7 @@ describe('step 4: gaps', () => {
     await gaps([]);
     expect(screen.getByText('Every recipe is covered')).toBeTruthy();
     expect(screen.getByText(`Once you’re done, Home shows this plan from Mon ${formatShort(monday)}.`)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Done · set the plan' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
   });
 
   test('a missing ingredient: Buy later and Cook without resolve the card', async () => {
@@ -122,7 +122,7 @@ describe('step 4: gaps', () => {
     const card = within(screen.getByLabelText('What to do about Thai green curry'));
     await fireEvent.press(card.getByRole('button', { name: 'Buy later' }));
     expect(screen.getByText('Added to the following week’s list')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Done · set the plan' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
     await fireEvent.press(card.getByRole('button', { name: 'Cook without' }));
     expect(screen.getByText('Cooking without it')).toBeTruthy();
     await fireEvent.press(card.getByRole('button', { name: 'Cook without' }));
@@ -151,11 +151,11 @@ describe('step 4: gaps', () => {
     expect(screen.getByRole('button', { name: 'Sort 1 dinner to finish' })).toBeTruthy();
   });
 
-  test('Done · set the plan: the plan becomes this week and a fresh plan starts', async () => {
+  test('Done: the plan becomes this week and a fresh plan starts', async () => {
     await gaps(['Coconut milk']);
     await fireEvent.press(within(screen.getByLabelText('What to do about Thai green curry')).getByRole('button', { name: 'Buy later' }));
     await act(async () => {
-      await press('Done · set the plan');
+      await press('Done');
     });
     expect(mockNavigate).toHaveBeenCalledWith('/');
     // Home keeps this week until next Monday (agreed, milestone 6).
@@ -168,7 +168,7 @@ describe('step 4: gaps', () => {
 
     // The fresh plan: the week after, a stock take of leftovers, coconut milk carried over.
     await screen.findByText("What's at home?");
-    expect(screen.getByText(`Planning ${formatRange(addDays(monday, 7), addDays(monday, 13))}`)).toBeTruthy();
+    expect(usePlan.getState().weekStart).toBe(toISODate(addDays(monday, 7)));
     expect(screen.getByText('Carried over: Coconut milk. Already on the list.')).toBeTruthy();
     expect(screen.getAllByText(/ · Left after /).length).toBeGreaterThan(0);
     expect(usePlan.getState().week?.ticked).toEqual({});

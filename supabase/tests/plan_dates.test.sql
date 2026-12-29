@@ -1,7 +1,7 @@
 -- Plan any dates (milestone 10). Run: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(28);
 
 insert into auth.users (id, email, aud, role) values
   ('dddddddd-0000-0000-0000-000000000001', 'dates@example.test', 'authenticated', 'authenticated'),
@@ -69,6 +69,32 @@ select public.change_finished_day((select v from t where k = 'w1')::uuid, 0, 'no
   jsonb_build_array(jsonb_build_object('ingredient_id', (select v from t where k = 'chicken'), 'qty', -400, 'note', '')), '{}');
 select is((select count(*)::int from public.stock_items where week_id::text = (select v from t where k = 'w2')), 0, 'stock used up is taken off');
 select is((select was_recipe_id::text from public.week_days where week_id::text = (select v from t where k = 'w1') and weekday = 0), (select v from t where k = 'fajitas'), 'a second change keeps the first dinner');
+
+-- Missed by day: an item to buy for one changed dinner is only missing from that dinner
+create function pg_temp.missed(p_slot text) returns text language sql as
+  $f$ select coalesce(days::text, 'every') || case when topped_up_at is null then '' else ' got' end from public.missed_items
+      where week_id::text = (select v from t where k = 'w1') and ingredient_id::text = (select v from t where k = p_slot) $f$;
+create function pg_temp.change(p_day int, p_topup text) returns void language sql as
+  $f$ select public.change_finished_day((select v from t where k = 'w1')::uuid, p_day, 'no_meal', null, 2, '[]',
+      case when p_topup is null then '{}'::uuid[] else array[(select v from t where k = p_topup)::uuid] end) $f$;
+select is(pg_temp.missed('coconut'), null, 'changing a day again takes back what it was waiting for');
+select pg_temp.change(0, 'coconut');
+select is(pg_temp.missed('coconut'), '{0}', 'an item for a changed day is for that day');
+select pg_temp.change(1, 'coconut');
+select is(pg_temp.missed('coconut'), '{0,1}', 'two days can wait for it');
+select pg_temp.change(0, null);
+select is(pg_temp.missed('coconut'), '{1}', 'one of them changing leaves the other');
+update public.missed_items set topped_up_at = now() where week_id::text = (select v from t where k = 'w1');
+select pg_temp.change(0, 'coconut');
+select is(pg_temp.missed('coconut'), '{0}', 'once bought, only the new day needs more');
+update public.missed_items set days = null where week_id::text = (select v from t where k = 'w1');
+select pg_temp.change(1, 'coconut');
+select is(pg_temp.missed('coconut'), 'every', 'one missed for every dinner covers the day');
+select pg_temp.change(1, null);
+select is(pg_temp.missed('coconut'), 'every', 'and stays when that day changes');
+update public.missed_items set topped_up_at = now() where week_id::text = (select v from t where k = 'w1');
+select pg_temp.change(1, null);
+select is(pg_temp.missed('coconut'), 'every got', 'as does one already bought');
 reset role;
 
 -- Another household can't change it

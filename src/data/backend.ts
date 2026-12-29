@@ -106,7 +106,7 @@ export interface Backend {
    * Changes a day of a finished plan (today or later): the day, the next stock take and the
    * top-up list, as `change` works out (spec section 6). `drop`: top-up items to take off (Undo).
    */
-  changeDay(weekId: string, index: number, day: Day, change: DayChange, drop?: string[]): Promise<void>;
+  changeDay(weekId: string, index: number, day: Day, change: DayChange): Promise<void>;
   /** The Plan calendar: finished plans' days from `from` to `to` (ISO dates). */
   loadCalendar(from: string, to: string): Promise<ConfirmedDay[]>;
 

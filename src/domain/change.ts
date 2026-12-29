@@ -28,9 +28,11 @@ export type DayChangeInput = {
   /** The next stock take's rows and answers: what's known to be at home. */
   stock: readonly StockSeed[];
   answers: Partial<Record<string, StockAnswer>>;
+  /** What the old dinner was still waiting for: never bought, so changing it frees none. */
+  notBought?: readonly string[];
 };
 
-export function changeDay({ before, after, book, cat, stock, answers }: DayChangeInput): DayChange {
+export function changeDay({ before, after, book, cat, stock, answers, notBought = [] }: DayChangeInput): DayChange {
   const was = mealAmounts(before.meal, before.serves, book);
   const now = mealAmounts(after.meal, after.serves, book);
   const oldName = dinnerOf(before, book)?.name ?? '';
@@ -40,7 +42,7 @@ export function changeDay({ before, after, book, cat, stock, answers }: DayChang
 
   for (const [k, q] of was) {
     const freed = q - (now.get(k) ?? 0);
-    if (worth(k, freed)) rows.push({ k, q: freed, note: notUsedNote(oldName) });
+    if (worth(k, freed) && !notBought.includes(k)) rows.push({ k, q: freed, note: notUsedNote(oldName) });
   }
   for (const [k, q] of now) {
     const extra = q - (was.get(k) ?? 0);
@@ -52,6 +54,11 @@ export function changeDay({ before, after, book, cat, stock, answers }: DayChang
     if (worth(k, extra - take)) topUp.push(k);
   }
   return { stock: rows, topUp };
+}
+
+/** Takes a change back: exactly what it moved in or out of the stock take, and what the old dinner was waiting for. */
+export function undoChange(change: DayChange, dinner: string, waiting: string[]): DayChange {
+  return { stock: change.stock.map((r) => ({ k: r.k, q: -r.q, note: r.q < 0 ? notUsedNote(dinner) : '' })), topUp: waiting };
 }
 
 /** After changing a confirmed day (milestone 15): "Swapped: Tuesday is now Chorizo pasta · 2 to buy". */

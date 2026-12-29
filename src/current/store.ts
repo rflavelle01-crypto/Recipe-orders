@@ -16,16 +16,20 @@ import {
   changedToast,
   daysBetween,
   defaultServes,
+  dinnerOf,
   fromISODate,
   FULLDAYS,
+  isMissing,
   NO_MEAL,
   recipeBook,
   setDay,
+  setMissing,
   stockItems,
   swapDay,
   todayIn,
   toggleTopped,
   toISODate,
+  undoChange,
   weekdayIndex,
   type CurrentWeek,
   type Day,
@@ -108,12 +112,11 @@ export const useCurrent = create<State & Actions>((set, get) => {
   const putDay = async (day: number, d: Day) => {
     const before = week().days[day]!;
     const book = recipeBook(useRecipes.getState().recipes);
-    const change: DayChange = changeDay({ before, after: d, book, cat: useRecipes.getState().cat, ...(await nextStock()) });
+    // What the old dinner is still waiting for was never bought.
+    const waiting = (dinnerOf(before, book)?.ings ?? []).map((i) => i.k).filter((k) => isMissing(week(), k, day));
+    const change: DayChange = changeDay({ before, after: d, book, cat: useRecipes.getState().cat, ...(await nextStock()), notBought: waiting });
     track('shopped_day_changed', { where: 'home', freed: change.stock.filter((x) => x.q > 0).length, top_up: change.topUp.length });
-    const added = change.topUp.filter((k) => !week().missed.includes(k));
-    const topped = { ...week().topped };
-    for (const k of change.topUp) delete topped[k];
-    set({ week: { ...week(), days: setDay(week().days, day, swapDay(before, d)), missed: [...week().missed, ...added], topped } });
+    set({ week: { ...week(), days: setDay(week().days, day, swapDay(before, d)), ...setMissing(week(), change.topUp, day) } });
     const id = get().weekId;
     persist(async () => {
       await backend().changeDay(id, day, d, change);
@@ -121,10 +124,10 @@ export const useCurrent = create<State & Actions>((set, get) => {
       await usePlan.getState().load(true);
     });
     const undo = async () => {
-      const back = changeDay({ before: d, after: before, book, cat: useRecipes.getState().cat, ...(await nextStock()) });
-      set({ week: { ...week(), days: setDay(week().days, day, swapDay(swapDay(before, d), before)), missed: week().missed.filter((k) => !added.includes(k)) } });
+      const back = undoChange(change, dinnerOf(d, book)?.name ?? '', waiting);
+      set({ week: { ...week(), days: setDay(week().days, day, swapDay(swapDay(before, d), before)), ...setMissing(week(), waiting, day) } });
       persist(async () => {
-        await backend().changeDay(id, day, before, { stock: back.stock, topUp: [] }, added);
+        await backend().changeDay(id, day, before, back);
         await usePlan.getState().load(true);
       });
     };

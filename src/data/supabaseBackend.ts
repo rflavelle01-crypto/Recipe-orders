@@ -72,7 +72,7 @@ type CurrentRow = {
   week_start: string;
   day_count: number;
   week_days: DayRow[];
-  missed_items: { ingredient_id: string; position: number; topped_up_at: string | null }[];
+  missed_items: { ingredient_id: string; position: number; topped_up_at: string | null; days: number[] | null }[];
 };
 
 /** Calls an import Edge Function: `{ recipe }` or `{ error }`. */
@@ -110,16 +110,20 @@ const fromDay = (d: Day) => ({
   serves: d.serves,
 });
 
-const CURRENT_COLS = `id,week_start,day_count,week_days(${DAY_COLS},cooked_at),missed_items(ingredient_id,position,topped_up_at)` as const;
+const CURRENT_COLS = `id,week_start,day_count,week_days(${DAY_COLS},cooked_at),missed_items(ingredient_id,position,topped_up_at,days)` as const;
 
 /** A finished plan from its row. */
 function toCurrent(row: CurrentRow): CurrentData {
   const missed = [...row.missed_items].sort((a, b) => a.position - b.position);
   const topped: Record<string, boolean> = {};
-  for (const m of missed) if (m.topped_up_at) topped[m.ingredient_id] = true;
+  const missedDays: Record<string, number[]> = {};
+  for (const m of missed) {
+    if (m.topped_up_at) topped[m.ingredient_id] = true;
+    if (m.days) missedDays[m.ingredient_id] = m.days;
+  }
   const cooked: Record<number, boolean> = {};
   for (const d of row.week_days) if (d.cooked_at) cooked[d.weekday] = true;
-  return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped, cooked } };
+  return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped, missedDays, cooked } };
 }
 
 function must<T>(r: { data: T | null; error: unknown }): T {
@@ -431,7 +435,7 @@ export const supabaseBackend: Backend = {
     return id ? supabaseBackend.loadCurrent(today) : null;
   },
 
-  async changeDay(weekId, index, day, change, drop = []) {
+  async changeDay(weekId, index, day, change) {
     const d = fromDay(day);
     must(
       await supabase.rpc('change_finished_day', {
@@ -442,7 +446,6 @@ export const supabaseBackend: Backend = {
         p_serves: d.serves,
         p_stock: change.stock.map((x) => ({ ingredient_id: x.k, qty: x.q, note: x.note })),
         p_topup: change.topUp,
-        p_drop: drop,
       }),
     );
   },

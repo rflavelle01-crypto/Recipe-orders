@@ -16,6 +16,7 @@ import {
   type Recipe,
   type Regular,
   type StockSeed,
+  setMissing,
   setStockQty,
   setStockUseBy,
   swapDay,
@@ -190,7 +191,7 @@ async function changeWeek(n: number, fn: (w: StoredWeek) => StoredWeek) {
 const toCurrent = (w: StoredWeek, n: number): CurrentData => ({
   weekId: `preview-${w.weekStart}-${n}`,
   weekStart: w.weekStart,
-  week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped }, cooked: { ...w.cooked } },
+  week: { days: w.days.map((d) => ({ ...d })), missed: [...w.missed], topped: { ...w.topped }, missedDays: { ...w.missedDays }, cooked: { ...w.cooked } },
 });
 
 export const demoBackend: Backend = {
@@ -330,19 +331,14 @@ export const demoBackend: Backend = {
     }
     return demoBackend.loadCurrent(today);
   },
-  async changeDay(weekId, index, day, change, drop = []) {
+  async changeDay(weekId, index, day, change) {
     weeks ??= await readWeeks();
     plan ??= await readPlan();
     const n = Number(weekId.split('-').pop());
     const w = weeks[n];
     if (!w) return;
-    const missed = w.missed.filter((k) => !drop.includes(k));
-    const topped = { ...w.topped };
-    for (const k of change.topUp) {
-      if (!missed.includes(k)) missed.push(k);
-      delete topped[k];
-    }
-    weeks = weeks.map((x, i) => (i === n ? { ...x, days: x.days.map((d, j) => (j === index ? swapDay(d, { meal: day.meal, serves: day.serves }) : d)), missed, topped } : x));
+    const list = setMissing(w, change.topUp, index);
+    weeks = weeks.map((x, i) => (i === n ? { ...x, days: x.days.map((d, j) => (j === index ? swapDay(d, { meal: day.meal, serves: day.serves }) : d)), ...list } : x));
     let week = applyStock(plan.week, change.stock);
     const p = daysBetween(fromISODate(plan.weekStart), addDays(fromISODate(w.weekStart), index));
     if (week.days[p]) week = { ...week, days: week.days.map((d, j) => (j === p ? { ...weeks![n]!.days[index]!, bought: { meal: day.meal, serves: day.serves } } : d)) };

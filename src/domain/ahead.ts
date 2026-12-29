@@ -23,6 +23,6 @@ export function aheadNeeds(plans: readonly AheadPlan[], today: CalDate, book: Re
       const days = p.week.days.map((d, i): Day => (winner.get(toISODate(dateOf(p, i)))!.meal === d.meal ? d : { meal: null, serves: d.serves }));
       const labels = days.map((_, i) => `${DAYS[weekdayIndex(dateOf(p, i))]} ${formatShort(dateOf(p, i))}`);
       // From just before its first day: every day counts, and none of them is "tonight".
-      return topUpList({ days, book, cat, missed: p.week.missed, topped: p.week.topped, today: -0.5, labels }).map((n) => ({ ...n, weekId: p.weekId }));
+      return topUpList({ days, book, cat, missed: p.week.missed, topped: p.week.topped, missedDays: p.week.missedDays, today: -0.5, labels }).map((n) => ({ ...n, weekId: p.weekId }));
     });
 }

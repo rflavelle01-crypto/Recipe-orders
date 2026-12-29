@@ -6,6 +6,40 @@ import { dinnerOf, NO_MEAL, scaledQty } from './week';
 
 export type Topped = Partial<Record<string, boolean>>;
 
+/** The day indexes waiting for a missed item. No entry: every dinner that uses it. */
+export type MissedDays = Partial<Record<string, number[]>>;
+
+type Missing = { missed: readonly string[]; topped: Topped; missedDays?: MissedDays };
+/** Whether a day's dinner is waiting for a missed item it uses. */
+export function isMissing({ missed, topped, missedDays }: Missing, k: string, day: number): boolean {
+  return missed.includes(k) && !topped[k] && (missedDays?.[k]?.includes(day) ?? true);
+}
+
+/**
+ * After changing a day: it waits for exactly these items (change_finished_day does the same). One
+ * already missed for every dinner covers it; one already bought is needed again for this day alone.
+ */
+export function setMissing({ missed, topped, missedDays = {} }: Missing, keys: readonly string[], day: number): { missed: string[]; topped: Topped; missedDays: MissedDays } {
+  const out = { missed: [...missed], topped: { ...topped }, missedDays: { ...missedDays } };
+  for (const [k, days] of Object.entries(missedDays)) {
+    const rest = days!.filter((d) => d !== day);
+    if (rest.length) out.missedDays[k] = rest;
+    else {
+      out.missed = out.missed.filter((x) => x !== k);
+      delete out.missedDays[k];
+      delete out.topped[k];
+    }
+  }
+  for (const k of keys) {
+    const listed = out.missed.includes(k);
+    if (!listed) out.missed.push(k);
+    if (!listed || out.topped[k]) out.missedDays[k] = [day];
+    else if (out.missedDays[k]) out.missedDays[k] = [...out.missedDays[k], day];
+    delete out.topped[k];
+  }
+  return out;
+}
+
 export type CurrentWeekInput = {
   days: readonly Day[];
   book: RecipeBook;
@@ -13,6 +47,7 @@ export type CurrentWeekInput = {
   /** Ingredients missed in the shop, in the order they were recorded. */
   missed: readonly string[];
   topped: Topped;
+  missedDays?: MissedDays;
   /** Today's index in `days`. */
   today: number;
   /** Each day's short label ("Tue", or "Tue 13" in a plan over a week). Defaults to Mon–Sun. */
@@ -32,20 +67,19 @@ export function lastUse(days: readonly Day[], book: RecipeBook): Map<string, num
   return last;
 }
 
-/** Missed items whose last use is today or later, with the days they're for ("For tonight and Thu"). */
-export function topUpList({ days, book, cat, missed, topped, today, labels = DAYS }: CurrentWeekInput): TopUpItem[] {
-  const last = lastUse(days, book);
+/** Missed items a dinner today or later is waiting for, with the days they're for ("For tonight and Thu"). */
+export function topUpList({ days, book, cat, missed, topped, missedDays, today, labels = DAYS }: CurrentWeekInput): TopUpItem[] {
   return missed
-    .filter((k) => (last.get(k) ?? -1) >= today)
     .map((k) => {
       const on = !!topped[k];
       const forDays: string[] = [];
       days.forEach((d, i) => {
         const m = dinnerOf(d, book);
-        if (i >= today && m && m.ings.some((x) => x.k === k)) forDays.push(i === today ? 'tonight' : labels[i]!);
+        if (i >= today && (missedDays?.[k]?.includes(i) ?? true) && m && m.ings.some((x) => x.k === k)) forDays.push(i === today ? 'tonight' : labels[i]!);
       });
       return { k, name: cat[k]?.label ?? k, packLabel: cat[k]?.packLabel ?? '', on, forDays, sub: `For ${listJoin(forDays)}${on ? ' · got it' : ''}` };
-    });
+    })
+    .filter((t) => t.forDays.length);
 }
 
 /** "1 to get", or "All got". */
@@ -87,7 +121,7 @@ export type Tonight =
   | { kind: 'empty' };
 
 /** Tonight's dinner, its scaled ingredients, and which were missed in the shop and not yet topped up. */
-export function tonight({ days, book, cat, missed, topped, today }: CurrentWeekInput): Tonight {
+export function tonight({ days, book, cat, missed, topped, missedDays, today }: CurrentWeekInput): Tonight {
   const day = days[today];
   if (!day || !day.meal) return { kind: 'empty' };
   const m = dinnerOf(day, book);
@@ -98,7 +132,7 @@ export function tonight({ days, book, cat, missed, topped, today }: CurrentWeekI
       k: ing.k,
       name: c?.label ?? ing.k,
       qty: formatQty(scaledQty(ing.q, day.serves, m.base), c?.unit ?? ''),
-      missing: missed.includes(ing.k) && !topped[ing.k],
+      missing: isMissing({ missed, topped, missedDays }, ing.k, today),
     };
   });
   return { kind: 'meal', recipe: m, serves: day.serves, ingredients, missing: ingredients.filter((i) => i.missing).map((i) => i.name) };

@@ -416,6 +416,7 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 ### Swapped, and one shop (agreed, milestone 15)
 
 - Changing a confirmed dinner says "Swapped: Tuesday is now Chorizo pasta · 2 to buy" (or "Swapped: Tuesday, no meal needed"), with Undo. Filling an empty day isn't a swap: "Tuesday: Chorizo pasta".
+- What a changed dinner needs is on the list for that day only. Another dinner using the same thing, already bought, doesn't say "missed in shop". Something missed in the main shop is missing from every dinner that uses it. Undo takes back exactly what the change did.
 - The day is tagged **Swapped** instead of Confirmed on Home's Coming up and the Plan calendar, whose key shows Swapped while there is one. Choosing the original dinner again clears it.
 - Whatever this week's dinners still need, after a swap or missed last time, is ordinary shopping: it's in the Shop tab's one list, by aisle, with "For Thu". It has no list of its own there. An ingredient the next plan also needs is one row, with a pack for each, and one tick for both.
 - With no plan confirmed yet, Shop shows those items ("Shopping for this week's dinners") with the usual ticks and progress, then "Confirm your plan to add its shopping here." and **Go to Plan**. The Shop tab has its dot while any are left to buy.

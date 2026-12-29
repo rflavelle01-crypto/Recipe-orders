@@ -11,11 +11,9 @@ import {
   daysBetween,
   planNeeds,
   dayName,
-  DAYS,
   formatLong,
   formatRange,
   formatShort,
-  FULLDAYS,
   missedChip,
   listJoin,
   plural,
@@ -26,7 +24,6 @@ import {
   firstToUse,
   tonightLink,
   tonightName,
-  weekdayIndex,
   type ComingDay,
   type NextState,
   type PlanStep,
@@ -87,11 +84,9 @@ export function HomeScreen() {
         {status === 'error' ? <LoadFailed /> : null}
         <TonightCard v={v} ready={status === 'ready'} />
         <UseItUpCard />
-        {coming.length ? (
-          <Section title="Coming up">
-            <ComingUp v={v} days={coming} />
-          </Section>
-        ) : null}
+        <Section title="Coming up">
+          <ComingUp v={v} tomorrow={coming[0]} />
+        </Section>
         <Section title="Shopping">
           {p ? <HandoverCard p={p} /> : null}
           {p ? <ShopNeededCard p={p} /> : null}
@@ -205,8 +200,8 @@ function ShopNeededCard({ p }: { p: PlanView }) {
   );
 }
 
-/** How many days after today "Coming up" shows. */
-const COMING_DAYS = 3;
+/** "Coming up" is tomorrow; Plan has the rest. */
+const COMING_DAYS = 1;
 const TAG = { swapped: { label: 'Swapped', fg: colour.ink }, confirmed: { label: 'Shopped', fg: colour.successText }, planned: { label: 'Planned', fg: '#9A4700' }, none: null };
 
 /** Opens the picker for a coming day: here for this plan, on the Plan tab for the others. */
@@ -221,33 +216,36 @@ function changeComing(c: ComingDay) {
   router.navigate('/plan');
 }
 
-/**
- * The next days from every plan (agreed fix after milestone 14): this plan's, other finished
- * plans' (Shopped), and the plan being made (Planned). Tap one to change it.
- */
-function ComingUp({ v, days }: { v: CurrentView; days: ComingDay[] }) {
-  const book = recipeBook(v.recipes);
+/** Tomorrow's dinner, whichever plan it's in: tap to change or choose it. Then a way into Plan. */
+function ComingUp({ v, tomorrow: c }: { v: CurrentView; tomorrow?: ComingDay }) {
+  const date = addDays(todayIn(), 1);
+  const name = c ? dayName(c.day, recipeBook(v.recipes)) : 'Nothing planned';
+  const tag = c ? TAG[c.status] : null;
+  const change = () => {
+    if (c) return changeComing(c);
+    // In no plan yet: the plan being made takes it in, and its picker opens.
+    void usePlan.getState().planDate(toISODate(date));
+    router.navigate('/plan');
+  };
+  const row = { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14 } as const;
   return (
-    <View role="list" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
-      {days.map((c, n) => {
-        const { date, day: d } = c;
-        const name = dayName(d, book);
-        const tag = TAG[c.status];
-        return (
-          <View role="listitem" key={c.iso}>
-            <Tap
-              accessibilityLabel={`${FULLDAYS[weekdayIndex(date)]} ${formatShort(date)}: ${name}${tag ? `, ${tag.label}. Change` : '. Choose'}`}
-              onPress={() => changeComing(c)}
-              style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: n ? 1 : 0, borderTopColor: colour.divider }}
-            >
-              <Text style={{ width: 64, fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{`${DAYS[weekdayIndex(date)]} ${date.d}`}</Text>
-              <Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium, color: tag ? colour.ink : colour.muted }}>{name}</Text>
-              {tag ? <Text style={{ fontSize: 13, fontFamily: font.medium, color: tag.fg }}>{tag.label}</Text> : null}
-              <ChevronIcon color={colour.muted} />
-            </Tap>
-          </View>
-        );
-      })}
+    <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
+      <Tap accessibilityLabel={`Tomorrow: ${name}${tag ? `, ${tag.label}. Change` : '. Choose'}`} onPress={change} style={row}>
+        <Text style={{ width: 72, fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>Tomorrow</Text>
+        <Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium, color: tag ? colour.ink : colour.muted }}>{name}</Text>
+        {tag ? <Text style={{ fontSize: 13, fontFamily: font.medium, color: tag.fg }}>{tag.label}</Text> : null}
+        <ChevronIcon color={colour.muted} />
+      </Tap>
+      <Tap
+        onPress={() => {
+          track('home_plan_opened');
+          router.navigate('/plan');
+        }}
+        style={[row, { borderTopWidth: 1, borderTopColor: colour.divider }]}
+      >
+        <Text style={{ flex: 1, color: colour.primary, fontFamily: font.medium }}>Open plan</Text>
+        <ChevronIcon color={colour.primary} />
+      </Tap>
     </View>
   );
 }

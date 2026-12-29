@@ -162,7 +162,7 @@ describe('Home', () => {
     // On Monday it does: the finished plan was empty, so nothing is planned, tonight or after.
     setNow(new Date('2026-12-21T09:00:00Z'));
     await act(() => useCurrent.getState().load());
-    expect(screen.getAllByText('Nothing planned')).toHaveLength(4);
+    expect(screen.getAllByText('Nothing planned')).toHaveLength(2);
     expect(screen.getByText('Choose tonight’s dinner')).toBeTruthy();
   });
 

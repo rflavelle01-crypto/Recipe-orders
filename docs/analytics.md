@@ -19,6 +19,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 |---|---|---|
 | Navigation | `tab_viewed` | `tab`: home, stock, plan, shop, setup (milestone 12; was home, tonight, plan, recipes, usual) |
 | Home | `home_tonight_opened` | |
+| | `home_plan_opened` | ("Open plan" under Coming up) |
 | | `shop_needed_opened` | `items` to buy ("Shop needed for planned dinners") |
 | | `topup_item_ticked` | `ticked` |
 | | `next_shop_cta_tapped` | `status`: not_started, in_progress, ready, completed |

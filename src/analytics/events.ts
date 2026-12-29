@@ -23,6 +23,7 @@ export type EventMap = {
   tab_viewed: { tab: TabId };
   // Home
   home_tonight_opened: None;
+  home_plan_opened: None;
   shop_needed_opened: { items: number };
   topup_item_ticked: { ticked: boolean };
   next_shop_cta_tapped: { status: NextShopStatus };

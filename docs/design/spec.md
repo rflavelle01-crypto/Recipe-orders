@@ -410,7 +410,7 @@ These replace the prototype's four tabs (Home, Tonight, Plan, Recipes, plus Usua
 
 ### Coming up on Home (fix after milestone 14)
 
-- Home's "Coming up" shows the next three days (was seven until after milestone 18; Plan has the rest) from every plan: the plan you're living in and other confirmed plans (tagged **Confirmed**), and the plan being made once it's saved (tagged **Planned**, days with a dinner chosen only).
+- Home's "Coming up" shows tomorrow only, with "Nothing planned" when it's empty, then **Open plan** (it was the next seven days until after milestone 18), from every plan: the plan you're living in and other confirmed plans (tagged **Confirmed**), and the plan being made once it's saved (tagged **Planned**, days with a dinner chosen only).
 - **Plan says whether each dinner's ingredients are in.** Any dinner can be planned, whatever's at home. From today on, its row reads "All ingredients in" (green), "Still need limes and mixed peppers" or "Still need 4 things" (amber). In means at home (marked Have) or ticked in the shop, with earlier days using what's at home first; for days already shopped for, nothing missed. "Uses … from home" shows only while something's still needed. Past and cooked days say nothing.
 - **Suggested, when choosing a dinner.** Under "From your stock", until you type in the search box:
   - **Like your usual**: the recipe sharing most ingredients with a dinner in your usual week ("Similar to Chicken fajitas").

@@ -146,7 +146,7 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
 });
 
 describe('changing a day from Home', () => {
-  test('Coming up shows the next three days from every plan: saved plan days as Planned', async () => {
+  test('Coming up is tomorrow, from any plan: a saved plan day is Planned', async () => {
     // The plan being made starts Mon 21 Dec. Plan Monday and leave it there.
     await act(async () => {
       await usePlan.getState().load();
@@ -157,54 +157,64 @@ describe('changing a day from Home', () => {
       s.pick('fajitas');
       await planSaved();
     });
-    jest.useFakeTimers({ doNotFake: [...realTimers], now: new Date('2026-12-19T12:00:00Z') });
+    jest.useFakeTimers({ doNotFake: [...realTimers], now: new Date('2026-12-20T12:00:00Z') });
     await wrap(<HomeScreen />);
-    // Sun 20 from this week (Shopped), then Mon 21 from the plan. Tue 22 has nothing planned yet: not listed.
-    expect(await screen.findByRole('button', { name: /^Sunday 20 Dec: .*, Shopped\. Change$/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Monday 21 Dec: Chicken fajitas, Planned\. Change$/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Tuesday 22 Dec/ })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Tomorrow: Chicken fajitas, Planned. Change' })).toBeTruthy();
 
     // A planned day opens the Plan tab's picker for that day.
-    await act(async () => press(/^Monday 21 Dec: Chicken fajitas, Planned/));
+    await act(async () => press(/^Tomorrow: Chicken fajitas, Planned/));
     expect(usePlan.getState().pickDay).toBe(0);
     expect(mockNavigate).toHaveBeenCalledWith('/plan');
   });
 
-  test('and no more than three', async () => {
+  test('Open plan goes to Plan; the days after tomorrow are there', async () => {
     await wrap(<HomeScreen />);
     await screen.findByText('Thai green curry');
-    expect(screen.getByRole('button', { name: /^Friday 18 Dec/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Saturday 19 Dec/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Tomorrow: .*, Shopped\. Change$/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Thursday 17 Dec/ })).toBeNull();
+    await act(async () => press('Open plan'));
+    expect(mockNavigate).toHaveBeenCalledWith('/plan');
+    expect(events).toContainEqual(['home_plan_opened', {}]);
+  });
+
+  test('nothing planned tomorrow: tapping it takes the plan to that day', async () => {
+    jest.useFakeTimers({ doNotFake: [...realTimers], now: new Date('2026-12-20T12:00:00Z') });
+    await wrap(<HomeScreen />);
+    await act(async () => press('Tomorrow: Nothing planned. Choose'));
+    expect(usePlan.getState().pickDay).toBe(0);
+    expect(mockNavigate).toHaveBeenCalledWith('/plan');
   });
 
   test('a shopped day can go back to not decided: its food goes to stock, and Undo restores it', async () => {
+    jest.useFakeTimers({ doNotFake: [...realTimers], now: new Date('2026-12-16T12:00:00Z') });
     await wrap(<HomeScreen />);
-    await screen.findByText('Thai green curry');
-    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese/));
+    await screen.findByText('Salmon & potato traybake');
+    await act(async () => press(/^Tomorrow: Spaghetti bolognese/));
     await act(async () => press(/^Not decided yet/));
     await act(() => currentSaved());
     expect(useToast.getState().text).toBe('Thursday: not decided yet');
     expect(events).toContainEqual(['day_cleared', { source: 'home', weekday: 3 }]);
-    expect(screen.getByRole('button', { name: 'Thursday 17 Dec: Nothing planned. Choose' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tomorrow: Nothing planned. Choose' })).toBeTruthy();
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toMatchObject({ q: 500, note: 'Not used: Spaghetti bolognese' });
     // Nothing to clear now.
-    await act(async () => press('Thursday 17 Dec: Nothing planned. Choose'));
+    await act(async () => press('Tomorrow: Nothing planned. Choose'));
     expect(screen.queryByRole('button', { name: /^Not decided yet/ })).toBeNull();
     await act(async () => useCurrent.getState().closePicker());
 
     await act(() => useToast.getState().runUndo());
     await act(() => currentSaved());
-    expect(screen.getByRole('button', { name: 'Thursday 17 Dec: Spaghetti bolognese, Shopped. Change' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tomorrow: Spaghetti bolognese, Shopped. Change' })).toBeTruthy();
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toBeUndefined();
   });
 
   test('coming days can change: what isn’t used goes to the stock take, what’s needed to the top-up list', async () => {
+    jest.useFakeTimers({ doNotFake: [...realTimers], now: new Date('2026-12-16T12:00:00Z') });
     await wrap(<HomeScreen />);
-    await screen.findByText('Thai green curry');
-    // Today is Tuesday: Wednesday to Sunday can still change.
+    await screen.findByText('Salmon & potato traybake');
+    // Today is Wednesday.
     expect(screen.getByLabelText('Coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Monday 14 Dec/ })).toBeNull();
-    await act(async () => press(/^Thursday 17 Dec: Spaghetti bolognese, Shopped\. Change$/));
+    await act(async () => press(/^Tomorrow: Spaghetti bolognese, Shopped\. Change$/));
     expect(screen.getByText('Thursday 17 Dec')).toBeTruthy();
     await act(async () => press(/^Halloumi wraps/));
     await act(() => currentSaved());
@@ -220,13 +230,13 @@ describe('changing a day from Home', () => {
     expect(w.stock.find((s) => s.k === 'mince')).toMatchObject({ q: 500, note: 'Not used: Spaghetti bolognese' });
     expect(w.answers.mince).toBe('have');
     expect(useCurrent.getState().week!.missed).toContain('halloumi');
-    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Halloumi wraps, Swapped\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Tomorrow: Halloumi wraps, Swapped\. Change$/ })).toBeTruthy();
 
     // Undo puts it all back.
     await act(() => useToast.getState().runUndo());
     await act(() => currentSaved());
     expect(useCurrent.getState().week!.days[3]!.meal).toBe('bolognese');
-    expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Spaghetti bolognese, Shopped\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Tomorrow: Spaghetti bolognese, Shopped\. Change$/ })).toBeTruthy();
     expect(useCurrent.getState().week!.missed).not.toContain('halloumi');
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toBeUndefined();
   });

@@ -76,7 +76,6 @@ export type EventMap = {
   // Shop
   shop_started: { mode: ShopMode };
   shop_item_ticked: { ticked: boolean };
-  online_coming_soon_tapped: None;
   shop_finished: { got: number; not_got: number };
   /** Asked first: most of the list isn't got. */
   finish_shop_warned: { not_got: number };

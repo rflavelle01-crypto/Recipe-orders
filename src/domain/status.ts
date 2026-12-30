@@ -49,7 +49,8 @@ export function toPlanLine(toPlan: readonly string[]): string {
 export function planAhead({ stepMax, anyAnswered, dinners, toPlan, toBuy }: PlanAheadInput): PlanAhead {
   const say = (state: NextState, button: string | null, goTo: PlanStep, sub = toPlanLine(toPlan)): PlanAhead => ({ state, label: NEXT_LABEL[state], sub, button, goTo });
   if (toPlan.length) return stepMax >= 1 ? say('progress', `Plan ${plural(toPlan.length, 'day', 'days')}`, 1) : say(anyAnswered ? 'progress' : 'none', 'Check stock', 0);
-  if (toBuy) return say('ready', 'Go shopping', 2);
+  // Home's "Shop needed" opens the shop: one shopping button is enough (agreed).
+  if (toBuy) return say('ready', null, 2);
   if (dinners) return say('progress', 'Finish shop', 2, 'Everything’s in. Finish the shop to set these days.');
   return say('done', null, 2);
 }
@@ -70,9 +71,8 @@ export type PlanAction = { label: string; disabled: boolean };
 export function planAction(p: PlanProgress): PlanAction {
   switch (p.step) {
     case 0:
-      return p.open
-        ? { label: `Next · ${p.open} to check`, disabled: true }
-        : { label: 'Next: plan your days', disabled: false };
+      // Nothing to wait for: what isn't ticked as there counts as gone (agreed).
+      return { label: 'Next: plan your days', disabled: false };
     case 1:
       return p.dinners ? { label: `Next: shop · ${plural(p.listCount, 'item', 'items')}`, disabled: false } : { label: 'Add a dinner first', disabled: true };
     case 2: {

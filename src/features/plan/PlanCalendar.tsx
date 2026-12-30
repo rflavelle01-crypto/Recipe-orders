@@ -20,8 +20,6 @@ import {
   FULLDAYS,
   isKept,
   listJoin,
-  MAX_SERVES,
-  MIN_SERVES,
   mondayOf,
   pickerOptions,
   PLAN_AHEAD_DAYS,
@@ -59,9 +57,8 @@ import { usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
-import { BackIcon, ChevronIcon, PersonIcon, TickIcon } from '@/ui/icons';
+import { BackIcon, ChevronIcon, TickIcon } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
-import { Stepper } from '@/ui/Stepper';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font, minTarget, radius } from '@/ui/tokens';
@@ -130,7 +127,7 @@ function Calendar({ p }: { p: PlanView }) {
   const to = toISODate(addDays(monday, 6));
   const confirmed = useCalendar((s) => s.days);
   const guided = usePlan((s) => s.guided);
-  const { next, loadUsual, serves, planDate, openPicker, toggleRegular } = usePlan();
+  const { next, loadUsual, planDate, openPicker, toggleRegular } = usePlan();
   const regulars = usePlan((s) => s.regulars);
   const needsShop = useShopNeeds().needs.some((n) => !n.on);
   const { view, week, cat } = p;
@@ -254,9 +251,9 @@ function Calendar({ p }: { p: PlanView }) {
                       opacity: c.past ? 0.6 : 1,
                     }}
                   >
-                    <Text style={{ fontSize: 11, fontFamily: font.semibold, color: colour.muted }}>{DAYS[weekdayIndex(c.date)]}</Text>
+                    <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>{DAYS[weekdayIndex(c.date)]}</Text>
                     <Text style={{ fontFamily: font.display, fontSize: 18 }}>{c.date.d}</Text>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st ? st.dot : 'transparent' }} />
+                    <StatusDot status={c.status} />
                   </Tap>
                 </View>
               );
@@ -266,8 +263,8 @@ function Calendar({ p }: { p: PlanView }) {
           <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center' }}>
             {keys.map((k) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: STATUS[k]!.dot }} />
-                <Text style={{ fontSize: 12, color: colour.muted }}>{STATUS[k]!.label}</Text>
+                <StatusDot status={k} />
+                <Text style={{ fontSize: 13, color: colour.muted }}>{STATUS[k]!.label}</Text>
               </View>
             ))}
           </View>
@@ -290,7 +287,7 @@ function Calendar({ p }: { p: PlanView }) {
 
           <View role="list" aria-label="Dinners" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
             {days.map(({ c, need }, i) => (
-              <DayRow key={c.iso} here={c.iso === showing} first={i === 0} c={c} p={p} need={need} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
+              <DayRow key={c.iso} here={c.iso === showing} first={i === 0} c={c} p={p} need={need} onPress={() => tap(c)} />
             ))}
           </View>
 
@@ -327,6 +324,15 @@ function Calendar({ p }: { p: PlanView }) {
   );
 }
 
+/** A shape for each, so the colours aren't needed to tell them apart (agreed): full, half, diamond, ring. */
+function StatusDot({ status }: { status: DayStatus }) {
+  const dot = STATUS[status]?.dot;
+  if (!dot) return <View style={{ width: 10, height: 10 }} />;
+  const shape = { width: 10, height: 10, borderRadius: status === 'swapped' ? 1 : 5, borderWidth: 2, borderColor: dot, overflow: 'hidden' } as const;
+  if (status === 'swapped') return <View style={[shape, { width: 8, height: 8, margin: 1, backgroundColor: dot, transform: [{ rotate: '45deg' }] }]} />;
+  return <View style={shape}>{status === 'planned' ? null : <View style={{ width: status === 'part' ? 3 : 6, height: 6, backgroundColor: dot }} />}</View>;
+}
+
 function NavButton({ label, onPress, disabled, flip }: { label: string; onPress: () => void; disabled: boolean; flip?: boolean }) {
   return (
     <Tap
@@ -340,14 +346,14 @@ function NavButton({ label, onPress, disabled, flip }: { label: string; onPress:
   );
 }
 
-function DayRow({ c, p, need, here, first, onPress, onServes }: { c: Cell; /** Opened from Home. */ here: boolean; first: boolean; p: PlanView; need: string[] | null; onPress: () => void; onServes: (dir: 1 | -1) => void }) {
+function DayRow({ c, p, need, here, first, onPress }: { c: Cell; /** Opened from Home. */ here: boolean; first: boolean; p: PlanView; need: string[] | null; onPress: () => void }) {
   const { view, cat } = p;
   const d = c.day;
   const m = d ? dinnerOf(d, view.book) : null;
   const empty = !d?.meal;
   const name = d ? dayName(d, view.book) : 'Nothing planned';
   const inPlan = c.plan !== undefined;
-  const sub = c.past && empty ? '' : d && inPlan ? planDaySub(d, view.book) : d?.meal ? (m ? `${m.time} · for ${d.serves}` : 'Nothing to buy') : 'Tap to add a dinner';
+  const sub = c.past && empty ? '' : m ? `${m.time} · for ${d!.serves}` : d ? planDaySub(d, view.book) : 'Tap to add a dinner';
   const ready = need ? readyLine(need, cat) : null;
   // Said only while something's missing: otherwise it's all in.
   const home = m && inPlan && !d?.bought && need?.length ? fromHome(m, view.pantry, cat) : [];
@@ -355,9 +361,9 @@ function DayRow({ c, p, need, here, first, onPress, onServes }: { c: Cell; /** O
   const st = STATUS[c.status];
   const wd = weekdayIndex(c.date);
   return (
-    <View role="listitem" style={{ paddingVertical: 8, paddingLeft: 12, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: colour.divider, backgroundColor: here ? colour.amberTint : undefined }}>
+    <View role="listitem" style={{ paddingVertical: 8, paddingLeft: 12, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: colour.divider, backgroundColor: here ? colour.amberTint : undefined }}>
       <View style={{ width: 40, alignItems: 'center' }}>
-        <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>{DAYS[wd]}</Text>
+        <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{DAYS[wd]}</Text>
         <Text style={{ fontFamily: font.display, fontSize: 22 }}>{c.date.d}</Text>
       </View>
       <Tap
@@ -375,29 +381,12 @@ function DayRow({ c, p, need, here, first, onPress, onServes }: { c: Cell; /** O
               {sub ? <Text style={{ fontSize: 13, color: colour.muted }}>{sub}</Text> : null}
             </View>
           ) : null}
-          {home.length ? <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.successText }}>{`Uses ${listJoin(home)} from home`}</Text> : null}
+          {home.length ? <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.successText }}>{`Uses ${listJoin(home)} from home`}</Text> : null}
           {ready ? <Text style={{ fontSize: 13, fontFamily: font.medium, color: need!.length ? colour.amberText : colour.successText }}>{ready}</Text> : null}
-          {freed ? <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.amberText }}>{freed}</Text> : null}
+          {freed ? <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.amberText }}>{freed}</Text> : null}
         </View>
         {c.past ? null : <ChevronIcon size={16} color={colour.muted} />}
       </Tap>
-      {m && inPlan && !c.past ? (
-        <Stepper
-          value={
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 30, justifyContent: 'center' }}>
-              <PersonIcon color={colour.ink} />
-              <Text style={{ fontSize: 14, fontFamily: font.semibold }}>{d!.serves}</Text>
-            </View>
-          }
-          label={`Cooking for ${plural(d!.serves, 'person', 'people')} on ${FULLDAYS[wd]} ${formatShort(c.date)}`}
-          lessLabel="One fewer person"
-          moreLabel="One more person"
-          onLess={() => onServes(-1)}
-          onMore={() => onServes(1)}
-          lessDisabled={d!.serves <= MIN_SERVES}
-          moreDisabled={d!.serves >= MAX_SERVES}
-        />
-      ) : null}
     </View>
   );
 }

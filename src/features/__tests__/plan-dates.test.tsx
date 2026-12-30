@@ -85,7 +85,7 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     expect(events).toContainEqual(['plan_dates_changed', { days: 1, starts_in: 13 }]);
     expect(screen.getByRole('heading', { name: 'Monday 28 Dec' })).toBeTruthy();
     await act(async () => press(/^Chicken fajitas/));
-    expect(screen.getByRole('button', { name: /^Monday 28 Dec: Chicken fajitas, 25 min, Planned.*\. Change$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Monday 28 Dec: Chicken fajitas, 25 min · for 2, Planned.*\. Change$/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Monday 28 Dec, Planned' })).toBeTruthy();
   });
 

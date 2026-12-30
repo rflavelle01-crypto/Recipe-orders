@@ -13,7 +13,7 @@ type Props = Omit<PressableProps, 'style' | 'disabled' | 'ref'> & {
   pressed?: boolean;
   /** A checkbox drawn as a button (regulars, shop list): role checkbox with aria-checked. */
   checked?: boolean;
-  /** Announced and drawn as unavailable, but a tap still runs (Shop's "Online · Coming soon"). */
+  /** Announced and drawn as unavailable, but a tap still runs. */
   unavailable?: boolean;
 };
 

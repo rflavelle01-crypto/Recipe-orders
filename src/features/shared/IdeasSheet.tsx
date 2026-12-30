@@ -44,8 +44,8 @@ export function IdeasSheet() {
                   style={{ minHeight: 56, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, gap: 2 }}
                 >
                   <Text style={{ fontFamily: font.semibold }}>{idea.name}</Text>
-                  <Text style={{ fontSize: 12, color: colour.muted }}>{sub}</Text>
-                  {uses ? <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.successText }}>{uses}</Text> : null}
+                  <Text style={{ fontSize: 13, color: colour.muted }}>{sub}</Text>
+                  {uses ? <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.successText }}>{uses}</Text> : null}
                 </Tap>
               );
             })}

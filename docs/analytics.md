@@ -27,7 +27,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Stock take | `stock_take_started` | |
 | | `stock_item_marked` | `value`: have, gone |
 | | `stock_item_added` | |
-| | `stock_take_completed` | `have`, `gone` |
+| | `stock_take_completed` | `have`, `gone` (not ticked counts as gone) |
 | | `stock_quick_check_shown` | `items` in the quick check |
 | | `stock_all_shown` | `items` (Show all from the quick check) |
 | Planning | `usual_week_loaded` | `days` filled |
@@ -40,7 +40,6 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `week_confirmed` | `dinners`, `items` (Next from the plan, in Plan ahead; nothing is confirmed since milestone 17) |
 | Shop | `shop_started` | `mode`: store, online. First tick, Send to shopper, or Next from the plan |
 | | `shop_item_ticked` | `ticked` |
-| | `online_coming_soon_tapped` | |
 | | `shop_finished` | `got`, `not_got` |
 | | `finish_shop_warned` | `not_got` (asked first, when most of the list isn't got) |
 | | `buy_first_shown` | `items` needed for tonight or tomorrow |

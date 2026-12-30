@@ -42,7 +42,7 @@ export function IngredientSearchSheet({ visible, title, cat, taken, onPick, onCl
             style={{ minHeight: 52, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
           >
             <Text style={{ fontFamily: font.medium, flexShrink: 1 }}>{o.name}</Text>
-            <Text style={{ fontSize: 12, color: colour.muted }}>{o.aisle}</Text>
+            <Text style={{ fontSize: 13, color: colour.muted }}>{o.aisle}</Text>
           </Tap>
         ))}
       </View>

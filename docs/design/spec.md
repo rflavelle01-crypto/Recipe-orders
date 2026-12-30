@@ -475,6 +475,19 @@ These replace the matching parts of the prototype and of the milestones above.
 - **Dinner ideas are in Plan**, under the days, not in Shop.
 - **Food at home that no planned dinner needs informs every suggestion**: "From your stock", "Suggested", Dinner ideas, and what's sent when looking online (food names only). It counts unless it's marked Gone, checked or not.
 
+### Easier to use (agreed after a UX review)
+
+These replace the matching parts above and in the prototype.
+
+- **Stock check: tick what's there.** One tick per item, in place of Have and Gone. **Next: plan your days** is never greyed out: anything not ticked counts as gone ("4 items not ticked: counted as gone", with Undo). Unticking an item says it's gone. On the Stock tab's quick check, an item never ticked isn't counted as gone, as there's no end to that check. Still no "tick all".
+- **Home's order** is Tonight, Shopping, Plan ahead, Coming up, Use it up, So far. Plan ahead has no **Go shopping** button: "Shop needed" opens the shop. With no next step it hides its three steps too.
+- **Messages go when you change screen**, unless they came with the change ("Shop finished").
+- **The dinner picker is shorter.** Swap with another day, No meal needed and Not decided yet share one row. It starts with one dinner from stock, one like your usual and something new; **More suggestions** shows the rest, Show others and the online searches. Each recipe's time shows once.
+- **How many people** is set in the day's sheet, not on its row in Plan. The row says "25 min · for 2".
+- **Online ordering is hidden** until it works; Shop goes straight to the list.
+- **Plan's day markers have shapes** as well as colours: Shopped full, Part shopped half, Swapped a diamond, Planned a ring.
+- **Small text is larger**: details are 13 px or more, and 14 px on the Shop list. The tab bar's labels stay at 11 px and the week strip's day names are 12 px.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.

@@ -19,6 +19,7 @@ import { usePlan } from '@/plan/store';
 import { useDraftDirty, useRecipes } from '@/recipes/store';
 import { useSuggest } from '@/suggest/store';
 import { PARENT_TAB, TabBar, TABS, type TabDots } from '@/ui/TabBar';
+import { useToast } from '@/ui/toast';
 import { colour } from '@/ui/tokens';
 
 export default function TabsLayout() {
@@ -61,6 +62,7 @@ export default function TabsLayout() {
   useEffect(() => {
     const tab = TABS.find((t) => t.route === route);
     if (tab) track('tab_viewed', { tab: tab.id });
+    useToast.getState().left();
   }, [route]);
 
   return (

@@ -8,8 +8,14 @@ type ToastState = {
   show(text: string, undo?: () => void): void;
   runUndo(): void;
   clear(): void;
+  /** On changing screen (agreed): a message about the last one goes. One just shown, as the screen changed, stays. */
+  left(): void;
 };
 
+/** A message this fresh came with the change of screen. */
+export const TOAST_FRESH_MS = 700;
+
+let shownAt = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 /** Toasts last 2.8 s, or 5 s with Undo (prototype). */
@@ -21,6 +27,7 @@ export const useToast = create<ToastState>((set, get) => ({
   undo: null,
   show(text, undo) {
     if (timer) clearTimeout(timer);
+    shownAt = Date.now();
     set({ text, undo: undo ?? null });
     timer = setTimeout(() => get().clear(), undo ? TOAST_UNDO_MS : TOAST_MS);
   },
@@ -30,6 +37,9 @@ export const useToast = create<ToastState>((set, get) => ({
     get().clear();
     fn();
     track('undo_used');
+  },
+  left() {
+    if (Date.now() - shownAt > TOAST_FRESH_MS) get().clear();
   },
   clear() {
     if (timer) clearTimeout(timer);

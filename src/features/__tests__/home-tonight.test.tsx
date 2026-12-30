@@ -167,8 +167,10 @@ describe('Home', () => {
     });
     expect(screen.getByText('Ready to shop')).toBeTruthy();
     expect(screen.getByText('The next 7 days are planned')).toBeTruthy();
-    await press('Go shopping');
-    expect(events).toContainEqual(['plan_ahead_tapped', { status: 'ready', days: 0 }]);
+    // One shopping button: "Shop needed" (agreed).
+    expect(screen.queryByRole('button', { name: 'Go shopping' })).toBeNull();
+    expect(screen.queryByLabelText('Progress')).toBeNull();
+    await press(/^Shop needed for planned dinners/);
     expect(mockNavigate).toHaveBeenLastCalledWith('/shop');
   });
 

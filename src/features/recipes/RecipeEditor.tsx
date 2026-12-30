@@ -59,7 +59,7 @@ export function RecipeEditor() {
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Eyebrow size={13} role="heading" aria-level={2}>Ingredients</Eyebrow>
-          <Text style={{ fontSize: 12, color: colour.muted }}>{ingredientCount(d)}</Text>
+          <Text style={{ fontSize: 13, color: colour.muted }}>{ingredientCount(d)}</Text>
         </View>
         {!d.ings.length ? (
           <Text style={{ fontSize: 14, color: colour.muted, backgroundColor: colour.surface, borderRadius: 14, padding: 14 }}>
@@ -102,7 +102,7 @@ function MethodSteps() {
     <View style={{ gap: 14, marginTop: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Eyebrow size={13} role="heading" aria-level={2}>Method</Eyebrow>
-        <Text style={{ fontSize: 12, color: colour.muted }}>{steps.length === 1 ? '1 step' : `${steps.length} steps`}</Text>
+        <Text style={{ fontSize: 13, color: colour.muted }}>{steps.length === 1 ? '1 step' : `${steps.length} steps`}</Text>
       </View>
       {steps.length ? (
         <View role="list" style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>

@@ -138,6 +138,8 @@ test('Plan, choosing a dinner: one like your usual, one new, others on request, 
   await show(<PlanCalendar />);
   await act(async () => usePlan.getState().openPicker(0));
   expect(screen.getByRole('heading', { name: 'Suggested' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^New ideas online/ })).toBeNull();
+  await press('More suggestions');
   expect(screen.getByRole('button', { name: /^New ideas online/ })).toBeTruthy();
   await act(async () => press(/^More like your usual, online/));
   expect(find).toHaveBeenLastCalledWith(expect.any(Array), expect.stringMatching(/^similar to /));

@@ -240,7 +240,7 @@ describe('Plan ahead', () => {
     [{ stepMax: 1 }, 'In progress', TO_PLAN, 'Plan 3 days', 1],
     // Days cleared after the shop started come back; what's to buy is the shopping message's job.
     [{ stepMax: 2, toPlan: ['today'], toBuy: true }, 'In progress', '1 day to plan: today', 'Plan 1 day', 1],
-    [{ stepMax: 1, toPlan: [], toBuy: true }, 'Ready to shop', 'The next 7 days are planned', 'Go shopping', 2],
+    [{ stepMax: 1, toPlan: [], toBuy: true }, 'Ready to shop', 'The next 7 days are planned', null, 2],
     [{ stepMax: 2, toPlan: [], dinners: 2 }, 'In progress', 'Everything’s in. Finish the shop to set these days.', 'Finish shop', 2],
     [{ toPlan: [] }, 'All planned', 'The next 7 days are planned', null, 2],
   ] as const)('%j → %s', (over, label, sub, button, goTo) => {

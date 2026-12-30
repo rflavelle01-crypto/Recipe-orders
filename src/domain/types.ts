@@ -51,8 +51,6 @@ export type StockAnswer = 'have' | 'gone';
 /** Amounts at home: stock items marked Have, by ingredient key. */
 export type Pantry = Record<string, number>;
 
-/** How a gap card was resolved on the Gaps step. */
-export type GapChoice = 'swapped' | 'later' | 'without';
 
 /** Plan steps: 0 Stock, 1 Days, 2 Shop, 3 Gaps. */
-export type PlanStep = 0 | 1 | 2 | 3;
+export type PlanStep = 0 | 1 | 2;

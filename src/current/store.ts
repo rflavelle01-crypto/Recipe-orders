@@ -145,13 +145,19 @@ export const useCurrent = create<State & Actions>((set, get) => {
       if (!force && s.today === today && s.status !== 'idle') return;
       if (s.status !== 'ready' || s.today !== today) set({ status: 'loading', today });
       try {
-        await queue;
-        const [c, ahead] = await Promise.all([
-          backend().loadCurrent(today),
-          // Home still opens if this fails; the shop keeps what it had.
-          backend().loadAhead(today).catch(() => get().ahead),
-          useRecipes.getState().load(),
-        ]);
+        let c: CurrentData | null = null;
+        let ahead: CurrentData[] = [];
+        // Something changed while it was loading: that copy is out of date, so it loads again.
+        for (let saved: typeof queue | null = null; saved !== queue; ) {
+          saved = queue;
+          await saved;
+          [c, ahead] = await Promise.all([
+            backend().loadCurrent(today),
+            // Home still opens if this fails; the shop keeps what it had.
+            backend().loadAhead(today).catch(() => get().ahead),
+            useRecipes.getState().load(),
+          ]);
+        }
         set({ status: 'ready', today, weekId: c?.weekId ?? '', weekStart: c?.weekStart ?? '', week: c?.week ?? null, ahead });
       } catch {
         if (get().status !== 'ready') set({ status: 'error' });

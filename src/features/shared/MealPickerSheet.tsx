@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { NO_MEAL, noRecipeMatchPicker, NOT_DECIDED, offerNoMeal, offerNotDecided, type PickerOption } from '@/domain';
 import { BottomSheet } from '@/ui/BottomSheet';
-import { BagIcon } from '@/ui/icons';
+import { BagIcon, ChevronIcon } from '@/ui/icons';
 import { SearchField } from '@/ui/SearchField';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
@@ -12,7 +12,7 @@ import { colour, font } from '@/ui/tokens';
 import { SuggestedMeals } from './SuggestedMeals';
 
 const BAG = colour.amberText;
-const tone = { muted: { color: colour.muted }, good: { color: colour.successText, fontFamily: font.semibold }, warn: { color: colour.error } };
+const tone = { muted: { color: colour.muted }, good: { color: colour.successText, fontFamily: font.semibold } };
 
 type Props = {
   visible: boolean;
@@ -22,13 +22,11 @@ type Props = {
   dayName: string;
   /** The day's meal now: hidden from the list. */
   current: string | null;
-  /** A line above the search box (gap-fix mode). */
-  note?: string;
   options(query: string): PickerOption[];
   /** "From your stock": recipes you can mostly make with what's at home, listed first. */
   suggested?(query: string): PickerOption[];
-  /** Choosing any dinner for a day, not swapping from a gap card: offers "Not decided yet" and suggestions. */
-  free?: boolean;
+  /** Swaps this day's dinner with another day's. A day of a plan has it, with "Not decided yet" and suggestions; a day of the usual week doesn't. */
+  onSwap?(): void;
   /** A recipe id, NO_MEAL or NOT_DECIDED. */
   onPick(meal: string): void;
   onAddNew(): void;
@@ -44,9 +42,10 @@ export function ideasLabel(query: string): string {
 }
 
 /** The meal picker (spec 4.4): for a day of the plan week, or tonight in the current week. */
-export function MealPickerSheet({ visible, title, dayName, current, note, options, suggested, free, onPick, onAddNew, onIdeas, onClose }: Props) {
+export function MealPickerSheet({ visible, title, dayName, current, options, suggested, onSwap, onPick, onAddNew, onIdeas, onClose }: Props) {
   const [query, setQuery] = useState('');
   const top = visible && suggested ? suggested(query) : [];
+  const free = !!onSwap;
   const topIds = new Set(top.map((o) => o.id));
   const list = visible ? options(query).filter((o) => !topIds.has(o.id)) : [];
   const done = (fn: () => void) => () => {
@@ -70,8 +69,16 @@ export function MealPickerSheet({ visible, title, dayName, current, note, option
   return (
     <BottomSheet visible={visible} title={title} onClose={done(onClose)}>
       <View style={{ gap: 10 }}>
-        {note ? <Text style={{ fontSize: 14, color: colour.muted }}>{note}</Text> : null}
         <SearchField value={query} onChange={setQuery} label="Search your recipes" placeholder="Search your recipes" />
+        {onSwap && current && !query.trim() ? (
+          <Tap
+            onPress={done(onSwap)}
+            style={{ minHeight: 56, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
+            <Text style={{ flex: 1, fontFamily: font.semibold }}>Swap with another day</Text>
+            <ChevronIcon size={16} color={colour.muted} />
+          </Tap>
+        ) : null}
         {offerNoMeal(current, query) ? (
           <Tap
             onPress={done(() => onPick(NO_MEAL))}

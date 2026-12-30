@@ -7,7 +7,7 @@ import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { addDays, formatShort, mondayOf, todayIn } from '@/domain';
 import { PlanFlow } from '@/test/PlanFlow';
-import { planSaved, usePlan } from '@/plan/store';
+import { NOTHING_USUAL, planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 import { useToast } from '@/ui/toast';
 
@@ -62,7 +62,7 @@ async function weekStep() {
 describe('step 1: stock take', () => {
   test('header, rows and the counter', async () => {
     await stockTake();
-    expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
     expect(screen.getByText('What you have comes off the shop. Tap an item to change how much is left or add a use-by date.')).toBeTruthy();
     expect(screen.getByText('5 to check')).toBeTruthy();
     expect(screen.getByText('225g · Unopened · pasta was skipped')).toBeTruthy();
@@ -197,15 +197,27 @@ describe('step 2: plan the week', () => {
     expect(screen.queryByText('eating out, away…')).toBeNull();
   });
 
-  test('Load usual week, with Undo only when it replaces something', async () => {
+  test('Load usual week; once every day has something it says so', async () => {
     await weekStep();
-    await press('Load usual');
+    await act(async () => press('Load usual'));
     expect(useToast.getState().text).toBe('Usual week loaded');
-    expect(useToast.getState().undo).toBeNull();
     expect(screen.getByRole('button', { name: new RegExp(`^${sunday}: Shepherd's pie, .*\\. Change$`) })).toBeTruthy();
-    await press('Load usual');
-    expect(useToast.getState().undo).not.toBeNull();
-    expect(events.filter(([e]) => e === 'usual_week_loaded').map(([, p]) => p)).toEqual([{ replaced: false }, { replaced: true }]);
+    expect(events).toContainEqual(['usual_week_loaded', { days: 7 }]);
+    await act(async () => press('Load usual'));
+    expect(useToast.getState().text).toBe(NOTHING_USUAL);
+  });
+
+  test('Load usual week fills empty days only, and Undo empties just those', async () => {
+    await weekStep();
+    await act(async () => {
+      usePlan.getState().openPicker(0);
+      usePlan.getState().pick('halloumi');
+    });
+    await act(async () => press('Load usual'));
+    expect(usePlan.getState().week!.days.map((d) => !!d.meal)).toEqual(Array(7).fill(true));
+    expect(usePlan.getState().week!.days[0]!.meal).toBe('halloumi');
+    await act(async () => useToast.getState().runUndo());
+    expect(usePlan.getState().week!.days.map((d) => d.meal)).toEqual(['halloumi', null, null, null, null, null, null]);
   });
 
   test('warns about stock no dinner uses', async () => {

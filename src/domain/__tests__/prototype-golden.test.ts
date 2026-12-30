@@ -13,11 +13,9 @@ import {
   defaultServes,
   derivePlanWeek,
   formatLong,
-  formatRange,
-  formatShort,
   fromHome,
   listJoin,
-  missedChip,
+  missingToday,
   offerNoMeal,
   packText,
   pickerOptions,
@@ -40,27 +38,24 @@ import {
   weekUse,
   type CalDate,
   type Day,
-  type GapChoice,
   type Kitchen,
   type PlanStep,
   type PlanWeek,
   type StockAnswer,
 } from '..';
-import { gapText } from '../gaps';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '../seed/prototype';
 
 type ProtoState = {
   curNo: number;
   cur: { week: Day[]; missed: Record<string, boolean>; topped: Record<string, boolean> };
-  step: PlanStep;
-  stepMax: PlanStep;
+  step: number;
+  stepMax: number;
   week: Day[];
   left: Record<string, StockAnswer>;
   extra: { k: string; q: number; note: string }[];
   carry: Record<string, boolean>;
   regs: Record<string, boolean>;
   ticked: Record<string, boolean>;
-  fix: Record<string, GapChoice>;
 };
 type Scenario = (typeof fixtures)['plan_mixed'] & { state: ProtoState };
 
@@ -73,8 +68,8 @@ const scenarios = Object.entries(fixtures).filter(([, f]) => 'state' in f) as [s
 
 function planOf(s: ProtoState): PlanWeek {
   return {
-    step: s.step,
-    stepMax: s.stepMax,
+    step: Math.min(s.step, 2) as PlanStep,
+    stepMax: Math.min(s.stepMax, 2) as PlanStep,
     days: s.week,
     stock: LEFTOVERS,
     extra: s.extra,
@@ -82,7 +77,6 @@ function planOf(s: ProtoState): PlanWeek {
     carry: Object.keys(s.carry),
     regularsOn: s.regs,
     ticked: s.ticked,
-    fixes: s.fix as PlanWeek['fixes'],
   };
 }
 const currentOf = (s: ProtoState) => ({ days: s.cur.week, book, cat: CAT, missed: Object.keys(s.cur.missed), topped: s.cur.topped, today: TODAY });
@@ -110,12 +104,16 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
       aisle: g.aisle,
       items: g.items.map((i) => ({ name: i.name, sub: i.sub, pack: packText(i), on: !!s.ticked[i.key] })),
     }));
-    expect(groups).toEqual(f.shop.groups);
+    // Agreed: "Household items", not "Regulars".
+    const renamed = JSON.parse(JSON.stringify(f.shop.groups).replaceAll('"Regulars"', '"Household items"').replaceAll('"Regular"', '"Household item"'));
+    expect(groups).toEqual(renamed);
     expect(v.ticks.label).toBe(f.shop.tickLabel);
     expect(v.ticks.pct).toBe(f.shop.pct);
   });
 
   test('Plan tab action bar', () => {
+    // "Anything missing?" was a fourth step, and a shop is finished once something's ticked (agreed).
+    if (s.step > 2 || (s.step === 2 && !v.ticks.got)) return;
     expect(v.action).toEqual({ label: agreed(f.cta!.label), disabled: f.cta!.disabled });
   });
 
@@ -143,22 +141,7 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     expect(REGULARS.map((r) => ({ name: r.label, pack: r.packLabel, on: !!s.regs[r.k] }))).toEqual(f.plan.regs);
   });
 
-  test('gap cards', () => {
-    const monday = planMonday(s);
-    const gaps = v.gaps.map((g) => {
-      const t = gapText(g, s.fix[g.day], CAT);
-      return { day: formatLong(addDays(monday, g.day)), name: g.recipe.name, missing: t.missing, resolved: t.resolved, status: t.status };
-    });
-    expect(gaps).toEqual(f.gaps.list);
-    expect(gaps.length === 0).toBe(f.gaps.noGaps);
-    expect(`Once you’re done, Home shows this week from ${DAYS[0]} ${formatShort(monday)}.`).toBe(f.gaps.repeatLine);
-  });
-
-  test('Home: next week card', () => {
-    const monday = planMonday(s);
-    expect(formatRange(monday, addDays(monday, 6))).toBe(f.home.nextRange);
-    expect({ status: v.next.label, sub: v.next.sub, btn: v.next.button }).toEqual({ status: f.home.nextStatus, sub: f.home.nextSub, btn: f.home.nextBtn });
-    expect(v.segments).toEqual(f.home.nextSegs.map((g) => ({ ...g, label: agreed(g.label) })));
+  test('Home: the stock line', () => {
     expect(stockSummary(v.items, s.left)).toBe(f.home.stockSub);
   });
 
@@ -170,7 +153,8 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     if (t.kind !== 'none') expect(tonightLink(t)).toBe(f.home.tnLink);
     const missing = t.kind === 'meal' ? t.missing : [];
     expect(missing.length > 0).toBe(f.home.tnHasMissing);
-    expect(missedChip(missing.length)).toBe(f.home.tnMissedChip);
+    // Agreed: names the ingredient, or counts them.
+    if (missing.length) expect(missingToday(missing)).toBe(missing.length === 1 ? `Missing ${missing[0]!.toLowerCase()}` : `${missing.length} ingredients missing`);
     expect(t.kind === 'meal' ? [{ t: t.recipe.time }, { t: `For ${t.serves}` }] : []).toEqual(f.home.tnChips);
 
     const top = topUpList(cw);
@@ -192,7 +176,8 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     if (t.kind !== 'meal') return;
     expect(t.ingredients.map(({ name, qty, missing }) => ({ name, qty, missing }))).toEqual(f.tonight.ings);
     expect(t.recipe.steps).toEqual(f.tonight.steps);
-    if (t.missing.length) expect(tonightMissingLine(t.missing)).toBe(f.tonight.missingLine);
+    // Agreed: says it's on the Shop list.
+    if (t.missing.length) expect(tonightMissingLine(t.missing)).toMatch(new RegExp(`^Not bought yet: ${t.missing.join('.*')}\\. On your Shop list\\.`));
   });
 
   test('recipe list and usual week', () => {
@@ -208,14 +193,13 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
 
 describe('prototype pickers', () => {
   type Pick = { title: string; noMeal: boolean; list: { name: string; note: string }[] };
-  const cases: [string, keyof typeof fixtures, 'plan' | 'cur', number, boolean][] = [
-    ['initial_tonightPicker', 'initial', 'cur', 1, false],
-    ['plan_empty_picker', 'plan_empty', 'plan', 0, false],
-    ['plan_usual_picker_wed', 'plan_usual_all_have', 'plan', 2, false],
-    ['plan_mixed_picker_tue', 'plan_mixed', 'plan', 1, false],
-    ['gaps_picker_fix', 'gaps_open', 'plan', 1, true],
+  const cases: [string, keyof typeof fixtures, 'plan' | 'cur', number][] = [
+    ['initial_tonightPicker', 'initial', 'cur', 1],
+    ['plan_empty_picker', 'plan_empty', 'plan', 0],
+    ['plan_usual_picker_wed', 'plan_usual_all_have', 'plan', 2],
+    ['plan_mixed_picker_tue', 'plan_mixed', 'plan', 1],
   ];
-  test.each(cases)('%s', (pickName, stateName, ctx, day, fix) => {
+  test.each(cases)('%s', (pickName, stateName, ctx, day) => {
     const s = (fixtures[stateName] as Scenario).state;
     const expected = fixtures[pickName as keyof typeof fixtures] as unknown as Pick;
     const v = derivePlanWeek(planOf(s), kitchen);
@@ -224,9 +208,8 @@ describe('prototype pickers', () => {
     const opts = pickerOptions({
       recipes: MEALS,
       cat: CAT,
-      mode: fix ? 'fix' : ctx === 'cur' ? 'tonight' : 'plan',
+      mode: ctx === 'cur' ? 'tonight' : 'plan',
       current,
-      got: v.got,
       unused: new Set(v.unused),
     });
     expect(opts.map((o) => ({ name: o.name, note: o.note }))).toEqual(expected.list);

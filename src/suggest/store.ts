@@ -7,14 +7,12 @@ import { create } from 'zustand';
 
 import { track } from '@/analytics';
 import type { SuggestionKind } from '@/analytics/events';
-import { useCurrent } from '@/current/store';
-import type { DayChoice } from '@/domain';
+import type { UpcomingDay } from '@/domain';
 import { useIdeas } from '@/ideas/store';
-import { useCalendar } from '@/plan/calendar';
-import { usePlan } from '@/plan/store';
+import { putOn } from '@/plan/days';
 import { registerReturn } from '@/recipes/store';
 
-export type From = 'home' | 'shop';
+export type From = 'home' | 'plan';
 type Open = { recipeId: string; kind: SuggestionKind; from: From; /** The last day to offer (a use-by date). */ until?: string };
 
 type State = { open: Open | null; from: From };
@@ -22,7 +20,7 @@ type Actions = {
   show(o: Open): void;
   close(): void;
   /** Puts the open suggestion on a day. */
-  choose(c: DayChoice): Promise<void>;
+  choose(c: UpcomingDay): Promise<void>;
   /** More dinners on recipe sites. One that's imported and saved comes back here to choose its day. */
   explore(kind: SuggestionKind, from: From, have: string[], wish: string): void;
 };
@@ -41,21 +39,7 @@ export const useSuggest = create<State & Actions>((set, get) => ({
     const o = get().open;
     if (!o) return;
     set({ open: null });
-    if (c.source === 'current') {
-      useCurrent.getState().openPicker(c.index);
-      await useCurrent.getState().pick(o.recipeId);
-    } else if (c.source === 'confirmed') {
-      const day = useCalendar.getState().days[c.iso];
-      if (!day) return;
-      useCalendar.getState().openPicker(day);
-      await useCalendar.getState().pick(o.recipeId);
-    } else {
-      // A day outside the plan: the plan stretches to it, or says why it can't.
-      await usePlan.getState().planDate(c.iso);
-      if (usePlan.getState().pickDay === null) return;
-      usePlan.getState().pick(o.recipeId);
-    }
-    track('suggestion_added', { kind: o.kind, from: o.from });
+    if (await putOn(c, o.recipeId)) track('suggestion_added', { kind: o.kind, from: o.from });
   },
 
   explore(kind, from, have, wish) {
@@ -67,6 +51,6 @@ export const useSuggest = create<State & Actions>((set, get) => ({
 
 registerReturn('suggest', (_rt, recipe) => {
   const { from, show } = useSuggest.getState();
-  router.navigate(from === 'home' ? '/' : '/shop');
+  router.navigate(from === 'home' ? '/' : '/plan');
   show({ recipeId: recipe.id, kind: 'web', from });
 });

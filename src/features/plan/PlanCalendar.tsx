@@ -7,8 +7,10 @@ import type { ConfirmedDay } from '@/data/backend';
 import {
   addDays,
   DAYS,
+  dayLabels,
   dayName,
   daysBetween,
+  daysToPlan,
   dinnerOf,
   formatRange,
   formatShort,
@@ -22,6 +24,7 @@ import {
   MIN_SERVES,
   mondayOf,
   pickerOptions,
+  PLAN_AHEAD_DAYS,
   planAction,
   planDaySub,
   planHint,
@@ -30,21 +33,28 @@ import {
   readyLine,
   recipeBook,
   shoppedNeeds,
+  shoppedStatus,
   showUnused,
   stepLine,
   stockMatches,
   todayIn,
   toISODate,
+  toPlanLine,
   unusedLine,
   isSwapped,
   isSwappedInPlan,
   weekdayIndex,
   type CalDate,
   type Day,
+  type DayStatus,
 } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
+import { useHouseFood } from '@/features/shared/useSuggestions';
+import { useShopNeeds } from '@/features/current/useCurrentView';
 import { useCalendar } from '@/plan/calendar';
+import { ALL_DAYS, useUpcoming } from '@/plan/days';
+import { useMove } from '@/plan/move';
 import { usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 import { ActionBar } from '@/ui/ActionBar';
@@ -58,7 +68,9 @@ import { colour, font, minTarget, radius } from '@/ui/tokens';
 import { useOnFocus } from '@/ui/useOnFocus';
 
 import { MealPicker } from './MealPicker';
-import { PlanGate, planRange } from './PlanGate';
+import { DinnerIdeas } from './DinnerIdeas';
+import { PlanGate } from './PlanGate';
+import { useShopRows } from './ShopStep';
 import type { PlanView } from './usePlanView';
 
 /** How far back and ahead the calendar goes, in weeks from this one. */
@@ -76,11 +88,12 @@ type Cell = {
   confirmed?: ConfirmedDay;
   /** What the day shows. */
   day: Day | null;
-  status: 'confirmed' | 'swapped' | 'planned' | 'none';
+  status: DayStatus;
 };
 
 const STATUS: Record<Cell['status'], { label: string; dot: string; fg: string } | null> = {
   confirmed: { label: 'Shopped', dot: colour.success, fg: colour.successText },
+  part: { label: 'Part shopped', dot: '#9A4700', fg: '#9A4700' },
   swapped: { label: 'Swapped', dot: colour.ink, fg: colour.ink },
   planned: { label: 'Planned', dot: '#C25A00', fg: '#9A4700' },
   none: null,
@@ -90,7 +103,7 @@ const STATUS: Record<Cell['status'], { label: string; dot: string; fg: string } 
  * Plan tab (agreed, milestone 12): a calendar of your days. A week strip shows what's shopped and
  * planned; the week's days are listed below. Tap any day from today on to choose or change its
  * dinner; past days are view only. Everything saves as you go and the shop follows, so there's
- * nothing to confirm; from Next shop it's step 2, with Back and Next (agreed, milestone 17).
+ * nothing to confirm; from Plan ahead it's step 2, with Back and Next (agreed, milestone 17).
  */
 export function PlanCalendar() {
   return <PlanGate eyebrow="Plan" title="Plan">{(p) => <Calendar p={p} />}</PlanGate>;
@@ -99,7 +112,19 @@ export function PlanCalendar() {
 function Calendar({ p }: { p: PlanView }) {
   const today = todayIn();
   const thisMonday = mondayOf(today);
-  const [offset, setOffset] = useState(() => Math.max(0, Math.floor(daysBetween(thisMonday, p.dates[0]!) / 7)));
+  const weekOf = (d: CalDate) => Math.max(0, Math.floor(daysBetween(thisMonday, d) / 7));
+  const [offset, setOffset] = useState(() => weekOf(p.dates[0]!));
+  // Opens at the first day still to plan (agreed), or the day tapped in Home's Coming up.
+  const soon = useUpcoming(PLAN_AHEAD_DAYS);
+  const toPlan = daysToPlan(soon.days);
+  const showing = useCalendar((s) => s.showing);
+  const [opened, setOpened] = useState<string | null>(null);
+  const openAt = showing ?? (soon.ready ? 'first' : null);
+  if (openAt && openAt !== opened) {
+    setOpened(openAt);
+    if (showing) setOffset(weekOf(fromISODate(showing)));
+    else if (toPlan.length) setOffset(weekOf(toPlan[0]!.date));
+  }
   const monday = addDays(thisMonday, offset * 7);
   const from = toISODate(monday);
   const to = toISODate(addDays(monday, 6));
@@ -107,6 +132,7 @@ function Calendar({ p }: { p: PlanView }) {
   const guided = usePlan((s) => s.guided);
   const { next, loadUsual, serves, planDate, openPicker, toggleRegular } = usePlan();
   const regulars = usePlan((s) => s.regulars);
+  const needsShop = useShopNeeds().needs.some((n) => !n.on);
   const { view, week, cat } = p;
 
   useEffect(() => {
@@ -159,6 +185,13 @@ function Calendar({ p }: { p: PlanView }) {
     return [...new Set([...need, ...shoppedNeeds(w, shopped.index, c.day, view.book)])];
   };
 
+  // Shopped only when everything's in (agreed).
+  const days: { c: Cell; need: string[] | null }[] = cells.map((c) => {
+    const need = needOf(c);
+    return { need, c: c.status === 'confirmed' && need?.length ? { ...c, status: shoppedStatus(c.day!, need, view.book) } : c };
+  });
+  const keys = (['confirmed', 'part', 'swapped', 'planned'] as const).filter((k) => k === 'confirmed' || k === 'planned' || days.some((d) => d.c.status === k));
+
   const tap = (c: Cell) => {
     if (c.past) return;
     if (c.plan !== undefined) return openPicker(c.plan);
@@ -166,12 +199,15 @@ function Calendar({ p }: { p: PlanView }) {
     void planDate(c.iso);
   };
 
-  const action = planAction({ ...view.progress, step: 1 });
+  // Dinners on days an earlier plan was shopped for can need a shop too.
+  const items = useShopRows(p).length;
+  const planned = planAction({ ...view.progress, step: 1 });
+  const action = items && (view.progress.dinners || needsShop) ? { label: `Next: shop · ${plural(items, 'item', 'items')}`, disabled: false } : planned;
 
   return (
     <>
       <Screen
-        header={<Header eyebrow={guided ? stepLine(1) : `Planning ${planRange(p)}`} title="Plan your days" back={guided ? { label: 'Back to stock', onPress: () => router.navigate('/stock') } : undefined} />}
+        header={<Header eyebrow={guided ? stepLine(1) : 'Plan'} title="Plan your days" back={guided ? { label: 'Back to stock', onPress: () => router.navigate('/stock') } : undefined} />}
         actionBar={
           guided ? (
             <ActionBar
@@ -187,6 +223,7 @@ function Calendar({ p }: { p: PlanView }) {
         }
       >
         <View style={{ gap: 12 }}>
+          {soon.ready ? <Text role="status" style={{ fontFamily: font.semibold, lineHeight: 21 }}>{toPlanLine(dayLabels(toPlan, today))}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <NavButton label="Previous week" disabled={offset <= -WEEKS_BACK} onPress={() => setOffset(offset - 1)} flip />
             <Text role="heading" aria-level={2} style={{ flex: 1, textAlign: 'center', fontFamily: font.semibold, fontSize: 16 }}>
@@ -196,7 +233,7 @@ function Calendar({ p }: { p: PlanView }) {
           </View>
 
           <View role="list" aria-label={`Week of ${formatShort(monday)}`} style={{ flexDirection: 'row', gap: 4 }}>
-            {cells.map((c) => {
+            {days.map(({ c }) => {
               const st = STATUS[c.status];
               return (
                 <View role="listitem" key={c.iso} style={{ flex: 1, minWidth: 0 }}>
@@ -227,7 +264,7 @@ function Calendar({ p }: { p: PlanView }) {
           </View>
 
           <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center' }}>
-            {(cells.some((c) => c.status === 'swapped') ? (['confirmed', 'swapped', 'planned'] as const) : (['confirmed', 'planned'] as const)).map((k) => (
+            {keys.map((k) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: STATUS[k]!.dot }} />
                 <Text style={{ fontSize: 12, color: colour.muted }}>{STATUS[k]!.label}</Text>
@@ -236,9 +273,9 @@ function Calendar({ p }: { p: PlanView }) {
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text style={{ flex: 1, fontSize: 14, color: colour.muted, lineHeight: 20 }}>{planHint(view.progress.planned)}</Text>
+            <Text style={{ flex: 1, fontSize: 14, color: colour.muted, lineHeight: 20 }}>{planHint(cells.filter((c) => !c.past && c.day?.meal).length)}</Text>
             <Tap
-              onPress={loadUsual}
+              onPress={() => void loadUsual(cells.filter((c) => !c.past && !c.day?.meal).map((c) => c.iso))}
               style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colour.surface, justifyContent: 'center' }}
             >
               <Text style={{ fontSize: 13, fontFamily: font.semibold }}>Load usual</Text>
@@ -252,10 +289,12 @@ function Calendar({ p }: { p: PlanView }) {
           ) : null}
 
           <View role="list" aria-label="Dinners" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
-            {cells.map((c, i) => (
-              <DayRow key={c.iso} first={i === 0} c={c} p={p} need={needOf(c)} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
+            {days.map(({ c, need }, i) => (
+              <DayRow key={c.iso} here={c.iso === showing} first={i === 0} c={c} p={p} need={need} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
             ))}
           </View>
+
+          <DinnerIdeas />
 
           <View style={{ gap: 8, marginTop: 8 }}>
             <Eyebrow size={13} role="heading" aria-level={2}>Household items</Eyebrow>
@@ -301,7 +340,7 @@ function NavButton({ label, onPress, disabled, flip }: { label: string; onPress:
   );
 }
 
-function DayRow({ c, p, need, first, onPress, onServes }: { c: Cell; first: boolean; p: PlanView; need: string[] | null; onPress: () => void; onServes: (dir: 1 | -1) => void }) {
+function DayRow({ c, p, need, here, first, onPress, onServes }: { c: Cell; /** Opened from Home. */ here: boolean; first: boolean; p: PlanView; need: string[] | null; onPress: () => void; onServes: (dir: 1 | -1) => void }) {
   const { view, cat } = p;
   const d = c.day;
   const m = d ? dinnerOf(d, view.book) : null;
@@ -316,7 +355,7 @@ function DayRow({ c, p, need, first, onPress, onServes }: { c: Cell; first: bool
   const st = STATUS[c.status];
   const wd = weekdayIndex(c.date);
   return (
-    <View role="listitem" style={{ paddingVertical: 8, paddingLeft: 12, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: colour.divider }}>
+    <View role="listitem" style={{ paddingVertical: 8, paddingLeft: 12, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: first ? 0 : 1, borderTopColor: colour.divider, backgroundColor: here ? colour.amberTint : undefined }}>
       <View style={{ width: 40, alignItems: 'center' }}>
         <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>{DAYS[wd]}</Text>
         <Text style={{ fontFamily: font.display, fontSize: 22 }}>{c.date.d}</Text>
@@ -372,16 +411,22 @@ function ConfirmedPicker({ p }: { p: PlanView }) {
   const date = c ? fromISODate(c.date) : todayIn();
   const name = FULLDAYS[weekdayIndex(date)]!;
   const current = c?.day.meal ?? null;
+  const pantry = useHouseFood();
+  const { days } = useUpcoming(ALL_DAYS);
+  const at = days.find((d) => d.iso === c?.date);
   return (
     <MealPickerSheet
       visible={visible}
       title={`${name} ${formatShort(date)}`}
       dayName={name}
       current={current}
-      free
-      suggested={(query) => stockMatches({ recipes, cat: p.cat, book: recipeBook(recipes), pantry: p.view.pantry, days: p.week.days, day: -1, current, query })}
+      suggested={(query) => stockMatches({ recipes, cat: p.cat, book: recipeBook(recipes), pantry, days: p.week.days, day: -1, current, query })}
       options={(query) => pickerOptions({ recipes, cat: p.cat, mode: 'tonight', current, query })}
-      onPick={(meal) => void pick(meal)}
+      onSwap={() => {
+        closePicker();
+        if (at) useMove.getState().swap(at);
+      }}
+      onPick={(meal) => (useMove.getState().warn(at, meal) ? closePicker() : void pick(meal))}
       onAddNew={() => {
         closePicker();
         useRecipes.getState().openAdd();

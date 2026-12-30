@@ -15,7 +15,7 @@ export * from './draft';
 export * from './leftovers';
 export * from './change';
 export * from './importing';
-export * from './coming';
+export * from './upcoming';
 export * from './ahead';
 export * from './suggest';
 export * from './ready';

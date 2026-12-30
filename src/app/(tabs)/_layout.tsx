@@ -9,10 +9,12 @@ import { planDotNote } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { TonightPicker } from '@/features/current/TonightPicker';
 import { useShopNeeds } from '@/features/current/useCurrentView';
+import { MoveSheet } from '@/features/shared/MoveSheet';
 import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
 import { useIdeas } from '@/ideas/store';
 import { useCalendar } from '@/plan/calendar';
+import { useMove } from '@/plan/move';
 import { usePlan } from '@/plan/store';
 import { useDraftDirty, useRecipes } from '@/recipes/store';
 import { useSuggest } from '@/suggest/store';
@@ -49,6 +51,7 @@ export default function TabsLayout() {
       useCalendar.getState().reset();
       useIdeas.getState().reset();
       useSuggest.getState().close();
+      useMove.getState().close();
     }
     loadedFor.current = householdId;
     void usePlan.getState().load();
@@ -63,7 +66,10 @@ export default function TabsLayout() {
   return (
     <>
       <Tabs
-        tabBar={(props) => <TabBar {...props} dots={dots} onTab={() => usePlan.getState().setGuided(false)} />}
+        tabBar={(props) => <TabBar {...props} dots={dots} onTab={() => {
+              usePlan.getState().setGuided(false);
+              useCalendar.getState().show(null);
+            }} />}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colour.background } }}
       >
         {TABS.map((t) => (
@@ -78,6 +84,7 @@ export default function TabsLayout() {
       <TonightPicker />
       <IdeasSheet />
       <SuggestSheet />
+      <MoveSheet />
       <ConsentBanner />
     </>
   );

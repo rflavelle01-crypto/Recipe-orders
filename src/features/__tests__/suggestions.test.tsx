@@ -81,11 +81,10 @@ test('Home, Use it up: other ideas are looked up for that food alone', async () 
   expect(events).toContainEqual(['suggestion_explored', { kind: 'use_up', from: 'home' }]);
 });
 
-test('Shop: one from your stock and one different; a chosen one goes on a day and its shopping joins the list', async () => {
-  await show(<ShopScreen />);
+test('Plan: one from your stock and one different; a chosen one goes on a day and its shopping joins the list', async () => {
+  await show(<PlanCalendar />);
   expect(await screen.findByRole('heading', { name: 'Dinner ideas' })).toBeTruthy();
   expect(screen.getByText('Something different')).toBeTruthy();
-  const before = screen.getAllByRole('checkbox').length;
   await act(async () => press(/^From your stock/));
   const start = usePlan.getState().weekStart;
   const recipeId = useSuggest.getState().open!.recipeId;
@@ -94,16 +93,16 @@ test('Shop: one from your stock and one different; a chosen one goes on a day an
   await act(() => planSaved());
   expect(usePlan.getState().week!.days[0]!.meal).toBe(recipeId);
   expect(useSuggest.getState().open).toBeNull();
-  expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(before);
-  expect(events).toContainEqual(['suggestion_added', { kind: 'stock', from: 'shop' }]);
+  expect(screen.getByRole('button', { name: new RegExp(`Planned.*\\. Change$`) })).toBeTruthy();
+  expect(events).toContainEqual(['suggestion_added', { kind: 'stock', from: 'plan' }]);
 });
 
-test('Shop: exploring looks for something like the idea; once saved, it asks which day', async () => {
+test('Plan: exploring looks for something like the idea; once saved, it asks which day', async () => {
   const find = jest.spyOn(demoBackend, 'findIdeas');
-  await show(<ShopScreen />);
+  await show(<PlanCalendar />);
   await screen.findByRole('heading', { name: 'Dinner ideas' });
   await act(async () => press('Explore more like this'));
-  expect(find).toHaveBeenLastCalledWith([], expect.stringMatching(/^something like /));
+  expect(find).toHaveBeenLastCalledWith(expect.arrayContaining(['Chorizo ring']), expect.stringMatching(/^something like /));
   expect(useIdeas.getState().rt).toEqual({ ctx: 'suggest', day: 0 });
   // A recipe saved for a suggestion.
   await act(async () => {
@@ -114,12 +113,13 @@ test('Shop: exploring looks for something like the idea; once saved, it asks whi
     useRecipes.getState().addIngredient('halloumi');
     await useRecipes.getState().save();
   });
-  expect(mockNavigate).toHaveBeenLastCalledWith('/shop');
+  expect(mockNavigate).toHaveBeenLastCalledWith('/plan');
   expect(screen.getByRole('heading', { name: 'Halloumi traybake' })).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Which day?' })).toBeTruthy();
 });
 
 test('Stock: a use-by date is set, shown and kept', async () => {
+  usePlan.setState({ guided: true });
   await show(<StockScreen />);
   await act(async () => press(/^Chorizo ring, .*Change how much$/));
   expect(screen.getByRole('button', { name: 'No date' }).props.accessibilityState.selected ?? true).toBeTruthy();
@@ -153,4 +153,29 @@ test('Plan, choosing a dinner: one like your usual, one new, others on request, 
   await act(async () => usePlan.getState().openPicker(1));
   await fireEvent.changeText(screen.getByLabelText('Search your recipes'), 'thai');
   expect(screen.queryByRole('heading', { name: 'Suggested' })).toBeNull();
+});
+
+test('Shop has no dinner ideas; what tonight and tomorrow need comes first', async () => {
+  const day = { meal: 'halloumi', serves: 2 };
+  setBackend({ ...demoBackend, loadAhead: async () => [], loadCurrent: async () => ({ weekId: 'w', weekStart: toISODate(todayIn()), week: { days: [day, { meal: null, serves: 2 }], missed: ['halloumi'], topped: {} } }) });
+  await show(<ShopScreen />);
+  expect(await screen.findByRole('heading', { name: 'Buy first: for tonight and tomorrow' })).toBeTruthy();
+  expect(screen.getAllByRole('checkbox', { name: /^Halloumi/ })).toHaveLength(1);
+  expect(events).toContainEqual(['buy_first_shown', { items: 1 }]);
+  expect(screen.queryByRole('heading', { name: 'Dinner ideas' })).toBeNull();
+});
+
+test('Stock on its own is a quick check; Show all has everything', async () => {
+  usePlan.setState({ guided: false });
+  setBackend({ ...demoBackend, loadAhead: async () => [], loadCurrent: async () => null });
+  await show(<StockScreen />);
+  // The spinach is due in two days; no dinner is planned.
+  expect(await screen.findByRole('button', { name: /^Baby spinach, .*Change how much$/ })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Penne, / })).toBeNull();
+  expect(events).toContainEqual(['stock_quick_check_shown', { items: 1 }]);
+  await press('Show all 5 items');
+  expect(screen.getByRole('button', { name: /^Penne, / })).toBeTruthy();
+  expect(events).toContainEqual(['stock_all_shown', { items: 5 }]);
+  await press('Show the quick check');
+  expect(screen.queryByRole('button', { name: /^Penne, / })).toBeNull();
 });

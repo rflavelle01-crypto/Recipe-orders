@@ -20,8 +20,7 @@ import { colour, font } from '@/ui/tokens';
 
 import type { PlanView } from './usePlanView';
 
-export const SHOP_HINT = 'Tick each item as it goes in the trolley. Leave anything you can’t get.';
-export const NOTHING_TO_BUY = 'Nothing to buy. Everything this week needs is already at home.';
+export const NOTHING_TO_BUY = 'Nothing to buy';
 
 const TICKED_ROW = colour.surface;
 
@@ -65,7 +64,7 @@ function SendToShopper({ items }: { items: number }) {
 
   return (
     <View style={{ backgroundColor: colour.surface, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 10 }}>
-      <Text style={{ fontSize: 14, lineHeight: 20 }}>{sent ? `Sent to ${other.email}. Their Home shows the list.` : `${other.email} doing the shop?`}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 20 }}>{sent ? `Sent to ${other.email}` : `${other.email} doing the shop?`}</Text>
       <SheetButton kind="outline" label={sent ? 'Send again' : 'Send to shopper'} onPress={() => void send()} />
     </View>
   );
@@ -83,7 +82,7 @@ function tickRow(r: ShopRow) {
   }
 }
 
-export const BUY_FIRST = 'Buy first: for tonight and tomorrow';
+export const BUY_FIRST = 'Buy first';
 
 /** The shop: progress, what tonight and tomorrow need (agreed), then aisle by aisle. */
 export function ShopList({ rows, first }: { rows: ShopRow[]; first: ReadonlySet<string> }) {
@@ -101,8 +100,6 @@ export function ShopList({ rows, first }: { rows: ShopRow[]; first: ReadonlySet<
           <View style={{ height: 8, borderRadius: 4, backgroundColor: colour.success, width: `${ticks.pct}%` }} />
         </View>
       </View>
-
-      <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{SHOP_HINT}</Text>
 
       {groups.map((g) => (
         <View key={g.aisle} style={{ gap: 8 }}>
@@ -123,7 +120,7 @@ export function ShopList({ rows, first }: { rows: ShopRow[]; first: ReadonlySet<
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text style={[{ fontFamily: font.medium }, on ? { color: colour.muted, textDecorationLine: 'line-through' } : null]}>{it.name}</Text>
-                    <Text style={{ fontSize: 14, lineHeight: 19, color: colour.muted }}>{it.sub}</Text>
+                    {it.aisle === 'Household items' ? null : <Text style={{ fontSize: 14, lineHeight: 19, color: colour.muted }}>{it.sub}</Text>}
                   </View>
                   <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{packText(it)}</Text>
                 </Tap>

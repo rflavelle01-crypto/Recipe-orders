@@ -128,9 +128,9 @@ export function unusedStock(stockKeys: readonly string[], pantry: Pantry, days: 
   return stockKeys.filter((k) => pantry[k] && !demand.has(k));
 }
 
-/** "Not used by any dinner yet: Halloumi. Swap in a meal that uses it before it goes to waste." */
+/** "Not used yet: Halloumi" */
 export function unusedLine(keys: readonly string[], cat: Catalogue): string {
-  return `Not used by any dinner yet: ${listJoin(keys.map((k) => cat[k]?.label ?? k))}. Swap in a meal that uses it before it goes to waste.`;
+  return `Not used yet: ${listJoin(keys.map((k) => cat[k]?.label ?? k))}`;
 }
 
 /** Something a confirmed plan's dinners still need, and which plan it's for. */

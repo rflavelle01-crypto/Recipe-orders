@@ -32,11 +32,11 @@ export function HouseholdItemsScreen() {
   return (
     <>
       <Screen
-        header={<Header eyebrow="My setup" title="Household items" back={{ label: 'Back to My setup', onPress: () => router.navigate('/setup') }} />}
+        header={<Header title="Household items" back={{ label: 'Back to My setup', onPress: () => router.navigate('/setup') }} />}
         actionBar={<ActionBar primary={{ label: 'Add an item', onPress: () => setEditing({ label: '', packLabel: '', on: true }) }} />}
       >
         <View style={{ gap: 10 }}>
-          <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Ticked items go on every shop. Tap one to change it.</Text>
+          <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Ticked items go on every shop.</Text>
           <View role="list" style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
             {regulars.map((r, i) => (
               <View role="listitem" key={r.k} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderTopColor: colour.divider }}>

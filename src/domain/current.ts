@@ -156,7 +156,7 @@ export function tonightLink(t: Tonight): string {
   return t.kind === 'meal' ? 'Ingredients and method' : t.kind === 'none' ? 'Set for tonight · Change' : 'Choose tonight’s dinner';
 }
 
-/** "Not bought yet: Coconut milk. On your Shop list. Or cook without it, or swap tonight’s dinner." */
+/** "Still to buy: Coconut milk" */
 export function tonightMissingLine(names: readonly string[]): string {
-  return `Not bought yet: ${listJoin(names)}. On your Shop list. Or cook without ${names.length === 1 ? 'it' : 'them'}, or swap tonight’s dinner.`;
+  return `Still to buy: ${listJoin(names)}`;
 }

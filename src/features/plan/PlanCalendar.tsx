@@ -7,7 +7,7 @@ import type { ConfirmedDay } from '@/data/backend';
 import {
   addDays,
   DAYS,
-  dayLabels,
+  ALL_PLANNED,
   dayName,
   daysBetween,
   daysToPlan,
@@ -24,8 +24,7 @@ import {
   pickerOptions,
   PLAN_AHEAD_DAYS,
   planAction,
-  planDaySub,
-  planHint,
+  PLAN_DONE,
   planNeeds,
   plural,
   readyLine,
@@ -37,7 +36,6 @@ import {
   stockMatches,
   todayIn,
   toISODate,
-  toPlanLine,
   unusedLine,
   isSwapped,
   isSwappedInPlan,
@@ -49,7 +47,6 @@ import {
 import { useCurrent } from '@/current/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
 import { useHouseFood } from '@/features/shared/useSuggestions';
-import { useShopNeeds } from '@/features/current/useCurrentView';
 import { useCalendar } from '@/plan/calendar';
 import { ALL_DAYS, useUpcoming } from '@/plan/days';
 import { useMove } from '@/plan/move';
@@ -103,7 +100,7 @@ const STATUS: Record<Cell['status'], { label: string; dot: string; fg: string } 
  * nothing to confirm; from Plan ahead it's step 2, with Back and Next (agreed, milestone 17).
  */
 export function PlanCalendar() {
-  return <PlanGate eyebrow="Plan" title="Plan">{(p) => <Calendar p={p} />}</PlanGate>;
+  return <PlanGate title="Plan">{(p) => <Calendar p={p} />}</PlanGate>;
 }
 
 function Calendar({ p }: { p: PlanView }) {
@@ -129,7 +126,6 @@ function Calendar({ p }: { p: PlanView }) {
   const guided = usePlan((s) => s.guided);
   const { next, loadUsual, planDate, openPicker, toggleRegular } = usePlan();
   const regulars = usePlan((s) => s.regulars);
-  const needsShop = useShopNeeds().needs.some((n) => !n.on);
   const { view, week, cat } = p;
 
   useEffect(() => {
@@ -197,20 +193,25 @@ function Calendar({ p }: { p: PlanView }) {
   };
 
   // Dinners on days an earlier plan was shopped for can need a shop too.
-  const items = useShopRows(p).length;
-  const planned = planAction({ ...view.progress, step: 1 });
-  const action = items && (view.progress.dinners || needsShop) ? { label: `Next: shop · ${plural(items, 'item', 'items')}`, disabled: false } : planned;
+  const items = useShopRows(p).filter((r) => !r.on).length;
+  const { days: all } = useUpcoming(ALL_DAYS);
+  const anyDinner = all.some((d) => !!d.day && !!dinnerOf(d.day, view.book));
+  const action = planAction({ ...view.progress, step: 1, listCount: items, anyDinner });
 
   return (
     <>
       <Screen
-        header={<Header eyebrow={guided ? stepLine(1) : 'Plan'} title="Plan your days" back={guided ? { label: 'Back to stock', onPress: () => router.navigate('/stock') } : undefined} />}
+        header={<Header eyebrow={guided ? stepLine(1) : undefined} title="Plan" back={guided ? { label: 'Back to stock', onPress: () => router.navigate('/stock') } : undefined} />}
         actionBar={
           guided ? (
             <ActionBar
               primary={{
                 ...action,
                 onPress: () => {
+                  if (action.label === PLAN_DONE) {
+                    track('planning_done');
+                    return router.navigate('/');
+                  }
                   next(1);
                   router.navigate('/shop');
                 },
@@ -220,7 +221,6 @@ function Calendar({ p }: { p: PlanView }) {
         }
       >
         <View style={{ gap: 12 }}>
-          {soon.ready ? <Text role="status" style={{ fontFamily: font.semibold, lineHeight: 21 }}>{toPlanLine(dayLabels(toPlan, today))}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <NavButton label="Previous week" disabled={offset <= -WEEKS_BACK} onPress={() => setOffset(offset - 1)} flip />
             <Text role="heading" aria-level={2} style={{ flex: 1, textAlign: 'center', fontFamily: font.semibold, fontSize: 16 }}>
@@ -270,7 +270,7 @@ function Calendar({ p }: { p: PlanView }) {
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text style={{ flex: 1, fontSize: 14, color: colour.muted, lineHeight: 20 }}>{planHint(cells.filter((c) => !c.past && c.day?.meal).length)}</Text>
+            <Text role="status" style={{ flex: 1, fontSize: 15, fontFamily: font.semibold }}>{soon.ready ? (toPlan.length ? `${plural(toPlan.length, 'day', 'days')} to plan` : ALL_PLANNED) : ''}</Text>
             <Tap
               onPress={() => void loadUsual(cells.filter((c) => !c.past && !c.day?.meal).map((c) => c.iso))}
               style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colour.surface, justifyContent: 'center' }}
@@ -295,7 +295,6 @@ function Calendar({ p }: { p: PlanView }) {
 
           <View style={{ gap: 8, marginTop: 8 }}>
             <Eyebrow size={13} role="heading" aria-level={2}>Household items</Eyebrow>
-            <Text style={{ fontSize: 13, color: colour.muted }}>Ticked ones go on the shop.</Text>
             <View style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
               {regulars.map((r, i) => {
                 const on = !!week.regularsOn[r.k];
@@ -351,9 +350,9 @@ function DayRow({ c, p, need, here, first, onPress }: { c: Cell; /** Opened from
   const d = c.day;
   const m = d ? dinnerOf(d, view.book) : null;
   const empty = !d?.meal;
-  const name = d ? dayName(d, view.book) : 'Nothing planned';
+  const name = !empty ? dayName(d!, view.book) : c.past ? 'Nothing planned' : 'Add a dinner';
   const inPlan = c.plan !== undefined;
-  const sub = c.past && empty ? '' : m ? `${m.time} · for ${d!.serves}` : d ? planDaySub(d, view.book) : 'Tap to add a dinner';
+  const sub = m ? `${m.time} · for ${d!.serves}` : empty ? '' : 'Nothing to buy';
   const ready = need ? readyLine(need, cat) : null;
   // Said only while something's missing: otherwise it's all in.
   const home = m && inPlan && !d?.bought && need?.length ? fromHome(m, view.pantry, cat) : [];

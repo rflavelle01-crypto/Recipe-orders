@@ -15,10 +15,10 @@ import { colour, font } from '@/ui/tokens';
 
 import type { PlanView } from './usePlanView';
 
-export const STOCK_INTRO = 'Tick what’s there. Anything you don’t tick counts as gone and goes back on the shop if a dinner needs it. Tap an item to change how much is left or add a use-by date.';
+export const STOCK_INTRO = 'Tick what’s there. The rest counts as gone.';
 
-export const NOTHING_TO_CHECK = 'Nothing to check just now.';
-export const QUICK_INTRO = 'A quick check of food your dinners use, or to use soon. Tick what’s there. Tap an item to change how much is left, mark it used up or add a use-by date.';
+export const NOTHING_TO_CHECK = 'Nothing to check';
+export const QUICK_INTRO = 'Tick what’s there. Tap an item to change it.';
 
 /** What's at home. `quick`: only what's worth checking now, with the rest a tap away. */
 export function StockStep({ p, quick }: { p: PlanView; quick?: boolean }) {
@@ -99,7 +99,7 @@ export function StockStep({ p, quick }: { p: PlanView; quick?: boolean }) {
           onPress={openStockSheet}
           style={{ minHeight: 48, borderRadius: 14, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ color: colour.primary, fontFamily: font.semibold }}>+ Add something else you have</Text>
+          <Text style={{ color: colour.primary, fontFamily: font.semibold }}>+ Add an item</Text>
         </Tap>
       </View>
       {week.carry.length ? (

@@ -488,6 +488,17 @@ These replace the matching parts above and in the prototype.
 - **Plan's day markers have shapes** as well as colours: Shopped full, Part shopped half, Swapped a diamond, Planned a ring.
 - **Small text is larger**: details are 13 px or more, and 14 px on the Shop list. The tab bar's labels stay at 11 px and the week strip's day names are 12 px.
 
+### Fewer words (agreed after going live)
+
+These replace the matching copy above and in the prototype.
+
+- **Titles match the tabs**: Stock, Plan, Shop, and so do Plan ahead's steps. The small line above a title shows only when it adds something: today's date, "Step 2 of 3", a count.
+- **Hints go** where the screen already says it: Plan, Shop, Usual week and My setup have none. Stock keeps one short line, as what isn't ticked counts as gone.
+- **An empty day** reads "Add a dinner". Plan says "3 days to plan" or "Next 7 days planned" once, beside **Load usual**.
+- **Home**: "Shop needed", and Plan ahead without its status line.
+- **Shorter lines**: "Not used yet: Halloumi", "Still to buy: Coconut milk", "Carried over: Coconut milk", "Buy first", "Nothing to buy".
+- **Plan's button counts every dinner from today on**, in finished plans too, so a dinner added to a day that was already shopped for no longer leaves it on "Add a dinner first". With nothing left to buy it says **Done** and goes Home.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.

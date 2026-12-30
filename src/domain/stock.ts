@@ -54,9 +54,9 @@ export function stockSummary(items: readonly StockSeed[], answers: Answers): str
   return have ? `${plural(have, 'item', 'items')} at home${open ? ` · ${open} to check` : ''}` : `${plural(open, 'item', 'items')} to check`;
 }
 
-/** "Carried over: Coconut milk. Already on the list." */
+/** "Carried over: Coconut milk" */
 export function carryLine(carry: readonly string[], cat: Catalogue): string {
-  return `Carried over: ${listJoinLabels(carry, cat)}. Already on the list.`;
+  return `Carried over: ${listJoinLabels(carry, cat)}`;
 }
 
 function listJoinLabels(keys: readonly string[], cat: Catalogue): string {

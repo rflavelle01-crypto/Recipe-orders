@@ -13,7 +13,7 @@ import { ActionBar } from '@/ui/ActionBar';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font, radius } from '@/ui/tokens';
 
-export const NO_METHOD = 'No method saved for this recipe yet.';
+export const NO_METHOD = 'No method saved';
 const MISSED_TAG = { bg: colour.errorTint, fg: colour.error };
 
 const tag = { fontSize: 13, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: colour.surface, borderWidth: 1, borderColor: colour.border } as const;

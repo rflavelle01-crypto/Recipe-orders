@@ -20,7 +20,6 @@ import {
   packText,
   pickerOptions,
   planDaySub,
-  planHint,
   recipeBook,
   recipeSub,
   showUnused,
@@ -88,8 +87,8 @@ const curMonday = (s: ProtoState) => addDays(FIRST_MONDAY, 7 * s.curNo);
  * and buttons no longer say "week". Milestone 17: nothing to confirm and no Save buttons.
  */
 const AGREED: Record<string, string> = {
-  Week: 'Days',
-  'Next: plan the week': 'Next: plan your days',
+  Week: 'Plan',
+  'Next: plan the week': 'Next: plan',
   'Done · set this week': 'Done',
 };
 const agreed = (s: string) => AGREED[s] ?? s.replace(/^Confirm week · /, 'Next: shop · ');
@@ -114,7 +113,7 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
   test('Plan tab action bar', () => {
     // "Anything missing?" was a fourth step, and a shop is finished once something's ticked (agreed).
     // The stock check never blocks: what isn't ticked is gone.
-    if (s.step === 0) return expect(v.action).toEqual({ label: 'Next: plan your days', disabled: false });
+    if (s.step === 0) return expect(v.action).toEqual({ label: 'Next: plan', disabled: false });
     if (s.step > 2 || (s.step === 2 && !v.ticks.got)) return;
     expect(v.action).toEqual({ label: agreed(f.cta!.label), disabled: f.cta!.disabled });
   });
@@ -123,7 +122,7 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     expect(v.items.map((i) => ({ name: CAT[i.k]!.label, sub: stockRowSub(i, CAT) }))).toEqual(f.stock.rows);
     const carry = Object.keys(s.carry);
     expect(carry.length > 0).toBe(f.stock.hasCarry);
-    if (carry.length) expect(carryLine(carry, CAT)).toBe(f.stock.carryLine);
+    if (carry.length) expect(carryLine(carry, CAT)).toBe(f.stock.carryLine!.replace('. Already on the list.', ''));
   });
 
   test('plan days, hint and unused stock', () => {
@@ -137,9 +136,8 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     days.forEach((d, i) => {
       if (d.hasHome) expect(`Uses ${listJoin(d.home)} from home`).toBe(f.plan.days[i]!.homeLine);
     });
-    expect(planHint(v.progress.planned)).toBe(f.plan.hint);
     expect(showUnused(v)).toBe(f.plan.hasUnused);
-    if (f.plan.hasUnused) expect(unusedLine(v.unused, CAT)).toBe(f.plan.unusedLine);
+    if (f.plan.hasUnused) expect(unusedLine(v.unused, CAT)).toBe(f.plan.unusedLine!.replace('Not used by any dinner yet', 'Not used yet').replace(/\. Swap in .*$/, ''));
     expect(REGULARS.map((r) => ({ name: r.label, pack: r.packLabel, on: !!s.regs[r.k] }))).toEqual(f.plan.regs);
   });
 
@@ -179,7 +177,7 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
     expect(t.ingredients.map(({ name, qty, missing }) => ({ name, qty, missing }))).toEqual(f.tonight.ings);
     expect(t.recipe.steps).toEqual(f.tonight.steps);
     // Agreed: says it's on the Shop list.
-    if (t.missing.length) expect(tonightMissingLine(t.missing)).toMatch(new RegExp(`^Not bought yet: ${t.missing.join('.*')}\\. On your Shop list\\.`));
+    if (t.missing.length) expect(tonightMissingLine(t.missing)).toMatch(new RegExp(`^Still to buy: ${t.missing.join('.*')}$`));
   });
 
   test('recipe list and usual week', () => {

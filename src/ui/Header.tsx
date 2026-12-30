@@ -7,7 +7,8 @@ import { Eyebrow, Text } from './Text';
 import { colour, font, minTarget } from './tokens';
 
 type Props = {
-  eyebrow: string;
+  /** Only when it adds something: a date, a step, a count. */
+  eyebrow?: string;
   title: string;
   back?: { label: string; onPress: () => void };
   onNew?: () => void;
@@ -26,7 +27,7 @@ export function Header({ eyebrow, title, back, onNew, children }: Props) {
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Eyebrow>{eyebrow}</Eyebrow>
+          {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
           <Text role="heading" aria-level={1} numberOfLines={2} style={{ fontFamily: font.display, fontSize: 32, lineHeight: 38 }}>
             {title}
           </Text>

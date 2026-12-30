@@ -32,7 +32,7 @@ export function SetupScreen() {
   const usualCount = usual.filter((d) => d.meal && (d.meal === 'none' || book[d.meal])).length;
 
   return (
-    <Screen header={<Header eyebrow="Set once, change any time" title="My setup" />}>
+    <Screen header={<Header title="My setup" />}>
       <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
         <Row first Icon={RecipesIcon} title="Recipes" sub={plural(recipes.length, 'recipe', 'recipes')} onPress={() => router.navigate('/recipes')} />
         <Row Icon={StockIcon} title="Household items" sub={`${plural(regulars.length, 'item', 'items')} · ${regulars.filter((r) => r.on).length} on every shop`} onPress={() => router.navigate('/items')} />

@@ -161,7 +161,7 @@ test('Shop has no dinner ideas; what tonight and tomorrow need comes first', asy
   const day = { meal: 'halloumi', serves: 2 };
   setBackend({ ...demoBackend, loadAhead: async () => [], loadCurrent: async () => ({ weekId: 'w', weekStart: toISODate(todayIn()), week: { days: [day, { meal: null, serves: 2 }], missed: ['halloumi'], topped: {} } }) });
   await show(<ShopScreen />);
-  expect(await screen.findByRole('heading', { name: 'Buy first: for tonight and tomorrow' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Buy first' })).toBeTruthy();
   expect(screen.getAllByRole('checkbox', { name: /^Halloumi/ })).toHaveLength(1);
   expect(events).toContainEqual(['buy_first_shown', { items: 1 }]);
   expect(screen.queryByRole('heading', { name: 'Dinner ideas' })).toBeNull();

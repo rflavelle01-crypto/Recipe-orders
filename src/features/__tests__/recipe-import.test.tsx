@@ -149,7 +149,7 @@ test('photo: reads the page into a cookbook draft', async () => {
   await openAdd();
   await press(/Photo of a cookbook page/);
   expect(screen.getByText('From a cookbook')).toBeTruthy();
-  expect(screen.getByText('Photograph the recipe page in your cookbook. Lay the page flat in good light. We\'ll read it and you check the amounts.')).toBeTruthy();
+  expect(screen.getByText('Photograph the page flat, in good light.')).toBeTruthy();
   await press('Take or choose a photo');
   expect(importPhoto).toHaveBeenCalledWith(PHOTO);
   expect(await screen.findByRole('heading', { name: 'Chicken & leek pie' })).toBeTruthy();

@@ -97,7 +97,7 @@ test('household items: add your own, change one, take one off every shop, remove
 test('Shop with no dinners planned points to the Plan tab', async () => {
   setBackend({ ...demoBackend, loadCurrent: async () => null });
   await wrap(<ShopScreen />);
-  expect(await screen.findByText('Add dinners to your plan and what they need shows up here.')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Go to Plan' })).toBeTruthy();
   await press('Go to Plan');
   expect(mockNavigate).toHaveBeenCalledWith('/plan');
 });
@@ -137,7 +137,7 @@ test('on the tabs themselves nothing is in order: shop without a stock take or a
   });
   await wrap(<ShopScreen />);
   // The list is there straight away; the stock take was never done.
-  expect(await screen.findByText(/^Shopping for /)).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Shop' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull();
   expect(usePlan.getState().week!.stepMax).toBe(0);
   await act(async () => {

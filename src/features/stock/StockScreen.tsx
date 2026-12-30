@@ -18,14 +18,14 @@ export function StockScreen() {
   const guided = usePlan((s) => s.guided);
   const { next, addStock, closeStockSheet } = usePlan();
   return (
-    <PlanGate eyebrow="Stock" title="What's at home?">
+    <PlanGate title="Stock">
       {(p) => {
         const { week, view, cat } = p;
         const action = planAction({ ...view.progress, step: 0 });
         return (
           <>
             <Screen
-              header={<Header eyebrow={guided ? stepLine(0) : 'Stock'} title="What's at home?" back={guided ? { label: 'Back to Home', onPress: () => router.navigate('/') } : undefined} />}
+              header={<Header eyebrow={guided ? stepLine(0) : undefined} title="Stock" back={guided ? { label: 'Back to Home', onPress: () => router.navigate('/') } : undefined} />}
               actionBar={
                 guided ? (
                   <ActionBar
@@ -44,7 +44,7 @@ export function StockScreen() {
             </Screen>
             <IngredientSearchSheet
               visible={stockSheet}
-              title="Add to stock take"
+              title="Add to stock"
               cat={cat}
               taken={stockItems(week.stock, week.extra).map((i) => i.k)}
               onPick={addStock}

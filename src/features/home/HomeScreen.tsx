@@ -50,8 +50,6 @@ import { Eyebrow, Text } from '@/ui/Text';
 import { useOnFocus } from '@/ui/useOnFocus';
 import { colour, font, radius } from '@/ui/tokens';
 
-/** Plan ahead's status: grey, amber, blue, green. */
-const NEXT_COLOUR: Record<NextState, string> = { none: colour.muted, progress: '#9A4700', ready: colour.infoText, done: colour.successText };
 const NEXT_EVENT: Record<NextState, PlanAheadStatus> = { none: 'not_started', progress: 'in_progress', ready: 'ready', done: 'completed' };
 
 /** Opens a step of planning ahead: Stock, Plan or Shop. Guided: Back and Next lead through them in order (agreed, milestone 17). */
@@ -196,7 +194,7 @@ function ShopNeededCard({ p, keys }: { p: PlanView; keys: string[] }) {
       style={{ backgroundColor: colour.surface, borderRadius: radius.card, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ fontSize: 17, fontFamily: font.semibold }}>Shop needed for planned dinners</Text>
+        <Text style={{ fontSize: 17, fontFamily: font.semibold }}>Shop needed</Text>
         <Text style={{ fontSize: 15, color: colour.muted, lineHeight: 21 }}>{`To buy: ${keys.length > 3 ? `${names.join(', ')} and ${keys.length - 3} more` : listJoin(names)}`}</Text>
       </View>
       <ChevronIcon color={colour.muted} />
@@ -314,7 +312,6 @@ function PlanAheadCard({ p, days, toBuy }: { p: PlanView; days: UpcomingDay[]; t
     <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, padding: 14, gap: 12 }}>
       <View style={{ gap: 2 }}>
         <Text style={{ fontSize: 16, lineHeight: 22, fontFamily: font.semibold }}>{next.sub}</Text>
-        <Text style={{ fontSize: 14, fontFamily: font.medium, color: NEXT_COLOUR[next.state] }}>{next.label}</Text>
       </View>
       {next.button ? (
         <View role="list" aria-label="Progress" style={{ flexDirection: 'row', gap: 4 }}>

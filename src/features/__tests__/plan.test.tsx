@@ -47,7 +47,7 @@ const names = () => events.map(([e]) => e);
 
 async function stockTake() {
   await wrap();
-  await screen.findByText("What's at home?");
+  await screen.findByRole('heading', { name: 'Stock' });
 }
 
 /** Every stock item answered (Have, except the tortillas), then on to the Week step. */
@@ -55,8 +55,8 @@ async function weekStep() {
   await stockTake();
   for (const k of ['chorizo', 'penne', 'spinach', 'sourcream']) await act(() => usePlan.getState().answer(k, 'have'));
   await act(() => usePlan.getState().answer('tortillas', 'gone'));
-  await press('Next: plan your days');
-  await screen.findByText('Plan your days');
+  await press('Next: plan');
+  await screen.findByRole('heading', { name: 'Plan' });
   events = [];
 }
 
@@ -67,7 +67,7 @@ describe('step 1: stock take', () => {
     expect(screen.getByText(STOCK_INTRO)).toBeTruthy();
     expect(screen.getByText('0 of 5 there')).toBeTruthy();
     expect(screen.getByText('225g · Unopened · pasta was skipped')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next: plan your days' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next: plan' })).toBeEnabled();
   });
 
   test('tick what’s there; the rest counts as gone on Next, with Undo (agreed)', async () => {
@@ -77,9 +77,9 @@ describe('step 1: stock take', () => {
     expect(chorizo()).toBeChecked();
     expect(screen.getByText('1 of 5 there')).toBeTruthy();
     expect(names()).toEqual(['stock_take_started', 'stock_item_marked']);
-    await act(async () => press('Next: plan your days'));
+    await act(async () => press('Next: plan'));
     await act(() => planSaved());
-    expect(screen.getByText('Plan your days')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Plan' })).toBeTruthy();
     expect(events).toContainEqual(['stock_take_completed', { have: 1, gone: 4 }]);
     expect(useToast.getState().text).toBe('4 items not ticked: counted as gone');
     const saved = (await demoBackend.loadPlan()).week.answers;
@@ -100,8 +100,8 @@ describe('step 1: stock take', () => {
 
   test('adding something else you have', async () => {
     await stockTake();
-    await press('+ Add something else you have');
-    expect(screen.getByRole('heading', { name: 'Add to stock take' })).toBeTruthy();
+    await press('+ Add an item');
+    expect(screen.getByRole('heading', { name: 'Add to stock' })).toBeTruthy();
     // Already listed: only its own row (milestone 13: tap it to change how much) is a Chorizo ring button.
     expect(screen.getAllByRole('button', { name: /Chorizo ring/ })).toHaveLength(1);
     await press(/Halloumi/);
@@ -154,14 +154,14 @@ test('live stock: change how much is left, or used up (agreed, milestone 13)', a
 describe('step 2: plan the week', () => {
   test('starts empty; picking a dinner, with Undo', async () => {
     await weekStep();
-    expect(screen.getByText('Tap a day to add a dinner, or start from your usual week.')).toBeTruthy();
-    expect(screen.getAllByText('Tap to add a dinner')).toHaveLength(7);
-    expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeDisabled?.();
+    expect(screen.getAllByText('Add a dinner')).toHaveLength(7);
+    // This week's dinners count, so there's always a way on (agreed).
+    expect(screen.queryByRole('button', { name: 'Add a dinner first' })).toBeNull();
     // The calendar opens on the plan's week, with Confirmed and Planned tags (agreed, milestone 12).
     expect(screen.getByRole('heading', { name: 'Next week' })).toBeTruthy();
     expect(mockNavigate).toHaveBeenCalledWith('/plan');
 
-    await press(`${tuesday}: Nothing planned, Tap to add a dinner`);
+    await press(`${tuesday}: Add a dinner`);
     expect(screen.getByRole('heading', { name: tuesday })).toBeTruthy();
     // From your stock first (agreed, milestone 11): the chorizo pasta has half its ingredients at home.
     expect(screen.getByRole('heading', { name: 'From your stock' })).toBeTruthy();
@@ -172,12 +172,11 @@ describe('step 2: plan the week', () => {
     expect(useToast.getState().text).toBe('Tuesday: Chicken fajitas');
     expect(screen.getByRole('button', { name: new RegExp(`^${tuesday}: Chicken fajitas, 25 min.*\\. Change$`) })).toBeTruthy();
     expect(screen.getByText('Uses soured cream from home')).toBeTruthy();
-    expect(screen.getByText('Tap a day to change it.')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Next: shop · \d+ items$/ })).toBeTruthy();
     expect(events).toContainEqual(['day_meal_set', { source: 'plan', weekday: 1 }]);
 
     await act(() => useToast.getState().runUndo());
-    expect(screen.getAllByText('Tap to add a dinner')).toHaveLength(7);
+    expect(screen.getAllByText('Add a dinner')).toHaveLength(7);
   });
 
   test('people stepper runs from 1 to 8', async () => {
@@ -199,13 +198,11 @@ describe('step 2: plan the week', () => {
 
   test('No meal needed', async () => {
     await weekStep();
-    await press(`${friday}: Nothing planned, Tap to add a dinner`);
+    await press(`${friday}: Add a dinner`);
     await press(/No meal needed/);
     expect(useToast.getState().text).toBe('Friday: no meal needed');
     expect(screen.getByText('Nothing to buy')).toBeTruthy();
     expect(events).toContainEqual(['no_meal_set', { source: 'plan', weekday: 4 }]);
-    // Still "Add a dinner first": no meal isn't a dinner.
-    expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeTruthy();
     await press(`${friday}: No meal needed, Nothing to buy, Planned. Change`);
     expect(screen.queryByRole('button', { name: 'No meal needed' })).toBeNull();
   });
@@ -239,7 +236,7 @@ describe('step 2: plan the week', () => {
       usePlan.getState().openPicker(0);
       usePlan.getState().pick('fajitas');
     });
-    expect(screen.getByText('Not used by any dinner yet: Chorizo ring, Penne and Baby spinach. Swap in a meal that uses it before it goes to waste.')).toBeTruthy();
+    expect(screen.getByText('Not used yet: Chorizo ring, Penne and Baby spinach')).toBeTruthy();
     expect(events).toContainEqual(['unused_stock_warning_shown', { count: 3 }]);
   });
 
@@ -260,13 +257,13 @@ describe('step 2: plan the week', () => {
     expect(screen.getByRole('heading', { name: 'Shop' })).toBeTruthy();
     expect(events).toContainEqual(['week_confirmed', { dinners: 6, items: expect.any(Number) }]);
     await act(() => usePlan.getState().goTo(1));
-    expect(screen.getByText('Plan your days')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Plan' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Next: shop · / })).toBeTruthy();
   });
 
   test('+ Add a new recipe puts it on that day once saved', async () => {
     await weekStep();
-    await press(`${tuesday}: Nothing planned, Tap to add a dinner`);
+    await press(`${tuesday}: Add a dinner`);
     await press('+ Add a new recipe for Tuesday');
     expect(mockNavigate).toHaveBeenCalledWith('/recipes');
     const r = useRecipes.getState();
@@ -291,5 +288,5 @@ test('a failed load offers to try again', async () => {
   expect(await screen.findByText('We couldn’t load your plan. Check your connection and try again.')).toBeTruthy();
   fail = false;
   await press('Try again');
-  expect(await screen.findByText("What's at home?")).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Stock' })).toBeTruthy();
 });

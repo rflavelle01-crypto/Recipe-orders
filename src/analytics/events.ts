@@ -42,6 +42,8 @@ export type EventMap = {
   serves_changed: { serves: number };
   regular_toggled: { on: boolean };
   unused_stock_warning_shown: { count: number };
+  /** Plan ahead's "Done": nothing left to buy. */
+  planning_done: None;
   week_confirmed: { dinners: number; items: number };
   // Plan dates and shopped days (milestone 10)
   plan_dates_changed: { days: number; starts_in: number };

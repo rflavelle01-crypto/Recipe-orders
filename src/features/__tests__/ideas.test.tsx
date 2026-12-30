@@ -50,10 +50,10 @@ afterEach(() => off());
 /** The Plan tab, with every stock item answered Have. */
 async function planTab() {
   await wrap();
-  await screen.findByText("What's at home?");
+  await screen.findByRole('heading', { name: 'Stock' });
   for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) await act(() => usePlan.getState().answer(k, 'have'));
-  await act(async () => press('Next: plan your days'));
-  await screen.findByText('Plan your days');
+  await act(async () => press('Next: plan'));
+  await screen.findByRole('heading', { name: 'Plan' });
   events = [];
 }
 

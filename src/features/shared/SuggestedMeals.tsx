@@ -12,7 +12,7 @@ import { SuggestCard, type SuggestRow } from './SuggestCard';
 import { useSuggestInput } from './useSuggestions';
 
 /** In the dinner picker: one like your usual, one new, and more of each online (agreed after milestone 18). */
-export function SuggestedMeals({ not, onPick, onIdeas }: { /** Already listed above. */ not: ReadonlySet<string>; onPick: (id: string) => void; onIdeas?: (wish: string) => void }) {
+export function SuggestedMeals({ more, not, onPick, onIdeas }: { /** Others, and online searches, too. */ more: boolean; /** Already listed above. */ not: ReadonlySet<string>; onPick: (id: string) => void; onIdeas?: (wish: string) => void }) {
   const input = useSuggestInput();
   const usual = usePlan((s) => s.usual);
   const [turn, setTurn] = useState(0);
@@ -29,7 +29,7 @@ export function SuggestedMeals({ not, onPick, onIdeas }: { /** Already listed ab
   };
   if (ideas.usual) rows.push({ key: 'usual', label: 'Like your usual', title: ideas.usual.recipe.name, note: `Similar to ${ideas.usual.like}`, onPress: pick('usual', ideas.usual.recipe.id) });
   if (ideas.fresh) rows.push({ key: 'new', label: 'Something new', title: ideas.fresh.recipe.name, note: ideas.fresh.note, onPress: pick('new', ideas.fresh.recipe.id) });
-  if (onIdeas) {
+  if (more && onIdeas) {
     // One usual dinner, a different one each time.
     const names = usual.map((d) => (d.meal && d.meal !== NO_MEAL ? input.book[d.meal]?.name : undefined)).filter((n): n is string => !!n);
     const name = names.length ? names[(input.today.d + turn) % names.length] : undefined;
@@ -43,7 +43,7 @@ export function SuggestedMeals({ not, onPick, onIdeas }: { /** Already listed ab
         <Eyebrow size={12} role="heading" aria-level={3}>
           Suggested
         </Eyebrow>
-        {ideas.more ? (
+        {more && ideas.more ? (
           <Tap
             onPress={() => {
               setTurn(turn + 1);

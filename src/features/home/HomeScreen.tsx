@@ -81,10 +81,6 @@ export function HomeScreen() {
       <View style={{ gap: 24, paddingTop: 4 }}>
         {status === 'error' ? <LoadFailed /> : null}
         <TonightCard v={v} ready={status === 'ready'} />
-        <UseItUpCard />
-        <Section title="Coming up">
-          <ComingUp v={v} dinners={next} />
-        </Section>
         {handover || (p && toBuy.length) ? (
           <Section title="Shopping">
             {handover}
@@ -96,6 +92,10 @@ export function HomeScreen() {
             <PlanAheadCard p={p} days={days.slice(0, PLAN_AHEAD_DAYS)} toBuy={toBuy.length > 0} />
           </Section>
         ) : null}
+        <Section title="Coming up">
+          <ComingUp v={v} dinners={next} />
+        </Section>
+        <UseItUpCard />
         <Section title="So far">
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Tile value={v.progress.itemsUsed.value} total={v.progress.itemsUsed.total} pct={v.progress.itemsUsed.pct} label="items used" />
@@ -316,14 +316,16 @@ function PlanAheadCard({ p, days, toBuy }: { p: PlanView; days: UpcomingDay[]; t
         <Text style={{ fontSize: 16, lineHeight: 22, fontFamily: font.semibold }}>{next.sub}</Text>
         <Text style={{ fontSize: 14, fontFamily: font.medium, color: NEXT_COLOUR[next.state] }}>{next.label}</Text>
       </View>
-      <View role="list" aria-label="Progress" style={{ flexDirection: 'row', gap: 4 }}>
-        {stepSegments(next).map((sg) => (
-          <View role="listitem" key={sg.label} aria-label={`${sg.label}: ${sg.state === 'done' ? 'done' : sg.state === 'current' ? 'in progress' : 'not started'}`} style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: sg.state === 'done' ? colour.success : sg.state === 'current' ? colour.ink : colour.outline }} />
-            <Text style={{ fontSize: 12, fontFamily: sg.state === 'current' ? font.bold : font.semibold, color: sg.state === 'current' ? colour.ink : colour.muted }}>{sg.label}</Text>
-          </View>
-        ))}
-      </View>
+      {next.button ? (
+        <View role="list" aria-label="Progress" style={{ flexDirection: 'row', gap: 4 }}>
+          {stepSegments(next).map((sg) => (
+            <View role="listitem" key={sg.label} aria-label={`${sg.label}: ${sg.state === 'done' ? 'done' : sg.state === 'current' ? 'in progress' : 'not started'}`} style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <View style={{ height: 4, borderRadius: 2, backgroundColor: sg.state === 'done' ? colour.success : sg.state === 'current' ? colour.ink : colour.outline }} />
+              <Text style={{ fontSize: 13, fontFamily: sg.state === 'current' ? font.bold : font.semibold, color: sg.state === 'current' ? colour.ink : colour.muted }}>{sg.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {next.button ? <SheetButton label={next.button} onPress={go} /> : null}
     </View>
   );

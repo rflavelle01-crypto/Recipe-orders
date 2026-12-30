@@ -113,6 +113,8 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
 
   test('Plan tab action bar', () => {
     // "Anything missing?" was a fourth step, and a shop is finished once something's ticked (agreed).
+    // The stock check never blocks: what isn't ticked is gone.
+    if (s.step === 0) return expect(v.action).toEqual({ label: 'Next: plan your days', disabled: false });
     if (s.step > 2 || (s.step === 2 && !v.ticks.got)) return;
     expect(v.action).toEqual({ label: agreed(f.cta!.label), disabled: f.cta!.disabled });
   });

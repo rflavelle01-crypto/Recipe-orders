@@ -55,7 +55,6 @@ export const USUAL_LOADED = 'Usual week loaded';
 export const NOTHING_USUAL = 'These days are planned, or your usual week has nothing for them';
 /** The furthest a plan can start: as far as the calendar goes. */
 export const MAX_START_AHEAD = 55;
-export const ONLINE_SOON = 'Online ordering is coming soon';
 /** A plan day's full weekday name: "Thursday". */
 export const planDayName = (weekStart: string, i: number) => FULLDAYS[weekdayIndex(addDays(fromISODate(weekStart), i))]!;
 
@@ -122,8 +121,6 @@ type Actions = {
   addNewRecipe(): void;
   /** Shop: tick an item (ingredient key or `rg_<regular>`) on or off. */
   tick(key: string): void;
-  /** Shop: the greyed-out Online mode. */
-  online(): void;
   /** Shop: "Send to shopper". Records the handover; sharing the link is up to the screen. */
   handOver(): Promise<boolean>;
   /** "Finish shop", at any time (agreed): what's ticked is bought, the rest stays on the list. */
@@ -369,12 +366,20 @@ export const usePlan = create<State & Actions>((set, get) => {
       const view = derivePlanWeek(w, kitchen());
       if (planAction({ ...view.progress, step: at }).disabled) return;
       if (at === 0) {
+        // You tick what's there; the rest is gone (agreed).
         const items = stockItems(w.stock, w.extra);
-        track('stock_take_completed', {
-          have: items.filter((i) => w.answers[i.k] === 'have').length,
-          gone: items.filter((i) => w.answers[i.k] === 'gone').length,
-        });
+        const unticked = items.filter((i) => !w.answers[i.k]).map((i) => i.k);
+        const have = items.filter((i) => w.answers[i.k] === 'have').length;
+        track('stock_take_completed', { have, gone: items.length - have });
+        const mark = (value: 'gone' | null) => {
+          setWeek({ answers: { ...week().answers, ...Object.fromEntries(unticked.map((k) => [k, value ?? undefined])) } });
+          for (const k of unticked) persist(() => backend().setAnswer(id(), k, value));
+        };
         changeStep(1);
+        if (unticked.length) {
+          mark('gone');
+          showToast(`${plural(unticked.length, 'item', 'items')} not ticked: counted as gone`, () => mark(null));
+        }
       } else if (at === 1) {
         track('week_confirmed', { dinners: view.progress.dinners, items: view.list.length });
         shopStarted();
@@ -512,11 +517,6 @@ export const usePlan = create<State & Actions>((set, get) => {
         showToast(SAVE_FAILED);
         return false;
       }
-    },
-
-    online() {
-      track('online_coming_soon_tapped');
-      showToast(ONLINE_SOON);
     },
 
     async finish(ticks) {

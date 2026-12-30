@@ -81,7 +81,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
       ) : (
         <>
           <View style={{ backgroundColor: colour.surface, borderRadius: 12, padding: 12, gap: 4 }}>
-            <Text nativeID="invite-link-label" style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>Invite link</Text>
+            <Text nativeID="invite-link-label" style={{ fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>Invite link</Text>
             <Text selectable aria-labelledby="invite-link-label" style={{ fontSize: 14 }}>{url}</Text>
           </View>
           <Text style={{ fontSize: 13, color: colour.muted }}>{`The link works once and expires on ${expires}.`}</Text>

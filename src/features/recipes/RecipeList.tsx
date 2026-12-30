@@ -50,7 +50,7 @@ export function RecipeList() {
                       <Text style={{ fontSize: 13, color: colour.muted }}>{recipeSub(r)}</Text>
                     </View>
                     {tag ? (
-                      <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.successText, backgroundColor: colour.successTint, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 10 }}>{tag}</Text>
+                      <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.successText, backgroundColor: colour.successTint, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 10 }}>{tag}</Text>
                     ) : null}
                     <ChevronIcon size={16} color={colour.muted} />
                   </Tap>

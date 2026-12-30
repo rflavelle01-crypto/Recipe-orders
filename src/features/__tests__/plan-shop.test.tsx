@@ -70,7 +70,7 @@ describe('step 3: shop', () => {
     await shop();
     expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
     expect(screen.getByText('Step 3 of 3')).toBeTruthy();
-    expect(screen.getByText('Tick as you shop')).toBeTruthy();
+    expect(screen.queryByText('Online')).toBeNull(); // hidden until it works (agreed)
     expect(screen.getByText('0 of 22 got')).toBeTruthy();
     expect(screen.getByText('Tick each item as it goes in the trolley. Leave anything you can’t get.')).toBeTruthy();
     const aisles = screen.getAllByRole('heading').map((h) => String(h.props.children)).filter((t) => /^(Fruit|Meat|Bakery|Dairy|Cupboard|Household)/.test(t));
@@ -84,13 +84,6 @@ describe('step 3: shop', () => {
     expect(screen.getByRole('checkbox', { name: /^Semi-skimmed milk/ }).props.accessibilityState.checked).toBe(true);
     expect(screen.getByRole('button', { name: 'Finish shop · 21 not got' })).toBeTruthy();
     expect(events).toContainEqual(['shop_item_ticked', { ticked: true }]);
-  });
-
-  test('Online is coming soon', async () => {
-    await shop();
-    await press(/^Online/);
-    expect(useToast.getState().text).toBe('Online ordering is coming soon');
-    expect(events).toContainEqual(['online_coming_soon_tapped', {}]);
   });
 
   test('ticks are kept', async () => {

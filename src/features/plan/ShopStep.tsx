@@ -123,7 +123,7 @@ export function ShopList({ rows, first }: { rows: ShopRow[]; first: ReadonlySet<
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text style={[{ fontFamily: font.medium }, on ? { color: colour.muted, textDecorationLine: 'line-through' } : null]}>{it.name}</Text>
-                    <Text style={{ fontSize: 12, color: colour.muted }}>{it.sub}</Text>
+                    <Text style={{ fontSize: 14, lineHeight: 19, color: colour.muted }}>{it.sub}</Text>
                   </View>
                   <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{packText(it)}</Text>
                 </Tap>
@@ -147,7 +147,6 @@ export function useShopRows({ view, week, cat }: PlanView): ShopRow[] {
 
 /** Step 3: the shop, with anything confirmed dinners still need (milestones 15 and 16). */
 export function ShopStep({ p }: { p: PlanView }) {
-  const online = usePlan((s) => s.online);
   const { view, week } = p;
   const rows = useShopRows(p);
   const { days, shopped } = useUpcoming(2);
@@ -156,23 +155,6 @@ export function ShopStep({ p }: { p: PlanView }) {
   return (
     <View style={{ gap: 16 }}>
       <SendToShopper items={rows.length} />
-      <View role="group" aria-label="How are you shopping?" style={{ flexDirection: 'row', gap: 2, padding: 2, borderRadius: 14, backgroundColor: colour.border }}>
-        <Tap pressed onPress={() => {}} style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-          <Text style={{ fontFamily: font.semibold }}>In store</Text>
-          <Text style={{ fontSize: 12, color: colour.muted }}>Tick as you shop</Text>
-        </Tap>
-        <Tap
-          pressed={false}
-          // Greyed out and announced as unavailable, but a tap still says it's coming (prototype).
-          unavailable
-          onPress={online}
-          style={{ flex: 1, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 }}
-        >
-          <Text style={{ fontFamily: font.semibold, color: colour.muted }}>Online</Text>
-          <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.muted }}>Coming soon</Text>
-        </Tap>
-      </View>
-
       <ShopList rows={rows} first={first} />
 
       {rows.length === 0 ? (

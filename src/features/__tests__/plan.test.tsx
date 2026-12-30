@@ -6,6 +6,7 @@ import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { addDays, formatShort, mondayOf, todayIn } from '@/domain';
+import { STOCK_INTRO } from '@/features/plan/StockStep';
 import { PlanFlow } from '@/test/PlanFlow';
 import { NOTHING_USUAL, planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -63,27 +64,38 @@ describe('step 1: stock take', () => {
   test('header, rows and the counter', async () => {
     await stockTake();
     expect(screen.getByText('Step 1 of 3')).toBeTruthy();
-    expect(screen.getByText('What you have comes off the shop. Tap an item to change how much is left or add a use-by date.')).toBeTruthy();
-    expect(screen.getByText('5 to check')).toBeTruthy();
+    expect(screen.getByText(STOCK_INTRO)).toBeTruthy();
+    expect(screen.getByText('0 of 5 there')).toBeTruthy();
     expect(screen.getByText('225g · Unopened · pasta was skipped')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next · 5 to check' })).toBeDisabled?.();
+    expect(screen.getByRole('button', { name: 'Next: plan your days' })).toBeEnabled();
   });
 
-  test('Have and Gone toggle, and count down to "All checked"', async () => {
+  test('tick what’s there; the rest counts as gone on Next, with Undo (agreed)', async () => {
     await stockTake();
-    const chorizo = within(screen.getByLabelText('Do you have the chorizo ring?'));
-    await fireEvent.press(chorizo.getByRole('button', { name: 'Have' }));
-    expect(screen.getByText('4 to check')).toBeTruthy();
+    const chorizo = () => screen.getByRole('checkbox', { name: 'Chorizo ring is there' });
+    await fireEvent.press(chorizo());
+    expect(chorizo()).toBeChecked();
+    expect(screen.getByText('1 of 5 there')).toBeTruthy();
     expect(names()).toEqual(['stock_take_started', 'stock_item_marked']);
-    await fireEvent.press(chorizo.getByRole('button', { name: 'Have' }));
-    expect(screen.getByText('5 to check')).toBeTruthy();
-    for (const label of ['chorizo ring', 'penne', 'baby spinach', 'soured cream', 'tortilla wraps']) {
-      await fireEvent.press(within(screen.getByLabelText(`Do you have the ${label}?`)).getByRole('button', { name: 'Gone' }));
-    }
-    expect(screen.getByText('All checked')).toBeTruthy();
-    await press('Next: plan your days');
+    await act(async () => press('Next: plan your days'));
+    await act(() => planSaved());
     expect(screen.getByText('Plan your days')).toBeTruthy();
-    expect(events).toContainEqual(['stock_take_completed', { have: 0, gone: 5 }]);
+    expect(events).toContainEqual(['stock_take_completed', { have: 1, gone: 4 }]);
+    expect(useToast.getState().text).toBe('4 items not ticked: counted as gone');
+    const saved = (await demoBackend.loadPlan()).week.answers;
+    expect(saved).toMatchObject({ chorizo: 'have', penne: 'gone', spinach: 'gone' });
+    await act(async () => useToast.getState().runUndo());
+    expect(usePlan.getState().week!.answers.penne).toBeUndefined();
+    expect(usePlan.getState().week!.answers.chorizo).toBe('have');
+  });
+
+  test('unticking says it’s gone', async () => {
+    await stockTake();
+    const penne = () => screen.getByRole('checkbox', { name: 'Penne is there' });
+    await fireEvent.press(penne());
+    await fireEvent.press(penne());
+    expect(penne()).not.toBeChecked();
+    expect(usePlan.getState().week!.answers.penne).toBe('gone');
   });
 
   test('adding something else you have', async () => {
@@ -94,7 +106,7 @@ describe('step 1: stock take', () => {
     expect(screen.getAllByRole('button', { name: /Chorizo ring/ })).toHaveLength(1);
     await press(/Halloumi/);
     expect(screen.getByText('225g · Added by you')).toBeTruthy();
-    expect(screen.getByText('5 to check')).toBeTruthy(); // added items start as Have
+    expect(screen.getByText('1 of 6 there')).toBeTruthy(); // added items start as there
     expect(names()).toEqual(['stock_take_started', 'stock_item_added']);
   });
 
@@ -173,7 +185,9 @@ describe('step 2: plan the week', () => {
     await act(() => {
       usePlan.getState().openPicker(0);
       usePlan.getState().pick('thai');
+      usePlan.getState().openPicker(0);
     });
+    // In the day's sheet, not on its row (agreed).
     const group = within(screen.getByLabelText(`Cooking for 2 people on ${mondayLabel}`));
     await fireEvent.press(group.getByRole('button', { name: 'One fewer person' }));
     const one = within(screen.getByLabelText(`Cooking for 1 person on ${mondayLabel}`));
@@ -186,7 +200,6 @@ describe('step 2: plan the week', () => {
   test('No meal needed', async () => {
     await weekStep();
     await press(`${friday}: Nothing planned, Tap to add a dinner`);
-    expect(screen.getByText('eating out, away…')).toBeTruthy();
     await press(/No meal needed/);
     expect(useToast.getState().text).toBe('Friday: no meal needed');
     expect(screen.getByText('Nothing to buy')).toBeTruthy();
@@ -194,7 +207,7 @@ describe('step 2: plan the week', () => {
     // Still "Add a dinner first": no meal isn't a dinner.
     expect(screen.getByRole('button', { name: 'Add a dinner first' })).toBeTruthy();
     await press(`${friday}: No meal needed, Nothing to buy, Planned. Change`);
-    expect(screen.queryByText('eating out, away…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'No meal needed' })).toBeNull();
   });
 
   test('Load usual week; once every day has something it says so', async () => {

@@ -9,6 +9,7 @@ import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { addDays, formatDay, todayIn, toISODate } from '@/domain';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { SuggestSheet } from '@/features/shared/SuggestSheet';
+import { PlanCalendar } from '@/features/plan/PlanCalendar';
 import { ShopScreen } from '@/features/shop/ShopScreen';
 import { StockScreen } from '@/features/stock/StockScreen';
 import { useIdeas } from '@/ideas/store';
@@ -130,4 +131,26 @@ test('Stock: a use-by date is set, shown and kept', async () => {
   expect((await demoBackend.loadPlan()).week.stock.find((s) => s.k === 'chorizo')!.useBy).toBe(toISODate(tomorrow));
   await act(async () => press('No date'));
   expect(usePlan.getState().week!.stock.find((s) => s.k === 'chorizo')!.useBy).toBeUndefined();
+});
+
+test('Plan, choosing a dinner: one like your usual, one new, others on request, and more online', async () => {
+  const find = jest.spyOn(demoBackend, 'findIdeas');
+  await show(<PlanCalendar />);
+  await act(async () => usePlan.getState().openPicker(0));
+  expect(screen.getByRole('heading', { name: 'Suggested' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^New ideas online/ })).toBeTruthy();
+  await act(async () => press(/^More like your usual, online/));
+  expect(find).toHaveBeenLastCalledWith(expect.any(Array), expect.stringMatching(/^similar to /));
+  expect(events).toContainEqual(['suggestion_explored', { kind: 'usual', from: 'picker' }]);
+  await act(async () => {
+    useIdeas.getState().close();
+    usePlan.getState().openPicker(0);
+  });
+  await act(async () => press(/^Something new /));
+  expect(usePlan.getState().week!.days[0]!.meal).toBeTruthy();
+  expect(events).toContainEqual(['suggestion_added', { kind: expect.stringMatching(/usual|new/), from: 'picker' }]);
+  // Typing a search hides them.
+  await act(async () => usePlan.getState().openPicker(1));
+  await fireEvent.changeText(screen.getByLabelText('Search your recipes'), 'thai');
+  expect(screen.queryByRole('heading', { name: 'Suggested' })).toBeNull();
 });

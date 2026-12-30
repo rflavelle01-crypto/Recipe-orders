@@ -14,7 +14,6 @@ import {
   chooseFix,
   finishPlan,
   answer as answerStock,
-  defaultServes,
   derivePlanWeek,
   addDays,
   daysBetween,
@@ -22,6 +21,8 @@ import {
   formatRange,
   formatShort,
   freedLine,
+  chosenDay,
+  dayEvent,
   fromISODate,
   FULLDAYS,
   goToStep,
@@ -33,7 +34,6 @@ import {
   toISODate,
   weekdayIndex,
   type CalDate,
-  NO_MEAL,
   planAction,
   plannedCount,
   recipeBook,
@@ -45,7 +45,6 @@ import {
   type GapChoice,
   type PlanStep,
   type PlanWeek,
-  type Recipe,
   type Regular,
   type StockAnswer,
   setStockQty,
@@ -229,11 +228,11 @@ export const usePlan = create<State & Actions>((set, get) => {
   };
 
   /** Puts a meal on a day; from a gap card it also marks the day swapped. Returns an undo. */
-  const putMeal = (day: number, meal: Recipe | typeof NO_MEAL, swap: boolean) => {
+  const putMeal = (day: number, chosen: Day, swap: boolean) => {
     const before = { days: week().days, fixes: week().fixes };
-    const days = setDay(before.days, day, { meal: meal === NO_MEAL ? NO_MEAL : meal.id, serves: defaultServes(meal) });
+    const days = setDay(before.days, day, chosen);
     putDays(days, [day]);
-    track(meal === NO_MEAL ? 'no_meal_set' : 'day_meal_set', { source: swap ? 'gap' : 'plan', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
+    track(dayEvent(chosen.meal), { source: swap ? 'gap' : 'plan', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
     const changed = days[day]!;
     if (changed.bought && !isKept(changed)) {
       const book = recipeBook(useRecipes.getState().recipes);
@@ -434,11 +433,11 @@ export const usePlan = create<State & Actions>((set, get) => {
       const day = get().pickDay;
       if (day === null) return;
       const book = recipeBook(useRecipes.getState().recipes);
-      const recipe = meal === NO_MEAL ? NO_MEAL : book[meal];
-      if (!recipe) return;
-      const undo = putMeal(day, recipe, get().pickFix);
+      const chosen = chosenDay(meal, book);
+      if (!chosen) return;
+      const undo = putMeal(day, chosen.day, get().pickFix);
       set({ pickDay: null, pickFix: false });
-      const label = recipe === NO_MEAL ? 'no meal needed' : recipe.name;
+      const label = chosen.dinner ?? (chosen.day.meal ? 'no meal needed' : 'not decided yet');
       showToast(`${planDayName(get().weekStart, day)}: ${label}`, undo);
     },
 
@@ -456,7 +455,7 @@ export const usePlan = create<State & Actions>((set, get) => {
       const all = before.map((_, i) => i);
       const start = fromISODate(get().weekStart);
       // Each date gets its weekday's usual dinner. Days already shopped keep what was bought.
-      const days = before.map((d, i) => (d.bought ? d : { ...get().usual[weekdayIndex(addDays(start, i))]!, ...(d.bought ? { bought: d.bought } : {}) }));
+      const days = before.map((d, i) => (d.bought?.meal ? d : { ...get().usual[weekdayIndex(addDays(start, i))]!, ...(d.bought ? { bought: d.bought } : {}) }));
       putDays(days, all);
       track('usual_week_loaded', { replaced });
       showToast(USUAL_LOADED, replaced ? () => putDays(before, all) : undefined);

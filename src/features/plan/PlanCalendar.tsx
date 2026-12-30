@@ -25,8 +25,11 @@ import {
   planAction,
   planDaySub,
   planHint,
+  planNeeds,
   plural,
+  readyLine,
   recipeBook,
+  shoppedNeeds,
   showUnused,
   stepLine,
   stockMatches,
@@ -39,6 +42,7 @@ import {
   type CalDate,
   type Day,
 } from '@/domain';
+import { useCurrent } from '@/current/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
 import { useCalendar } from '@/plan/calendar';
 import { usePlan } from '@/plan/store';
@@ -51,6 +55,7 @@ import { Stepper } from '@/ui/Stepper';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font, minTarget, radius } from '@/ui/tokens';
+import { useOnFocus } from '@/ui/useOnFocus';
 
 import { MealPicker } from './MealPicker';
 import { PlanGate, planRange } from './PlanGate';
@@ -124,7 +129,7 @@ function Calendar({ p }: { p: PlanView }) {
         const base = { date, iso, past, today: daysBetween(today, date) === 0 };
         if (at >= 0 && at < week.days.length) {
           const d = week.days[at]!;
-          return { ...base, plan: at, day: d, status: isSwappedInPlan(d) ? 'swapped' : d.bought ? 'confirmed' : d.meal ? 'planned' : 'none' } as Cell;
+          return { ...base, plan: at, day: d, status: isSwappedInPlan(d) ? 'swapped' : !d.meal ? 'none' : d.bought ? 'confirmed' : 'planned' } as Cell;
         }
         const c = confirmed[iso];
         if (c) return { ...base, confirmed: c, day: c.day, status: isSwapped(c.day) ? 'swapped' : c.day.meal ? 'confirmed' : 'none' } as Cell;
@@ -134,6 +139,25 @@ function Calendar({ p }: { p: PlanView }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [from, p.dates, week.days, confirmed],
   );
+
+  // What was missed in the shop, for the days already shopped for.
+  useOnFocus(() => void useCurrent.getState().load(true));
+  const current = useCurrent((s) => s.week);
+  const currentId = useCurrent((s) => s.weekId);
+  const ahead = useCurrent((s) => s.ahead);
+  const needs = useMemo(() => planNeeds({ days: week.days, book: view.book, pantry: view.pantry, ticked: week.ticked }), [week.days, week.ticked, view.book, view.pantry]);
+  /** What a day's dinner still needs, or null when there's nothing to say (no dinner, past, cooked, or not known yet). */
+  const needOf = (c: Cell): string[] | null => {
+    if (c.past || !c.day || !dinnerOf(c.day, view.book)?.ings.length) return null;
+    const need = c.plan !== undefined ? needs[c.plan]! : [];
+    if (c.plan !== undefined && !c.day.bought) return need;
+    const shopped = confirmed[c.iso];
+    const w = shopped && (shopped.weekId === currentId ? current : ahead.find((x) => x.weekId === shopped.weekId)?.week);
+    if (!w || w.cooked?.[shopped.index]) return null;
+    // Changed in the plan being made: only what that plan has to buy.
+    if (shopped.day.meal !== c.day.meal) return need;
+    return [...new Set([...need, ...shoppedNeeds(w, shopped.index, c.day, view.book)])];
+  };
 
   const tap = (c: Cell) => {
     if (c.past) return;
@@ -229,7 +253,7 @@ function Calendar({ p }: { p: PlanView }) {
 
           <View role="list" aria-label="Dinners" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
             {cells.map((c, i) => (
-              <DayRow key={c.iso} first={i === 0} c={c} p={p} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
+              <DayRow key={c.iso} first={i === 0} c={c} p={p} need={needOf(c)} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
             ))}
           </View>
 
@@ -277,7 +301,7 @@ function NavButton({ label, onPress, disabled, flip }: { label: string; onPress:
   );
 }
 
-function DayRow({ c, p, first, onPress, onServes }: { c: Cell; first: boolean; p: PlanView; onPress: () => void; onServes: (dir: 1 | -1) => void }) {
+function DayRow({ c, p, need, first, onPress, onServes }: { c: Cell; first: boolean; p: PlanView; need: string[] | null; onPress: () => void; onServes: (dir: 1 | -1) => void }) {
   const { view, cat } = p;
   const d = c.day;
   const m = d ? dinnerOf(d, view.book) : null;
@@ -285,7 +309,9 @@ function DayRow({ c, p, first, onPress, onServes }: { c: Cell; first: boolean; p
   const name = d ? dayName(d, view.book) : 'Nothing planned';
   const inPlan = c.plan !== undefined;
   const sub = c.past && empty ? '' : d && inPlan ? planDaySub(d, view.book) : d?.meal ? (m ? `${m.time} · for ${d.serves}` : 'Nothing to buy') : 'Tap to add a dinner';
-  const home = m && inPlan && !d?.bought ? fromHome(m, view.pantry, cat) : [];
+  const ready = need ? readyLine(need, cat) : null;
+  // Said only while something's missing: otherwise it's all in.
+  const home = m && inPlan && !d?.bought && need?.length ? fromHome(m, view.pantry, cat) : [];
   const freed = d && inPlan && d.bought && !isKept(d) ? freedLine(d, view.book, cat) : null;
   const st = STATUS[c.status];
   const wd = weekdayIndex(c.date);
@@ -298,7 +324,7 @@ function DayRow({ c, p, first, onPress, onServes }: { c: Cell; first: boolean; p
       <Tap
         disabled={c.past}
         // The day, then what the row shows (so voice control can use it, WCAG 2.5.3), then what a tap does.
-        accessibilityLabel={`${FULLDAYS[wd]} ${formatShort(c.date)}: ${name}${sub ? `, ${sub}` : ''}${st ? `, ${st.label}` : ''}${home.length ? `, Uses ${listJoin(home)} from home` : ''}${freed ? `, ${freed}` : ''}${c.past ? '' : empty ? '' : '. Change'}`}
+        accessibilityLabel={`${FULLDAYS[wd]} ${formatShort(c.date)}: ${name}${sub ? `, ${sub}` : ''}${st ? `, ${st.label}` : ''}${home.length ? `, Uses ${listJoin(home)} from home` : ''}${ready ? `, ${ready}` : ''}${freed ? `, ${freed}` : ''}${c.past ? '' : empty ? '' : '. Change'}`}
         onPress={onPress}
         style={{ flex: 1, minWidth: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 6 }}
       >
@@ -311,6 +337,7 @@ function DayRow({ c, p, first, onPress, onServes }: { c: Cell; first: boolean; p
             </View>
           ) : null}
           {home.length ? <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.successText }}>{`Uses ${listJoin(home)} from home`}</Text> : null}
+          {ready ? <Text style={{ fontSize: 13, fontFamily: font.medium, color: need!.length ? colour.amberText : colour.successText }}>{ready}</Text> : null}
           {freed ? <Text style={{ fontSize: 12, fontFamily: font.semibold, color: colour.amberText }}>{freed}</Text> : null}
         </View>
         {c.past ? null : <ChevronIcon size={16} color={colour.muted} />}
@@ -351,6 +378,7 @@ function ConfirmedPicker({ p }: { p: PlanView }) {
       title={`${name} ${formatShort(date)}`}
       dayName={name}
       current={current}
+      free
       suggested={(query) => stockMatches({ recipes, cat: p.cat, book: recipeBook(recipes), pantry: p.view.pantry, days: p.week.days, day: -1, current, query })}
       options={(query) => pickerOptions({ recipes, cat: p.cat, mode: 'tonight', current, query })}
       onPick={(meal) => void pick(meal)}

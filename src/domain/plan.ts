@@ -6,6 +6,7 @@ import { finishPlan, gapList, gotKeys, missingKeys, unresolvedCount, type Fixes,
 import { regularsDefault, shoppingList, tickProgress, unusedStock, type ListItem } from './list';
 import { anyAnswered, openCount, pantryOf, stockItems, type Answers } from './stock';
 import { nextWeekStatus, planAction, stepSegments, type NextWeek, type PlanAction, type PlanProgress } from './status';
+import type { MissedDays } from './current';
 import type { Catalogue, Day, Pantry, PlanStep, Recipe, RecipeBook, Regular, StockSeed } from './types';
 import { dinnerCount, emptyDays, freedStock, plannedCount, recipeBook } from './week';
 
@@ -35,6 +36,8 @@ export type CurrentWeek = {
   days: Day[];
   missed: string[];
   topped: Partial<Record<string, boolean>>;
+  /** Missed items only some days are waiting for, by day index. Others are missing from every dinner that uses them. */
+  missedDays?: MissedDays;
   /** Dinners marked as made, by day index (agreed, milestone 13). */
   cooked?: Partial<Record<number, boolean>>;
 };

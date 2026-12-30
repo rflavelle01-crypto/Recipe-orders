@@ -15,7 +15,7 @@ describe('Coming up (fix after milestone 14)', () => {
     });
     expect(rows.map((r) => [r.iso, r.day.meal, r.status, r.source.kind])).toEqual([
       ['2026-12-16', 'c', 'confirmed', 'current'],
-      ['2026-12-17', null, 'confirmed', 'current'],
+      ['2026-12-17', null, 'none', 'current'],
       ['2026-12-18', 'd', 'confirmed', 'confirmed'],
       // An empty finished day gives way to the plan being made.
       ['2026-12-19', 'x', 'planned', 'plan'],

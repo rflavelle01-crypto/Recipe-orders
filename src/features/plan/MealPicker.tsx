@@ -19,6 +19,7 @@ export function MealPicker({ p }: { p: PlanView }) {
       title={visible ? `${FULLDAYS[weekdayIndex(p.dates[day]!)]} ${formatShort(p.dates[day]!)}` : ''}
       dayName={visible ? FULLDAYS[weekdayIndex(p.dates[day]!)]! : ''}
       current={current}
+      free={!fixMode}
       note={fixMode ? "Meals that need nothing you're missing are listed first." : undefined}
       suggested={fixMode ? undefined : (query) => stockMatches({ recipes: p.recipes, cat: p.cat, book: p.view.book, pantry: p.view.pantry, days: p.week.days, day: day ?? 0, current, query })}
       options={(query) => pickerOptions({ recipes: p.recipes, cat: p.cat, mode: fixMode ? 'fix' : 'plan', current, query, got: p.view.got, unused: new Set(p.view.unused) })}

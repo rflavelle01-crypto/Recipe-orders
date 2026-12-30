@@ -13,8 +13,8 @@ export type GapChoice = 'swapped' | 'later' | 'without';
 export type ImportMethod = 'link' | 'photo' | 'manual';
 export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'unknown';
 
-/** use_up: Home's "Use it up". stock, idea: Shop's two. web: one found by exploring. */
-export type SuggestionKind = 'use_up' | 'stock' | 'idea' | 'web';
+/** use_up: Home's "Use it up". stock, idea: Shop's two. web: one found by exploring. usual, new: the dinner picker's two. */
+export type SuggestionKind = 'use_up' | 'stock' | 'idea' | 'web' | 'usual' | 'new';
 
 type None = Record<string, never>;
 
@@ -23,7 +23,8 @@ export type EventMap = {
   tab_viewed: { tab: TabId };
   // Home
   home_tonight_opened: None;
-  topup_prompt_answered: { answer: 'yes' | 'no' };
+  home_plan_opened: None;
+  shop_needed_opened: { items: number };
   topup_item_ticked: { ticked: boolean };
   next_shop_cta_tapped: { status: NextShopStatus };
   // Stock take
@@ -34,6 +35,7 @@ export type EventMap = {
   // Planning
   usual_week_loaded: { replaced: boolean };
   day_meal_set: { source: MealSource; weekday: number };
+  day_cleared: { source: MealSource; weekday: number };
   no_meal_set: { source: MealSource; weekday: number };
   serves_changed: { serves: number };
   regular_toggled: { on: boolean };
@@ -49,8 +51,9 @@ export type EventMap = {
   idea_chosen: { position: number };
   // Dinner suggestions (milestone 18)
   suggestion_opened: { kind: SuggestionKind; from: 'home' | 'shop' };
-  suggestion_explored: { kind: SuggestionKind; from: 'home' | 'shop' };
-  suggestion_added: { kind: SuggestionKind; from: 'home' | 'shop' };
+  suggestion_explored: { kind: SuggestionKind; from: 'home' | 'shop' | 'picker' };
+  suggestion_added: { kind: SuggestionKind; from: 'home' | 'shop' | 'picker' };
+  suggestions_changed: None;
   use_by_set: { set: boolean };
   // Live stock and Cooked (milestone 13)
   stock_qty_changed: { up: boolean };

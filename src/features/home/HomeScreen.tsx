@@ -1,6 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { track } from '@/analytics';
@@ -9,12 +8,12 @@ import { useCurrent } from '@/current/store';
 import {
   addDays,
   comingUp,
+  daysBetween,
+  planNeeds,
   dayName,
-  DAYS,
   formatLong,
   formatRange,
   formatShort,
-  FULLDAYS,
   missedChip,
   listJoin,
   plural,
@@ -25,14 +24,12 @@ import {
   firstToUse,
   tonightLink,
   tonightName,
-  weekdayIndex,
   type ComingDay,
-  type TopUpItem,
   type NextState,
   type PlanStep,
 } from '@/domain';
 import { LoadFailed } from '@/features/current/LoadFailed';
-import { useCurrentView, type CurrentView } from '@/features/current/useCurrentView';
+import { useCurrentView, useShopNeeds, type CurrentView } from '@/features/current/useCurrentView';
 import { useCalendar } from '@/plan/calendar';
 import { usePlanView, type PlanView } from '@/features/plan/usePlanView';
 import { SuggestCard } from '@/features/shared/SuggestCard';
@@ -87,14 +84,12 @@ export function HomeScreen() {
         {status === 'error' ? <LoadFailed /> : null}
         <TonightCard v={v} ready={status === 'ready'} />
         <UseItUpCard />
-        {coming.length ? (
-          <Section title="Coming up">
-            <ComingUp v={v} days={coming} />
-          </Section>
-        ) : null}
+        <Section title="Coming up">
+          <ComingUp v={v} tomorrow={coming[0]} />
+        </Section>
         <Section title="Shopping">
           {p ? <HandoverCard p={p} /> : null}
-          <TopUpPrompt items={v.topUp} />
+          {p ? <ShopNeededCard p={p} /> : null}
           {p ? <NextShopCard p={p} /> : null}
         </Section>
         <Section title="So far">
@@ -175,51 +170,39 @@ function TonightCard({ v, ready }: { v: CurrentView; ready: boolean }) {
 }
 
 /**
- * "Need a top-up shop?" (agreed, milestone 17): yes goes to the Shop tab, no puts it away until
- * tomorrow or until something else is needed. The list itself is in Shop.
+ * Says a shop is needed for planned dinners, and opens it (agreed after milestone 18: was the "Need a
+ * top-up shop?" question). Counts what shopped plans still need and what the plan being made has to buy.
  */
-function TopUpPrompt({ items }: { items: TopUpItem[] }) {
-  const left = items.filter((t) => !t.on);
-  const today = toISODate(todayIn());
-  const [no, setNo] = useState<{ day: string; keys: string[] } | null | undefined>(undefined);
-  useEffect(() => {
-    void AsyncStorage.getItem(TOPUP_NO)
-      .then((raw) => setNo(raw ? (JSON.parse(raw) as { day: string; keys: string[] }) : null))
-      .catch(() => setNo(null));
-  }, []);
-  if (!left.length || no === undefined || (no?.day === today && left.every((t) => no.keys.includes(t.k)))) return null;
-  const answer = (yes: boolean) => {
-    track('topup_prompt_answered', { answer: yes ? 'yes' : 'no' });
-    if (yes) return router.navigate('/shop');
-    const said = { day: today, keys: left.map((t) => t.k) };
-    setNo(said);
-    void AsyncStorage.setItem(TOPUP_NO, JSON.stringify(said)).catch(() => undefined);
-  };
-  const names = left.slice(0, 3).map((t) => t.name.toLowerCase());
+function ShopNeededCard({ p }: { p: PlanView }) {
+  const { needs } = useShopNeeds();
+  const keys = new Set(needs.filter((n) => !n.on).map((n) => n.k));
+  // Once its shop has started, the Next shop card says so.
+  if (p.view.next.goTo < 2) {
+    const from = -Math.min(0, daysBetween(todayIn(), p.dates[0]!));
+    for (const day of planNeeds({ days: p.week.days, book: p.view.book, pantry: p.view.pantry, ticked: p.week.ticked }).slice(from)) for (const k of day) keys.add(k);
+  }
+  if (!keys.size) return null;
+  const names = [...keys].slice(0, 3).map((k) => (p.cat[k]?.label ?? k).toLowerCase());
   return (
-    <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, padding: 16, gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text role="heading" aria-level={3} style={{ fontSize: 17, fontFamily: font.semibold }}>
-          Need a top-up shop?
-        </Text>
-        <Text style={{ fontSize: 15, color: colour.muted, lineHeight: 21 }}>{`This week’s dinners still need ${left.length > 3 ? `${names.join(', ')} and ${left.length - 3} more` : listJoin(names)}.`}</Text>
+    <Tap
+      onPress={() => {
+        track('shop_needed_opened', { items: keys.size });
+        router.navigate('/shop');
+      }}
+      style={{ backgroundColor: colour.surface, borderRadius: radius.card, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={{ fontSize: 17, fontFamily: font.semibold }}>Shop needed for planned dinners</Text>
+        <Text style={{ fontSize: 15, color: colour.muted, lineHeight: 21 }}>{`To buy: ${keys.size > 3 ? `${names.join(', ')} and ${keys.size - 3} more` : listJoin(names)}`}</Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <SheetButton kind="outline" label="No" onPress={() => answer(false)} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <SheetButton label="Yes" onPress={() => answer(true)} />
-        </View>
-      </View>
-    </View>
+      <ChevronIcon color={colour.muted} />
+    </Tap>
   );
 }
 
-/** How many days after today "Coming up" shows. */
-const COMING_DAYS = 7;
-const TAG = { swapped: { label: 'Swapped', fg: colour.ink }, confirmed: { label: 'Shopped', fg: colour.successText }, planned: { label: 'Planned', fg: '#9A4700' } };
-const TOPUP_NO = 'topup-no-v1';
+/** "Coming up" is tomorrow; Plan has the rest. */
+const COMING_DAYS = 1;
+const TAG = { swapped: { label: 'Swapped', fg: colour.ink }, confirmed: { label: 'Shopped', fg: colour.successText }, planned: { label: 'Planned', fg: '#9A4700' }, none: null };
 
 /** Opens the picker for a coming day: here for this plan, on the Plan tab for the others. */
 function changeComing(c: ComingDay) {
@@ -233,33 +216,36 @@ function changeComing(c: ComingDay) {
   router.navigate('/plan');
 }
 
-/**
- * The next days from every plan (agreed fix after milestone 14): this plan's, other finished
- * plans' (Shopped), and the plan being made (Planned). Tap one to change it.
- */
-function ComingUp({ v, days }: { v: CurrentView; days: ComingDay[] }) {
-  const book = recipeBook(v.recipes);
+/** Tomorrow's dinner, whichever plan it's in: tap to change or choose it. Then a way into Plan. */
+function ComingUp({ v, tomorrow: c }: { v: CurrentView; tomorrow?: ComingDay }) {
+  const date = addDays(todayIn(), 1);
+  const name = c ? dayName(c.day, recipeBook(v.recipes)) : 'Nothing planned';
+  const tag = c ? TAG[c.status] : null;
+  const change = () => {
+    if (c) return changeComing(c);
+    // In no plan yet: the plan being made takes it in, and its picker opens.
+    void usePlan.getState().planDate(toISODate(date));
+    router.navigate('/plan');
+  };
+  const row = { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14 } as const;
   return (
-    <View role="list" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
-      {days.map((c, n) => {
-        const { date, day: d } = c;
-        const name = dayName(d, book);
-        const tag = TAG[c.status];
-        return (
-          <View role="listitem" key={c.iso}>
-            <Tap
-              accessibilityLabel={`${FULLDAYS[weekdayIndex(date)]} ${formatShort(date)}: ${name}, ${tag.label}. Change`}
-              onPress={() => changeComing(c)}
-              style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: n ? 1 : 0, borderTopColor: colour.divider }}
-            >
-              <Text style={{ width: 64, fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>{`${DAYS[weekdayIndex(date)]} ${date.d}`}</Text>
-              <Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium }}>{name}</Text>
-              <Text style={{ fontSize: 13, fontFamily: font.medium, color: tag.fg }}>{tag.label}</Text>
-              <ChevronIcon color={colour.muted} />
-            </Tap>
-          </View>
-        );
-      })}
+    <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
+      <Tap accessibilityLabel={`Tomorrow: ${name}${tag ? `, ${tag.label}. Change` : '. Choose'}`} onPress={change} style={row}>
+        <Text style={{ width: 72, fontSize: 13, fontFamily: font.semibold, color: colour.muted }}>Tomorrow</Text>
+        <Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium, color: tag ? colour.ink : colour.muted }}>{name}</Text>
+        {tag ? <Text style={{ fontSize: 13, fontFamily: font.medium, color: tag.fg }}>{tag.label}</Text> : null}
+        <ChevronIcon color={colour.muted} />
+      </Tap>
+      <Tap
+        onPress={() => {
+          track('home_plan_opened');
+          router.navigate('/plan');
+        }}
+        style={[row, { borderTopWidth: 1, borderTopColor: colour.divider }]}
+      >
+        <Text style={{ flex: 1, color: colour.primary, fontFamily: font.medium }}>Open plan</Text>
+        <ChevronIcon color={colour.primary} />
+      </Tap>
     </View>
   );
 }

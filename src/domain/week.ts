@@ -106,6 +106,20 @@ export function freedStock(days: readonly Day[], book: RecipeBook): Pantry {
   return out;
 }
 
+/** The picker's "Not decided yet": the day goes back to nothing planned. Not saved as a meal. */
+export const NOT_DECIDED = 'not_decided';
+
+/** The day for a picker choice (a recipe id, NO_MEAL or NOT_DECIDED), with its dinner's name if it has one. */
+export function chosenDay(choice: string, book: RecipeBook): { day: Day; dinner: string | null } | null {
+  if (choice === NOT_DECIDED) return { day: { meal: null, serves: defaultServes(NO_MEAL) }, dinner: null };
+  if (choice === NO_MEAL) return { day: { meal: NO_MEAL, serves: defaultServes(NO_MEAL) }, dinner: null };
+  const r = book[choice];
+  return r ? { day: { meal: r.id, serves: defaultServes(r) }, dinner: r.name } : null;
+}
+
+/** The analytics event for a day's new choice. */
+export const dayEvent = (meal: Day['meal']) => (meal === NO_MEAL ? 'no_meal_set' : meal ? 'day_meal_set' : 'day_cleared') as 'no_meal_set' | 'day_meal_set' | 'day_cleared';
+
 /** A confirmed day that now has a different dinner (milestone 15). Changed back, it isn't. */
 export function isSwapped(day: Day): boolean {
   return !!day.was && !!day.meal && day.was !== day.meal;

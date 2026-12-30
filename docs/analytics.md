@@ -19,7 +19,8 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 |---|---|---|
 | Navigation | `tab_viewed` | `tab`: home, stock, plan, shop, setup (milestone 12; was home, tonight, plan, recipes, usual) |
 | Home | `home_tonight_opened` | |
-| | `topup_prompt_answered` | `answer`: yes, no ("Need a top-up shop?", milestone 17) |
+| | `home_plan_opened` | ("Open plan" under Coming up) |
+| | `shop_needed_opened` | `items` to buy ("Shop needed for planned dinners") |
 | | `topup_item_ticked` | `ticked` |
 | | `next_shop_cta_tapped` | `status`: not_started, in_progress, ready, completed |
 | Stock take | `stock_take_started` | |
@@ -28,6 +29,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `stock_take_completed` | `have`, `gone` |
 | Planning | `usual_week_loaded` | `replaced` |
 | | `day_meal_set` | `source`: plan, tonight, home, gap; `weekday` 0–6 (Monday first) |
+| | `day_cleared` | `source`; `weekday` ("Not decided yet") |
 | | `no_meal_set` | `source`; `weekday` |
 | | `serves_changed` | `serves` |
 | | `regular_toggled` | `on` |
@@ -42,9 +44,10 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Hand over the shop (milestone 11) | `shop_handed_over` | `items`, `method`: share, copy |
 | | `handover_opened` | `from`: home, link |
 | | `handover_banner_shown` | `kind`: ready (shopper), done (planner) |
-| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, stock, idea, web; `from`: home, shop |
+| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, stock, idea, web, usual, new; `from`: home, shop, picker |
 | | `suggestion_explored` | `kind`, `from` ("Explore…" tapped) |
 | | `suggestion_added` | `kind`, `from` (put on a day) |
+| | `suggestions_changed` | ("Show others" in the dinner picker) |
 | | `use_by_set` | `set`: a date, or cleared |
 | Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: typed or not |
 | | `ideas_shown` | `count` |

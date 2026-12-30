@@ -26,6 +26,7 @@ export function TonightPicker() {
       title={title}
       dayName={name}
       current={current}
+      free
       // From your stock (agreed, milestone 13): what's at home that no planned dinner needs.
       suggested={(query) =>
         plan ? stockMatches({ recipes: v.recipes, cat: v.cat, book: recipeBook(v.recipes), pantry: freeStock(stockItems(plan.stock, plan.extra), plan.answers), days: [], day: -1, current, query }) : []

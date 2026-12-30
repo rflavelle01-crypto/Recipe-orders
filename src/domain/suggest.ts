@@ -130,3 +130,36 @@ export function dueText(useBy: string, today: CalDate): string {
   const n = daysBetween(today, fromISODate(useBy));
   return n === 0 ? 'use by today' : n === 1 ? 'use by tomorrow' : `use by ${formatDay(fromISODate(useBy))}`;
 }
+
+export type MealIdea = { recipe: Recipe; note: string; /** The usual dinner it's closest to, if they share anything. */ like: string | null };
+
+/** How alike two dinners are: the share of their ingredients they have in common. */
+function alike(a: Recipe, b: Recipe): number {
+  const x = new Set(a.ings.map((i) => i.k));
+  const y = new Set(b.ings.map((i) => i.k));
+  const both = [...x].filter((k) => y.has(k)).length;
+  return both / (x.size + y.size - both || 1);
+}
+
+/**
+ * For choosing a dinner: one like your usual week's, and one unlike them. Neither is usual or already
+ * coming up. `turn` moves on to the next pair; `more` says there is one.
+ */
+export function mealIdeas(input: SuggestInput, usual: readonly Day[], turn = 0, not: ReadonlySet<string> = new Set()): { usual: MealIdea | null; fresh: MealIdea | null; more: boolean } {
+  const known = [...new Set(usual.map((d) => d.meal))].map((id) => (id ? input.book[id] : undefined)).filter((r): r is Recipe => !!r);
+  const pool = ranked(input)
+    .filter((s) => !not.has(s.recipe.id) && !known.some((k) => k.id === s.recipe.id))
+    .map((s) => {
+      const best = known.map((k) => ({ name: k.name, score: alike(k, s.recipe) })).sort((a, b) => b.score - a.score)[0];
+      return { recipe: s.recipe, note: s.note, like: best?.score ? best.name : null, score: best?.score ?? 0 };
+    })
+    .sort((a, b) => b.score - a.score);
+  // The more alike half, most alike first; then the rest, least alike first.
+  const like = pool.slice(0, Math.ceil(pool.length / 2)).filter((x) => x.like);
+  const rest = pool.filter((x) => !like.includes(x)).reverse();
+  const at = (list: typeof pool): MealIdea | null => {
+    const x = list.length ? list[turn % list.length]! : null;
+    return x && { recipe: x.recipe, note: x.note, like: x.like };
+  };
+  return { usual: at(like), fresh: at(rest), more: like.length > 1 || rest.length > 1 };
+}

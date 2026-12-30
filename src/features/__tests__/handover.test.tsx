@@ -9,6 +9,7 @@ import { useSession } from '@/auth/session';
 import { useCurrent } from '@/current/store';
 import { setBackend, type Backend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
+import { toISODate, todayIn } from '@/domain';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { ShopScreen } from '@/features/shop/ShopScreen';
 import { PlanFlow } from '@/test/PlanFlow';
@@ -93,7 +94,7 @@ async function shopStep() {
     const s = usePlan.getState();
     for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) s.answer(k, 'have');
     s.next();
-    s.loadUsual();
+    await s.loadUsual();
     s.next();
     await planSaved();
   });
@@ -121,7 +122,7 @@ test('the shopper’s Home says the list is ready; finishing the shop tells the 
     const s = usePlan.getState();
     for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) s.answer(k, 'have');
     s.next();
-    s.loadUsual();
+    await s.loadUsual();
     s.next();
     await planSaved();
   });
@@ -137,21 +138,28 @@ test('the shopper’s Home says the list is ready; finishing the shop tells the 
 
   // Finishing the shop records who did it.
   await act(async () => {
-    usePlan.getState().next();
+    usePlan.getState().tick('coconut');
+    handover = { by: null, doneBy: null }; // The next plan's.
+    await usePlan.getState().finish();
     await planSaved();
   });
   expect(handOver).toHaveBeenCalledWith('preview', 'shop_done');
-  expect(usePlan.getState().handover).toEqual({ by: ME, doneBy: THEM });
   expect(screen.queryByText('Shopping list ready')).toBeNull();
 });
 
-test('the planner’s Home says the shop is done', async () => {
-  handover = { by: ME, doneBy: THEM };
+test('the planner’s Home says the shop is done, for the rest of that day', async () => {
+  const today = toISODate(todayIn());
+  const day = { meal: 'thai', serves: 2 };
+  const done = (finished: string) => ({ weekId: 'done', weekStart: today, finished, handover: { by: ME, doneBy: THEM }, week: { days: [day], missed: ['coconut'], topped: {} } });
+  let finished = today;
+  setBackend({ ...backend, loadAhead: async () => [done(finished)] });
   await wrap(<HomeScreen />);
   expect(await screen.findByText('Shop done')).toBeTruthy();
-  expect(screen.getByText(/^sam@example\.test got 0 of \d+ · \d+ not got$/)).toBeTruthy();
-  await press('Check gaps');
-  expect(mockNavigate).toHaveBeenCalledWith('/shop');
+  expect(screen.getByText('sam@example.test couldn’t get 1 item. Still on the list.')).toBeTruthy();
+  expect(events).toContainEqual(['handover_banner_shown', { kind: 'done' }]);
+  finished = '2020-01-01';
+  await act(() => useCurrent.getState().load(true));
+  expect(screen.queryByText('Shop done')).toBeNull();
 });
 
 test('the shopper’s link opens the shop list', async () => {
@@ -160,7 +168,7 @@ test('the shopper’s link opens the shop list', async () => {
     const s = usePlan.getState();
     for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) s.answer(k, 'have');
     s.next();
-    s.loadUsual();
+    await s.loadUsual();
     s.next();
     s.goTo(0);
     await planSaved();

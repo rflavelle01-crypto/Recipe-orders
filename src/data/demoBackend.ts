@@ -95,9 +95,7 @@ function moveDays(p: StoredPlan, start: string, count: number): PlanWeek {
     const d = w?.days[daysBetween(fromISODate(w.weekStart), fromISODate(date))];
     return d?.meal ? { meal: d.meal, serves: d.serves, bought: { meal: d.meal, serves: d.serves } } : { meal: null, serves: 2 };
   });
-  const fixes: PlanWeek['fixes'] = {};
-  for (const [k, v] of Object.entries(p.week.fixes)) if (v && Number(k) - shift >= 0 && Number(k) - shift < count) fixes[Number(k) - shift] = v;
-  return { ...p.week, days, fixes };
+  return { ...p.week, days };
 }
 
 /** Adds (or takes away) amounts on the plan's stock take; added rows are marked Have. */
@@ -110,7 +108,9 @@ function applyStock(w: PlanWeek, rows: StockSeed[]): PlanWeek {
     const inExtra = extra.find((x) => x.k === r.k);
     const row = inStock ?? inExtra;
     if (row) {
-      const q = row.q + r.q;
+      // Used up before, and now some has come back: only what came back is there.
+      const q = (r.q > 0 && answers[r.k] === 'gone' ? 0 : row.q) + r.q;
+      if (r.q > 0) answers[r.k] = 'have';
       const put = (list: StockSeed[]) => (q > 0 ? list.map((x) => (x.k === r.k ? { ...x, q } : x)) : list.filter((x) => x.k !== r.k));
       if (inStock) stock = put(stock);
       else extra = put(extra);
@@ -264,9 +264,6 @@ export const demoBackend: Backend = {
   },
   async setTick(_weekId, key, ticked) {
     await changePlan((w) => ({ ...w, ticked: { ...w.ticked, [key]: ticked || undefined } }));
-  },
-  async setFix(_weekId, weekday, choice) {
-    await changePlan((w) => ({ ...w, fixes: { ...w.fixes, [weekday]: choice ?? undefined } }));
   },
   async finishPlan(_weekId, { missed, carry, stock }) {
     plan ??= await readPlan();

@@ -1,15 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Platform, Share, View } from 'react-native';
 
 import { track } from '@/analytics';
 import { DEMO } from '@/data/mode';
-import { byAisle, packText, plural, recipeIdea, shopProgress, shopRows, stockSuggestion, weekDemand, type ShopRow } from '@/domain';
+import { buyFirst, byAisle, packText, plural, shopProgress, shopRows, weekDemand, type ShopRow } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { useShopNeeds } from '@/features/current/useCurrentView';
-import { SuggestCard, type SuggestRow } from '@/features/shared/SuggestCard';
-import { useSuggestInput } from '@/features/shared/useSuggestions';
-import { useSuggest } from '@/suggest/store';
+import { useUpcoming } from '@/plan/days';
 import { useHousehold } from '@/household/store';
 import { appUrl } from '@/lib/appUrl';
 import { myId, usePlan } from '@/plan/store';
@@ -85,9 +83,16 @@ function tickRow(r: ShopRow) {
   }
 }
 
-/** The shop, ticked off aisle by aisle: progress, then the items. */
-export function ShopList({ rows }: { rows: ShopRow[] }) {
+export const BUY_FIRST = 'Buy first: for tonight and tomorrow';
+
+/** The shop: progress, what tonight and tomorrow need (agreed), then aisle by aisle. */
+export function ShopList({ rows, first }: { rows: ShopRow[]; first: ReadonlySet<string> }) {
   const ticks = shopProgress(rows);
+  const soon = rows.filter((r) => first.has(r.key));
+  const groups: { aisle: string; items: ShopRow[] }[] = [...(soon.length ? [{ aisle: BUY_FIRST, items: soon }] : []), ...byAisle(rows.filter((r) => !first.has(r.key)))];
+  useEffect(() => {
+    if (soon.length) track('buy_first_shown', { items: soon.length });
+  }, [soon.length]);
   return (
     <>
       <View style={{ backgroundColor: colour.surface, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>
@@ -99,7 +104,7 @@ export function ShopList({ rows }: { rows: ShopRow[] }) {
 
       <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{SHOP_HINT}</Text>
 
-      {byAisle(rows).map((g) => (
+      {groups.map((g) => (
         <View key={g.aisle} style={{ gap: 8 }}>
           <Eyebrow size={13} role="heading" aria-level={2}>{g.aisle}</Eyebrow>
           <View style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
@@ -131,35 +136,22 @@ export function ShopList({ rows }: { rows: ShopRow[] }) {
   );
 }
 
-/** While you're shopping (agreed, milestone 18): a dinner from what's at home, and another idea to explore. */
-function DinnerIdeas() {
-  const input = useSuggestInput();
-  if (!input) return null;
-  const stock = stockSuggestion(input);
-  const idea = recipeIdea(input, stock?.recipe.id);
-  const { show, explore } = useSuggest.getState();
-  const rows: SuggestRow[] = [];
-  if (stock) rows.push({ key: 'stock', label: 'From your stock', title: stock.recipe.name, note: stock.note, onPress: () => show({ recipeId: stock.recipe.id, kind: 'stock', from: 'shop' }) });
-  if (idea) {
-    rows.push({ key: 'idea', label: 'Something different', title: idea.recipe.name, note: [idea.recipe.time, plural(idea.recipe.ings.length, 'ingredient', 'ingredients')].filter(Boolean).join(' · '), onPress: () => show({ recipeId: idea.recipe.id, kind: 'idea', from: 'shop' }) });
-    rows.push({ key: 'explore', title: 'Explore more like this', link: true, onPress: () => explore('idea', 'shop', [], `something like ${idea.recipe.name}`) });
-  }
-  if (!rows.length) return null;
-  return (
-    <View role="region" aria-label="Dinner ideas" style={{ gap: 8 }}>
-      <Eyebrow size={13} role="heading" aria-level={2}>Dinner ideas</Eyebrow>
-      <SuggestCard rows={rows} />
-    </View>
-  );
+/** The Shop tab's one list: the plan being made's, with anything shopped dinners still need. */
+export function useShopRows({ view, week, cat }: PlanView): ShopRow[] {
+  const { needs } = useShopNeeds();
+  return useMemo(() => {
+    const demand = weekDemand(week.days, view.book);
+    return shopRows(view.list, week.ticked, needs, cat, (k) => week.carry.includes(k) && !demand.has(k));
+  }, [view, week, needs, cat]);
 }
 
 /** Step 3: the shop, with anything confirmed dinners still need (milestones 15 and 16). */
 export function ShopStep({ p }: { p: PlanView }) {
   const online = usePlan((s) => s.online);
   const { view, week } = p;
-  const { needs } = useShopNeeds();
-  const demand = weekDemand(week.days, view.book);
-  const rows = shopRows(view.list, week.ticked, needs, p.cat, (k) => week.carry.includes(k) && !demand.has(k));
+  const rows = useShopRows(p);
+  const { days, shopped } = useUpcoming(2);
+  const first = buyFirst({ days, shopped, plan: week.days, book: view.book, pantry: view.pantry });
 
   return (
     <View style={{ gap: 16 }}>
@@ -181,9 +173,7 @@ export function ShopStep({ p }: { p: PlanView }) {
         </Tap>
       </View>
 
-      <DinnerIdeas />
-
-      <ShopList rows={rows} />
+      <ShopList rows={rows} first={first} />
 
       {rows.length === 0 ? (
         <View style={{ backgroundColor: colour.surface, borderRadius: 14, padding: 14 }}>

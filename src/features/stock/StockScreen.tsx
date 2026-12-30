@@ -10,8 +10,8 @@ import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 
 /**
- * Stock: the stock take. On its own tab it's just the list; from Next shop it's step 1, with Back
- * and Next (agreed, milestone 17).
+ * Stock: the stock take. On its own tab it's a quick check, of food dinners need or to use soon; from
+ * Plan ahead it's step 1 and checks everything, with Back and Next (agreed).
  */
 export function StockScreen() {
   const stockSheet = usePlan((s) => s.stockSheet);
@@ -40,7 +40,7 @@ export function StockScreen() {
                 ) : undefined
               }
             >
-              <StockStep p={p} />
+              <StockStep p={p} quick={!guided} />
             </Screen>
             <IngredientSearchSheet
               visible={stockSheet}

@@ -143,9 +143,9 @@ export function tonightName(t: Tonight): string {
   return t.kind === 'meal' ? t.recipe.name : t.kind === 'none' ? 'No meal needed' : 'Nothing planned';
 }
 
-/** "1 ingredient missed in shop" */
-export function missedChip(count: number): string {
-  return `${plural(count, 'ingredient', 'ingredients')} missed in shop`;
+/** Home's Tonight card: "Missing coconut milk", or "3 ingredients missing" (agreed: was "1 ingredient missed in shop"). */
+export function missingToday(names: readonly string[]): string {
+  return names.length === 1 ? `Missing ${names[0]!.toLowerCase()}` : `${plural(names.length, 'ingredient', 'ingredients')} missing`;
 }
 
 /**
@@ -156,7 +156,7 @@ export function tonightLink(t: Tonight): string {
   return t.kind === 'meal' ? 'Ingredients and method' : t.kind === 'none' ? 'Set for tonight · Change' : 'Choose tonight’s dinner';
 }
 
-/** "Not captured in the shop: Coconut milk. Cook without it or swap tonight’s dinner." */
+/** "Not bought yet: Coconut milk. On your Shop list. Or cook without it, or swap tonight’s dinner." */
 export function tonightMissingLine(names: readonly string[]): string {
-  return `Not captured in the shop: ${listJoin(names)}. Cook without it or swap tonight’s dinner.`;
+  return `Not bought yet: ${listJoin(names)}. On your Shop list. Or cook without ${names.length === 1 ? 'it' : 'them'}, or swap tonight’s dinner.`;
 }

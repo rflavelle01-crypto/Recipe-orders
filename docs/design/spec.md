@@ -445,14 +445,33 @@ These replace the matching parts of the prototype and of the milestones above.
 
 ### Use it up, and dinner ideas while shopping (agreed, milestone 18)
 
+Dinner ideas have since moved to Plan: see "Plan ahead, and shopping any time".
+
 - **Use-by dates.** Tapping an item in Stock also offers "Use by": No date, Today, Tomorrow, or one of the five days after. It's optional and saves on the tap. The row then reads "200g · Use by Tue 5 Jan". A date carries over to the next stock take, unless more of that item was bought.
 - **Use it up (Home, under Tonight).** Shows when something at home is due within three days and no dinner planned by then uses it: "Baby spinach · use by Tue 5 Jan", the recipe that uses it and needs least buying, and "Have 4 of 6 · need 2 things". Food past its date isn't suggested. **Explore other ideas** looks online for dinners using that food. With no recipe for it, only the online link shows.
 - **Dinner ideas (Shop, above the list).** Two dinners that aren't already coming up:
   - **From your stock**: the dinner that needs least buying on top of what's at home; food due soon counts first.
   - **Something different**: another of your recipes, a new one each day. **Explore more like this** looks online for similar dinners.
 - **Choosing one** opens a sheet: what's at home, what to buy, and "Which day?" with the next seven days and the rest of the plan (for Use it up, only up to the use-by date). The day's plan, the shopping list and Undo all follow. An online dinner is imported and checked as usual, then asks which day.
-- Exploring sends only the food's name, or the recipe's name, to the ideas search.
+- Exploring sends only food names and the recipe's name to the ideas search.
 - Reminders were considered and left out for now.
+
+### Plan ahead, and shopping any time (agreed after milestone 18)
+
+These replace the matching parts of the prototype and of the milestones above.
+
+- **Coming up (Home)** is the next three dinners after today, from any plan, in the next two weeks. It's view only: tapping one opens that day in Plan, where it's changed. With none, "No dinners planned". **Open plan** stays.
+- **Plan ahead** replaces "Next shop" on Home. It lists the days with nothing planned in the next seven, today and cleared days included: "3 days to plan: Thu, Sat, Sun", or "The next 7 days are planned". There's no fixed week and no dates. The button says the next step: **Check stock**, **Plan 3 days**, **Go shopping** or **Finish shop**; with nothing to do there's no button. Its three steps are Stock, Days and Shop ("Step 1 of 3").
+- **A plan covers only the days it's needed for.** Choosing a dinner for a day adds that day, and days nothing is planned for no longer hold the plan to a week. Plan opens on the week with the first day still to plan. **Load usual** fills only the empty days on screen, from today on; it never replaces a dinner.
+- **Tonight says what's missing**: "Missing coconut milk", or "3 ingredients missing". Whatever a dinner still needs is on the Shop list by itself, and stays right when a day is cleared, moved or swapped. The tag on Tonight's ingredients is "To buy" (was "Missed in shop").
+- **Clearing a shopped day** (Not decided yet, or No meal needed) first says "You've already bought food for this", with what it was. Then: **Move it to another day**, **Choose a different dinner** that uses the same food, or **Clear the day**, which keeps the food in Stock as Have.
+- **Swap with another day**, in the dinner picker, exchanges two days' dinners without choosing them again. Food already bought goes with its dinner. A day with nothing planned just takes it. Undo puts both back. Up to 14 days ahead; cooked dinners don't move.
+- **One shopping message on Home.** "Shop needed for planned dinners" counts everything planned dinners still need, before and during the shop. Plan ahead covers planning only.
+- **Finish a shop at any time**, once something's ticked. Ticked items are bought; the rest stay on the list, for the dinner waiting for them. "Shop finished. 2 items stay on your list." This replaces the "Anything missing?" step, its Buy later, Cook without and Swap meal, and the planner's **Check gaps**. The planner's Home says "Shop done" for the rest of that day.
+- **Stock has two checks.** The Stock tab is a quick check: food that coming dinners use, or that's due within three days or past its date, with **Show all 11 items** under it. Stock from Plan ahead is the full check.
+- **Buy first** is at the top of the Shop list: what tonight and tomorrow still need, taken out of its aisle.
+- **Dinner ideas are in Plan**, under the days, not in Shop.
+- **Food at home that no planned dinner needs informs every suggestion**: "From your stock", "Suggested", Dinner ideas, and what's sent when looking online (food names only). It counts unless it's marked Gone, checked or not.
 
 ### Dinner ideas online (agreed, milestone 14)
 

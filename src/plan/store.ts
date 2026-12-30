@@ -11,15 +11,10 @@ import {
   addStockItem,
   anyAnswered,
   boughtAmounts,
-  chooseFix,
-  finishPlan,
   answer as answerStock,
   derivePlanWeek,
   addDays,
   daysBetween,
-  formatDay,
-  formatRange,
-  formatShort,
   freedLine,
   chosenDay,
   dayEvent,
@@ -33,16 +28,15 @@ import {
   todayIn,
   toISODate,
   weekdayIndex,
-  type CalDate,
   planAction,
-  plannedCount,
+  plural,
+  REGULAR_PREFIX,
+  shoppedNeeds,
   recipeBook,
   setDay,
   stepServes,
   stockItems,
   type Day,
-  type Fixes,
-  type GapChoice,
   type PlanStep,
   type PlanWeek,
   type Regular,
@@ -58,20 +52,10 @@ import { showToast } from '@/ui/toast';
 
 export const PLAN_LOAD_FAILED = 'We couldn’t load your plan. Check your connection and try again.';
 export const USUAL_LOADED = 'Usual week loaded';
-/** The furthest a plan can start: four weeks ahead. */
-export const MAX_START_AHEAD = 27;
+export const NOTHING_USUAL = 'These days are planned, or your usual week has nothing for them';
+/** The furthest a plan can start: as far as the calendar goes. */
+export const MAX_START_AHEAD = 55;
 export const ONLINE_SOON = 'Online ordering is coming soon';
-/**
- * After "Done · set the plan". Home shows a finished plan from its first day, so a plan finished
- * ahead of time says when Home will show it: "13–19 Jan is set. Home shows it from Tue 13 Jan."
- */
-export const finishedToast = (weekStart: string, count: number, today: CalDate = todayIn()) => {
-  const start = fromISODate(weekStart);
-  const range = count === 1 ? formatShort(start) : formatRange(start, addDays(start, count - 1));
-  const when = weekStart <= toISODate(today) ? 'Home now shows it.' : `Home shows it from ${formatDay(start)}.`;
-  return `${range} is set. ${when}`;
-};
-
 /** A plan day's full weekday name: "Thursday". */
 export const planDayName = (weekStart: string, i: number) => FULLDAYS[weekdayIndex(addDays(fromISODate(weekStart), i))]!;
 
@@ -85,13 +69,11 @@ type State = {
   week: PlanWeek | null;
   /** The day the meal picker is open for. */
   pickDay: number | null;
-  /** Swapping a dinner from a gap card: ranks meals by what you've got, and marks the day swapped. */
-  pickFix: boolean;
-  /** "Done · set the plan" is being saved. */
+  /** "Finish shop" is being saved. */
   finishing: boolean;
   /** New dates are being saved. */
   dating: boolean;
-  /** Walking through Next shop from Home (milestone 17). */
+  /** Planning ahead from Home, step by step (milestone 17). */
   guided: boolean;
   /** The "Add to stock take" sheet. */
   stockSheet: boolean;
@@ -103,15 +85,17 @@ type Actions = {
   load(force?: boolean): Promise<void>;
   /** The plan's dates: first day (ISO) and how many days. */
   setDates(start: string, count: number): Promise<void>;
-  /** Next shop from Home walks through the steps in order; the tabs on their own don't (milestone 17). */
+  /** Plan ahead on Home walks through the steps in order; the tabs on their own don't (milestone 17). */
   setGuided(on: boolean): void;
-  /** Tapping a step already reached in the step bar. */
+  /** Going to a step already reached. */
   goTo(step: PlanStep): void;
   /**
    * The Plan calendar: plan a date (ISO, today or later) that isn't a confirmed day outside the
-   * plan. The plan grows to take it in (21 days at most), then the picker opens for it.
+   * plan. The plan takes it in (21 days at most), then the picker opens for it.
    */
   planDate(date: string): Promise<void>;
+  /** Puts these dinners on these dates (ISO), taking them into the plan. False if it can't. */
+  placeDays(days: { date: string; day: Day }[]): Promise<boolean>;
   /** My setup: household items and the usual week. */
   saveRegular(item: Omit<Regular, 'k'> & { k?: string }): Promise<boolean>;
   deleteRegular(k: string): Promise<boolean>;
@@ -131,7 +115,8 @@ type Actions = {
   /** A recipe id, or NO_MEAL. */
   pick(meal: string): void;
   serves(day: number, direction: 1 | -1): void;
-  loadUsual(): void;
+  /** Usual dinners on those of these dates (ISO; the plan's own unless told) with nothing chosen. */
+  loadUsual(dates?: string[]): Promise<void>;
   toggleRegular(k: string): void;
   /** Picker → "+ Add a new recipe for Tuesday". */
   addNewRecipe(): void;
@@ -141,12 +126,8 @@ type Actions = {
   online(): void;
   /** Shop: "Send to shopper". Records the handover; sharing the link is up to the screen. */
   handOver(): Promise<boolean>;
-  /** Gaps: Buy later / Cook without (tap again to clear). */
-  fix(day: number, choice: Exclude<GapChoice, 'swapped'>): void;
-  /** Gaps: Swap meal opens the picker in fix mode. */
-  openSwap(day: number): void;
-  /** Gaps: "Done · set this week". */
-  finish(): Promise<void>;
+  /** "Finish shop", at any time (agreed): what's ticked is bought, the rest stays on the list. */
+  finish(ticks?: { got: number; notGot: number }): Promise<void>;
   reset(): void;
 };
 
@@ -158,7 +139,6 @@ const initial: State = {
   usual: [],
   week: null,
   pickDay: null,
-  pickFix: false,
   finishing: false,
   dating: false,
   guided: false,
@@ -197,18 +177,43 @@ export const usePlan = create<State & Actions>((set, get) => {
     persist(() => backend().setStep(id(), next.step, next.stepMax));
   };
 
-  /** The shop starts with the first tick, on sending the list, or from Next shop. */
+  /** The shop starts with the first tick, on sending the list, or from planning ahead. */
   const shopStarted = () => {
     if (week().stepMax < 2) track('shop_started', { mode: 'store' });
   };
 
-  /** The plan's dates without the empty days at either end, or null if there are none to drop. */
-  const usedDates = () => {
-    const { days } = week();
-    const used = days.map((d, i) => (d.meal || d.bought ? i : -1)).filter((i) => i >= 0);
-    const lo = used[0] ?? 0;
-    const hi = used[used.length - 1] ?? days.length - 1;
-    return lo > 0 || hi < days.length - 1 ? { start: toISODate(addDays(fromISODate(get().weekStart), lo)), count: hi - lo + 1 } : null;
+  /** A date of the plan, by index. */
+  const dateAt = (i: number) => toISODate(addDays(fromISODate(get().weekStart), i));
+
+  /** The dates this plan has something for. Days kept as an earlier plan shopped them are that plan's. */
+  const usedDates = () => week().days.flatMap((d, i) => ((d.meal || d.bought) && !isKept(d) ? [dateAt(i)] : []));
+
+  const span = (dates: string[]) => {
+    const all = [...dates].sort();
+    const start = all[0]!;
+    return { start, count: daysBetween(fromISODate(start), fromISODate(all[all.length - 1]!)) + 1 };
+  };
+
+  const indexOn = (date: string) => {
+    const i = daysBetween(fromISODate(get().weekStart), fromISODate(date));
+    return i >= 0 && i < week().days.length ? i : -1;
+  };
+
+  /**
+   * Takes these dates (today or later) into the plan. It runs from the first day it's needed for to
+   * the last, so empty days don't hold it to a week. False if it can't.
+   */
+  const cover = async (dates: string[]): Promise<boolean> => {
+    if (dates.every((d) => indexOn(d) >= 0)) return true;
+    const today = toISODate(todayIn());
+    if (dates.some((d) => d < today)) return false;
+    const { start, count } = span([...usedDates().filter((d) => d >= today), ...dates]);
+    if (count > MAX_PLAN_DAYS) {
+      showToast(`A plan can run ${MAX_PLAN_DAYS} days at most. Finish this shop first.`);
+      return false;
+    }
+    await get().setDates(start, count);
+    return dates.every((d) => indexOn(d) >= 0);
   };
 
   const putDays = (days: Day[], changed: number[]) => {
@@ -222,29 +227,37 @@ export const usePlan = create<State & Actions>((set, get) => {
     if (!anyAnswered(w.answers)) track('stock_take_started');
   };
 
-  const putFixes = (fixes: Fixes, day: number) => {
-    setWeek({ fixes });
-    persist(() => backend().setFix(id(), day, fixes[day] ?? null));
+  /**
+   * If the plan now covers today, it takes over from the one you're in: what that plan's dinners still
+   * wait for, on days kept as they were, comes along.
+   */
+  const stillWaiting = (): string[] => {
+    const today = toISODate(todayIn());
+    const { week: cur, weekStart } = useCurrent.getState();
+    if (!cur || get().weekStart > today || indexOn(today) < 0) return [];
+    const book = recipeBook(useRecipes.getState().recipes);
+    return week().days.flatMap((d, i) => {
+      const at = daysBetween(fromISODate(weekStart), fromISODate(dateAt(i)));
+      return dateAt(i) >= today && isKept(d) && cur.days[at]?.meal === d.meal ? shoppedNeeds(cur, at, d, book) : [];
+    });
   };
 
-  /** Puts a meal on a day; from a gap card it also marks the day swapped. Returns an undo. */
-  const putMeal = (day: number, chosen: Day, swap: boolean) => {
-    const before = { days: week().days, fixes: week().fixes };
-    const days = setDay(before.days, day, chosen);
+  /** Puts a meal on a day. Returns an undo. */
+  const putMeal = (day: number, chosen: Day) => {
+    const before = week().days;
+    const date = dateAt(day);
+    const days = setDay(before, day, chosen);
     putDays(days, [day]);
-    track(dayEvent(chosen.meal), { source: swap ? 'gap' : 'plan', weekday: weekdayIndex(addDays(fromISODate(get().weekStart), day)) });
+    track(dayEvent(chosen.meal), { source: 'plan', weekday: weekdayIndex(fromISODate(date)) });
     const changed = days[day]!;
     if (changed.bought && !isKept(changed)) {
       const book = recipeBook(useRecipes.getState().recipes);
       track('shopped_day_changed', { where: 'plan', freed: freedLine(changed, book, useRecipes.getState().cat) ? 1 : 0, top_up: 0 });
     }
-    if (swap) {
-      putFixes({ ...before.fixes, [day]: 'swapped' }, day);
-      track('gap_resolved', { choice: 'swapped' });
-    }
     return () => {
-      putDays(before.days, [day]);
-      if (swap) putFixes(before.fixes, day);
+      // The plan's dates may have moved since.
+      const i = indexOn(date);
+      if (i >= 0) putDays(setDay(week().days, i, before[day]!), [i]);
     };
   };
 
@@ -256,8 +269,13 @@ export const usePlan = create<State & Actions>((set, get) => {
       // A refresh keeps what's on screen until the new copy arrives.
       if (get().status !== 'ready') set({ status: 'loading' });
       try {
-        await queue;
-        const [p] = await Promise.all([backend().loadPlan(), useRecipes.getState().load()]);
+        let p!: Awaited<ReturnType<ReturnType<typeof backend>['loadPlan']>>;
+        // Something changed while it was loading: that copy is out of date, so it loads again.
+        for (let saved: typeof queue | null = null; saved !== queue; ) {
+          saved = queue;
+          await saved;
+          [p] = await Promise.all([backend().loadPlan(), useRecipes.getState().load()]);
+        }
         set({ status: 'ready', weekId: p.weekId, weekStart: p.weekStart, regulars: p.regulars, usual: p.usual, week: p.week, handover: p.handover ?? initial.handover });
         // A plan not yet shopped can't start in the past: it moves to today, keeping its days' dates.
         const today = toISODate(todayIn());
@@ -295,18 +313,15 @@ export const usePlan = create<State & Actions>((set, get) => {
     },
 
     async planDate(date) {
-      const w = week();
-      const start = fromISODate(get().weekStart);
-      const at = daysBetween(start, fromISODate(date));
-      if (at >= 0 && at < w.days.length) return get().openPicker(at);
-      if (date < toISODate(todayIn())) return;
-      // Before the plan: it starts earlier. After it: it runs longer. Days keep their dates.
-      const first = at < 0 ? date : get().weekStart;
-      const count = at < 0 ? w.days.length - at : at + 1;
-      if (count > MAX_PLAN_DAYS) return showToast(`A plan can run ${MAX_PLAN_DAYS} days at most. Finish this shop first.`);
-      await get().setDates(first, count);
-      if (get().weekStart !== first || week().days.length !== count) return;
-      get().openPicker(daysBetween(fromISODate(first), fromISODate(date)));
+      if (await cover([date])) get().openPicker(indexOn(date));
+    },
+
+    async placeDays(list) {
+      if (!(await cover(list.map((x) => x.date)))) return false;
+      let days = week().days;
+      for (const x of list) days = setDay(days, indexOn(x.date), { meal: x.day.meal, serves: x.day.serves });
+      putDays(days, list.map((x) => indexOn(x.date)));
+      return true;
     },
 
     async saveRegular(item) {
@@ -364,18 +379,6 @@ export const usePlan = create<State & Actions>((set, get) => {
         track('week_confirmed', { dinners: view.progress.dinners, items: view.list.length });
         shopStarted();
         changeStep(2);
-      } else if (at === 2) {
-        shopStarted();
-        track('shop_finished', { got: view.ticks.got, not_got: view.ticks.notGot });
-        // Handed over: the planner's Home says the shop is done.
-        if (get().handover.by) {
-          set({ handover: { ...get().handover, doneBy: myId() } });
-          const wid = id();
-          persist(() => backend().handOver(wid, 'shop_done'));
-        }
-        const dates = usedDates();
-        if (dates) void get().setDates(dates.start, dates.count).then(() => changeStep(3));
-        else changeStep(3);
       } else void get().finish();
     },
 
@@ -426,8 +429,8 @@ export const usePlan = create<State & Actions>((set, get) => {
       persist(() => backend().addStock(id(), item));
     },
 
-    openPicker: (day) => set({ pickDay: day, pickFix: false }),
-    closePicker: () => set({ pickDay: null, pickFix: false }),
+    openPicker: (day) => set({ pickDay: day }),
+    closePicker: () => set({ pickDay: null }),
 
     pick(meal) {
       const day = get().pickDay;
@@ -435,8 +438,8 @@ export const usePlan = create<State & Actions>((set, get) => {
       const book = recipeBook(useRecipes.getState().recipes);
       const chosen = chosenDay(meal, book);
       if (!chosen) return;
-      const undo = putMeal(day, chosen.day, get().pickFix);
-      set({ pickDay: null, pickFix: false });
+      const undo = putMeal(day, chosen.day);
+      set({ pickDay: null });
       const label = chosen.dinner ?? (chosen.day.meal ? 'no meal needed' : 'not decided yet');
       showToast(`${planDayName(get().weekStart, day)}: ${label}`, undo);
     },
@@ -449,16 +452,22 @@ export const usePlan = create<State & Actions>((set, get) => {
       track('serves_changed', { serves });
     },
 
-    loadUsual() {
-      const before = week().days;
-      const replaced = plannedCount(before) > 0;
-      const all = before.map((_, i) => i);
-      const start = fromISODate(get().weekStart);
-      // Each date gets its weekday's usual dinner. Days already shopped keep what was bought.
-      const days = before.map((d, i) => (d.bought?.meal ? d : { ...get().usual[weekdayIndex(addDays(start, i))]!, ...(d.bought ? { bought: d.bought } : {}) }));
-      putDays(days, all);
-      track('usual_week_loaded', { replaced });
-      showToast(USUAL_LOADED, replaced ? () => putDays(before, all) : undefined);
+    async loadUsual(dates) {
+      const on = dates ?? week().days.map((_, i) => dateAt(i));
+      if (!on.length) return showToast(NOTHING_USUAL);
+      if (!(await cover(on))) return;
+      // Each empty date gets its weekday's usual dinner. Days with something chosen keep it.
+      const fill = on.filter((d) => !week().days[indexOn(d)]!.meal && get().usual[weekdayIndex(fromISODate(d))]?.meal);
+      if (!fill.length) return showToast(NOTHING_USUAL);
+      const put = (dayOf: (d: string) => Day) => {
+        let days = week().days;
+        const at = fill.filter((d) => indexOn(d) >= 0);
+        for (const d of at) days = setDay(days, indexOn(d), dayOf(d));
+        putDays(days, at.map(indexOn));
+      };
+      put((d) => ({ ...get().usual[weekdayIndex(fromISODate(d))]! }));
+      track('usual_week_loaded', { days: fill.length });
+      showToast(USUAL_LOADED, () => put(() => ({ meal: null, serves: 2 })));
     },
 
     toggleRegular(k) {
@@ -471,7 +480,7 @@ export const usePlan = create<State & Actions>((set, get) => {
     addNewRecipe() {
       const day = get().pickDay;
       if (day === null) return;
-      set({ pickDay: null, pickFix: false });
+      set({ pickDay: null });
       useRecipes.getState().openAddFor({ ctx: 'plan', day });
       router.navigate('/recipes');
     },
@@ -510,23 +519,42 @@ export const usePlan = create<State & Actions>((set, get) => {
       showToast(ONLINE_SOON);
     },
 
-    fix(day, choice) {
-      const fixes = chooseFix(week().fixes, day, choice);
-      if (fixes[day]) track('gap_resolved', { choice });
-      putFixes(fixes, day);
-    },
-
-    openSwap: (day) => set({ pickDay: day, pickFix: true }),
-
-    async finish() {
-      const w = week();
+    async finish(ticks) {
+      if (get().finishing || get().dating) return;
       const k = kitchen();
-      const view = derivePlanWeek(w, k);
-      if (view.progress.unresolved || get().finishing) return;
-      const { carry, missed } = finishPlan(view.gaps, w.fixes);
-      const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat), useBy: Object.fromEntries(view.items.map((i) => [i.k, i.useBy])) });
-      const toast = finishedToast(get().weekStart, w.days.length);
+      const seen = derivePlanWeek(week(), k);
+      const { got, notGot: left } = ticks ?? seen.ticks;
+      if (left && !got) return;
+      shopStarted();
+      track('shop_finished', { got, not_got: left });
+      const toast = left ? `Shop finished. ${plural(left, 'item stays', 'items stay')} on your list.` : 'Shop finished';
+      if (!seen.progress.dinners) {
+        // Household items on their own: there are no days to set, so the list just starts again.
+        const bought = Object.keys(week().ticked).filter((key) => key.startsWith(REGULAR_PREFIX) && week().ticked[key]);
+        setWeek({ ticked: Object.fromEntries(Object.entries(week().ticked).filter(([key]) => !bought.includes(key))) });
+        for (const key of bought) persist(() => backend().setTick(id(), key, false));
+        router.navigate('/');
+        return showToast(toast);
+      }
       set({ finishing: true });
+      // Handed over: the planner's Home says the shop is done.
+      if (get().handover.by) {
+        set({ handover: { ...get().handover, doneBy: myId() } });
+        const wid = id();
+        persist(() => backend().handOver(wid, 'shop_done'));
+      }
+      const used = usedDates();
+      if (used.length && (used[0] !== get().weekStart || used.length !== week().days.length)) {
+        const { start, count } = span(used);
+        await get().setDates(start, count);
+      }
+      const w = week();
+      const view = derivePlanWeek(w, k);
+      // What isn't ticked stays on the list: for the dinners waiting for it, or carried over again.
+      const missed = [...new Set([...view.missing, ...stillWaiting()])];
+      const carry = w.carry.filter((c) => !missed.includes(c) && !w.ticked[c] && view.list.some((i) => i.key === c));
+      const extras = k.regulars.filter((r) => !r.on && w.regularsOn[r.k] && !w.ticked[REGULAR_PREFIX + r.k]);
+      const stock = leftoverStock({ days: w.days, book: view.book, cat: k.cat, pantry: view.pantry, bought: boughtAmounts(view.list, w.ticked, {}, k.cat), useBy: Object.fromEntries(view.items.map((i) => [i.k, i.useBy])) });
       try {
         await queue;
         await backend().finishPlan(id(), { missed, carry, stock });
@@ -540,6 +568,8 @@ export const usePlan = create<State & Actions>((set, get) => {
       showToast(toast);
       set({ finishing: false, guided: false });
       await Promise.all([get().load(true), useCurrent.getState().load(true)]);
+      // A household item added for this shop alone and not got: on the next list too.
+      for (const r of extras) if (!week().regularsOn[r.k]) get().toggleRegular(r.k);
     },
 
     reset() {
@@ -552,12 +582,11 @@ export const usePlan = create<State & Actions>((set, get) => {
 // A recipe saved from the picker's "+ Add a new recipe for Tuesday" lands on that day.
 registerReturn('plan', (rt, recipe) => {
   if (!usePlan.getState().week) return;
-  // From the Gaps step, the new recipe counts as a swap (prototype).
-  usePlan.setState({ pickDay: rt.day, pickFix: usePlan.getState().week!.step === 3 });
+  usePlan.setState({ pickDay: rt.day });
   const s = usePlan.getState();
   const book = recipeBook(useRecipes.getState().recipes);
   if (book[recipe.id]) s.pick(recipe.id);
   // `pick` showed the picker toast; the save toast replaces it.
   showToast(`Saved and put on ${planDayName(usePlan.getState().weekStart, rt.day)}`);
-  router.navigate(usePlan.getState().week!.step === 3 ? '/shop' : '/plan');
+  router.navigate('/plan');
 });

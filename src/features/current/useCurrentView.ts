@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { addDays, aheadNeeds, DAYS, emptyWeek, fromISODate, recipeBook, todayIn, toISODate, tonight, topUpList, weekdayIndex, weekProgress, type CurrentWeek, type ShopNeed } from '@/domain';
+import { addDays, aheadNeeds, DAYS, derivePlanWeek, emptyWeek, fromISODate, planNeeds, recipeBook, todayIn, toISODate, tonight, topUpList, weekdayIndex, weekProgress, type CurrentWeek, type ShopNeed } from '@/domain';
 import { todayIndex, useCurrent } from '@/current/store';
 import { usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -12,21 +12,31 @@ export function useCurrentView() {
   const current = useCurrent((s) => s.week);
   const planWeek = usePlan((s) => s.week);
   const planStart = usePlan((s) => s.weekStart);
-  // No finished plan covers today: tonight's dinner comes from the plan being made (milestone 17).
+  // No finished plan has anything for today: tonight's dinner comes from the plan being made (milestone 17).
   const at = planStart ? todayIndex(planStart) : -1;
-  const fromPlan = !current && !!planWeek?.days[at]?.meal;
+  const planTonight = planWeek?.days[at];
+  const lived = useCurrent((s) => s.week?.days[todayIndex(s.weekStart)]);
+  const fromPlan = !!planTonight?.meal && !planTonight.bought && !lived?.meal;
   const cat = useRecipes((s) => s.cat);
   const recipes = useRecipes((s) => s.recipes);
   const currentStart = useCurrent((s) => s.weekStart);
   const weekStart = fromPlan ? planStart : currentStart;
   const today = todayIndex(weekStart);
   return useMemo(() => {
-    const week: CurrentWeek = current ?? (fromPlan ? { days: planWeek!.days, missed: [], topped: {} } : NOTHING);
     const book = recipeBook(recipes);
+    // What tonight's dinner still needs is missing, whichever plan it's in.
+    const home = fromPlan ? derivePlanWeek(planWeek!, { cat, recipes, regulars: [] }).pantry : {};
+    const week: CurrentWeek = fromPlan
+      ? { days: planWeek!.days, missed: planNeeds({ days: planWeek!.days, book, pantry: home, ticked: planWeek!.ticked })[today] ?? [], topped: {} }
+      : (current ?? NOTHING);
+    // The top-up list is the plan you're in's; the plan being made has its own list.
+    const cur = current ?? NOTHING;
+    const day = todayIndex(currentStart);
+    const curLabels = currentStart ? cur.days.map((_, i) => DAYS[weekdayIndex(addDays(fromISODate(currentStart), i))]!) : undefined;
     const labels = weekStart ? week.days.map((_, i) => DAYS[weekdayIndex(addDays(fromISODate(weekStart), i))]!) : undefined;
     const input = { days: week.days, book, cat, missed: week.missed, topped: week.topped, missedDays: week.missedDays, today, labels };
-    return { today, weekStart, fromPlan, week, cat, recipes, tonight: tonight(input), topUp: topUpList(input), progress: weekProgress(fromPlan ? NOTHING.days : week.days, book, today, week.cooked) };
-  }, [current, fromPlan, planWeek, weekStart, cat, recipes, today]);
+    return { today, weekStart, fromPlan, week, cat, recipes, tonight: tonight(input), topUp: topUpList({ days: cur.days, book, cat, missed: cur.missed, topped: cur.topped, missedDays: cur.missedDays, today: day, labels: curLabels }), progress: weekProgress(cur.days, book, day, cur.cooked) };
+  }, [current, currentStart, fromPlan, planWeek, weekStart, cat, recipes, today]);
 }
 
 export type CurrentView = ReturnType<typeof useCurrentView>;

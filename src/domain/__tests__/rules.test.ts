@@ -1,24 +1,19 @@
 /** Spec section 6, rule by rule, with the prototype's numbers. */
-import fixtures from './fixtures/prototype.json';
 import {
   addStockItem,
   answer,
   byAisle,
-  chooseFix,
   defaultServes,
-  derivePlanWeek,
-  finishPlan,
-  finishWeek,
   formatQty,
-  gapList,
   goToStep,
   listJoin,
   missingKeys,
-  newPlanWeek,
-  nextWeekStatus,
   nice,
+  notBought,
   offerNoMeal,
   packsFor,
+  planAction,
+  planAhead,
   pickerOptions,
   plural,
   recipeBook,
@@ -30,6 +25,7 @@ import {
   shortName,
   startingQty,
   stepFor,
+  stepSegments,
   stepQty,
   stepServes,
   stockSummary,
@@ -42,14 +38,10 @@ import {
   weekDemand,
   weekProgress,
   type Day,
-  type Kitchen,
-  type PlanProgress,
-  type PlanWeek,
 } from '..';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '../seed/prototype';
 
 const book = recipeBook(MEALS);
-const kitchen: Kitchen = { cat: CAT, recipes: MEALS, regulars: REGULARS };
 const allHave = Object.fromEntries(LEFTOVERS.map((l) => [l.k, 'have' as const]));
 const pantryAllHave = Object.fromEntries(LEFTOVERS.map((l) => [l.k, l.q]));
 const list = (over: Partial<Parameters<typeof shoppingList>[0]> = {}) =>
@@ -228,76 +220,46 @@ describe('after the shop', () => {
     expect([...m]).toEqual(['coconut']);
   });
 
-  test('one gap card per dinner with something missing', () => {
-    const gaps = gapList(USUAL, book, new Set(['lime']), {});
-    expect(gaps.map((g) => g.recipe.name)).toEqual(['Chicken fajitas', 'Thai green curry', 'Salmon & potato traybake']);
-    expect(gaps.every((g) => g.missing[0] === 'lime')).toBe(true);
-  });
-
-  test('a swapped dinner keeps its card even with nothing missing', () => {
-    const gaps = gapList(USUAL, book, new Set(), { 3: 'swapped' });
-    expect(gaps).toEqual([{ day: 3, recipe: book.bolognese, missing: [] }]);
-  });
-
-  test('choosing a fix again clears it', () => {
-    expect(chooseFix(chooseFix({}, 1, 'later'), 1, 'later')[1]).toBeUndefined();
-  });
-
-  test('finishing: Buy later carries over; Buy later and Cook without become missed in shop', () => {
-    const gaps = gapList(USUAL, book, new Set(['tortillas', 'coconut', 'salmon']), {});
-    expect(finishPlan(gaps, { 0: 'without', 1: 'later', 2: 'swapped' })).toEqual({ carry: ['coconut'], missed: ['tortillas', 'coconut'] });
-  });
-});
-
-describe('the plan week end to end', () => {
-  test('finishing the prototype week makes it the current week, carrying "Buy later" items', () => {
-    const s = fixtures.gaps_resolved.state;
-    const plan: PlanWeek = {
-      step: 3,
-      stepMax: 3,
-      days: s.week,
-      stock: LEFTOVERS,
-      extra: s.extra,
-      answers: s.left as PlanWeek['answers'],
-      carry: [],
-      regularsOn: s.regs,
-      ticked: s.ticked,
-      fixes: s.fix as PlanWeek['fixes'],
-    };
-    const { current, plan: next } = finishWeek(plan, kitchen, LEFTOVERS);
-    const after = fixtures.finished.state;
-    expect(current).toEqual({ days: after.cur.week, missed: Object.keys(after.cur.missed), topped: {} });
-    expect(next).toEqual(newPlanWeek(LEFTOVERS, Object.keys(after.carry), REGULARS));
-    expect(next.regularsOn).toEqual(after.regs);
-  });
-
-  test('finishing with an unresolved gap is refused', () => {
-    const s = fixtures.gaps_open.state;
-    const plan = { ...newPlanWeek(LEFTOVERS, [], REGULARS), step: 3, stepMax: 3, days: s.week, extra: s.extra, answers: s.left, regularsOn: s.regs, ticked: s.ticked } as PlanWeek;
-    expect(derivePlanWeek(plan, kitchen).progress.unresolved).toBe(2);
-    expect(() => finishWeek(plan, kitchen, LEFTOVERS)).toThrow();
+  test('what the dinners go without: not household items, nor anything no dinner needs', () => {
+    expect(notBought(USUAL, book, new Set(['coconut', 'halloumi', 'tortillas']))).toEqual(['tortillas', 'coconut']);
+    expect(notBought(USUAL, book, new Set())).toEqual([]);
   });
 
   test('going to a step raises the furthest step reached, going back does not lower it', () => {
     expect(goToStep(0, 2)).toEqual({ step: 2, stepMax: 2 });
-    expect(goToStep(3, 0)).toEqual({ step: 0, stepMax: 3 });
+    expect(goToStep(2, 0)).toEqual({ step: 0, stepMax: 2 });
   });
 });
 
-describe('next week status', () => {
-  const base: PlanProgress = { step: 0, stepMax: 0, anyAnswered: false, planned: 0, days: 7, dinners: 0, open: 5, listCount: 0, ticked: 0, unresolved: 0 };
+describe('Plan ahead', () => {
+  const base = { stepMax: 0 as const, anyAnswered: false, dinners: 0, toPlan: ['Thu', 'Sat', 'Sun'], toBuy: false };
+  const TO_PLAN = '3 days to plan: Thu, Sat, Sun';
   test.each([
-    [{}, 'Not started', 'Starts with a stock take', 'Start'],
-    [{ anyAnswered: true }, 'In progress', 'Stock take started', 'Continue'],
-    [{ planned: 1 }, 'In progress', '1 of 7 days planned', 'Continue'],
-    [{ step: 1, stepMax: 1, planned: 3 }, 'In progress', '3 of 7 days planned', 'Continue'],
-    [{ step: 2, stepMax: 2, listCount: 22 }, 'Ready to shop', '22 items on the list', 'Go shopping'],
-    [{ step: 2, stepMax: 2, listCount: 22, ticked: 19 }, 'Ready to shop', '19 of 22 got so far', 'Continue'],
-    [{ step: 3, stepMax: 3, ticked: 19, unresolved: 2 }, 'Completed', '2 dinners missing something', 'Sort gaps'],
-    [{ step: 3, stepMax: 3, ticked: 1 }, 'Completed', 'Shopped · 1 item got', 'Finish'],
-  ] as const)('%j → %s', (over, label, sub, button) => {
-    const n = nextWeekStatus({ ...base, ...over });
-    expect([n.label, n.sub, n.button]).toEqual([label, sub, button]);
+    [{}, 'Not started', TO_PLAN, 'Check stock', 0],
+    [{ anyAnswered: true }, 'In progress', TO_PLAN, 'Check stock', 0],
+    [{ stepMax: 1 }, 'In progress', TO_PLAN, 'Plan 3 days', 1],
+    // Days cleared after the shop started come back; what's to buy is the shopping message's job.
+    [{ stepMax: 2, toPlan: ['today'], toBuy: true }, 'In progress', '1 day to plan: today', 'Plan 1 day', 1],
+    [{ stepMax: 1, toPlan: [], toBuy: true }, 'Ready to shop', 'The next 7 days are planned', 'Go shopping', 2],
+    [{ stepMax: 2, toPlan: [], dinners: 2 }, 'In progress', 'Everything’s in. Finish the shop to set these days.', 'Finish shop', 2],
+    [{ toPlan: [] }, 'All planned', 'The next 7 days are planned', null, 2],
+  ] as const)('%j → %s', (over, label, sub, button, goTo) => {
+    const n = planAhead({ ...base, ...over });
+    expect([n.label, n.sub, n.button, n.goTo]).toEqual([label, sub, button, goTo]);
+  });
+
+  test('the bars: done, where you are, still to do', () => {
+    expect(stepSegments({ state: 'progress', goTo: 1 }).map((x) => x.state)).toEqual(['done', 'current', 'todo']);
+    expect(stepSegments({ state: 'none', goTo: 0 }).map((x) => x.state)).toEqual(['todo', 'todo', 'todo']);
+    expect(stepSegments({ state: 'done', goTo: 2 }).map((x) => x.state)).toEqual(['done', 'done', 'done']);
+  });
+
+  test('a shop can be finished once something is ticked', () => {
+    const shop = { step: 2 as const, stepMax: 2 as const, anyAnswered: true, planned: 3, dinners: 3, open: 0, listCount: 22, ticked: 0 };
+    expect(planAction(shop)).toEqual({ label: 'Tick what you’ve got first', disabled: true });
+    expect(planAction({ ...shop, ticked: 1 })).toEqual({ label: 'Finish shop · 21 not got', disabled: false });
+    expect(planAction({ ...shop, ticked: 22 })).toEqual({ label: 'Finish shop', disabled: false });
+    expect(planAction({ ...shop, listCount: 0 })).toEqual({ label: 'Finish shop', disabled: false });
   });
 });
 
@@ -365,13 +327,6 @@ describe('picker', () => {
     expect(opts[1]).toMatchObject({ name: 'Chicken fajitas', note: 'Uses tortilla wraps from home' });
   });
 
-  test('fix mode puts recipes needing fewest things not bought first', () => {
-    const got = new Set(Object.keys(CAT).filter((k) => k !== 'coconut' && k !== 'pasta' && k !== 'mince'));
-    const opts = pickerOptions({ recipes: MEALS, cat: CAT, mode: 'fix', current: null, got });
-    expect(opts.at(-1)).toMatchObject({ name: 'Spaghetti bolognese', note: 'Needs 2 things you didn’t buy', tone: 'warn' });
-    expect(opts.at(-2)).toMatchObject({ name: 'Thai green curry', note: 'Needs 1 thing you didn’t buy' });
-    expect(opts[0]).toMatchObject({ name: 'Chicken fajitas', note: 'Uses only what you’ve got', tone: 'good' });
-  });
 });
 
 describe('edges', () => {

@@ -11,7 +11,7 @@ import {
   freedLine,
   freedStock,
   fromISODate,
-  gapList,
+  notBought,
   isKept,
   leftoverStock,
   newPlanWeek,
@@ -115,10 +115,10 @@ describe('days already shopped by an earlier plan', () => {
     expect(v.list.some((i) => i.key === 'chicken')).toBe(false);
   });
 
-  test('ingredients a shopped day already had are never gaps', () => {
+  test('ingredients a shopped day already had are never missing', () => {
     const days = [changed('halloumi', 'fajitas')];
     // Peppers weren't got in this shop, but the halloumi wraps' pepper was bought for the fajitas.
-    expect(gapList(days, book, new Set(['pepper', 'spinach']), {})).toEqual([{ day: 0, recipe: book.halloumi, missing: ['spinach'] }]);
+    expect(notBought(days, book, new Set(['pepper', 'spinach']))).toEqual(['spinach']);
   });
 
   test('leftovers count what a changed day freed, and nothing from a kept day', () => {

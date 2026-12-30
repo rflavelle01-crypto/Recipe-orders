@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { formatRange, formatShort } from '@/domain';
+import { formatRange, formatShort, isKept } from '@/domain';
 import { PLAN_LOAD_FAILED, usePlan } from '@/plan/store';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
@@ -39,9 +39,11 @@ export function PlanGate({ eyebrow, title, onReady, children }: { eyebrow: strin
   );
 }
 
-/** "28 Dec–3 Jan", or "28 Dec" for a one-day plan. */
+/** The dates this plan has dinners for: "28 Dec–3 Jan", or "28 Dec" for one day. */
 export function planRange(p: PlanView): string {
-  const first = p.dates[0]!;
-  const last = p.dates[p.dates.length - 1]!;
-  return p.dates.length === 1 ? formatShort(first) : formatRange(first, last);
+  const used = p.dates.filter((_, i) => p.week.days[i]!.meal && !isKept(p.week.days[i]!));
+  const dates = used.length ? used : p.dates;
+  const first = dates[0]!;
+  const last = dates[dates.length - 1]!;
+  return dates.length === 1 ? formatShort(first) : formatRange(first, last);
 }

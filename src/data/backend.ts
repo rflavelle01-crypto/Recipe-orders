@@ -1,4 +1,4 @@
-import type { Catalogue, CurrentWeek, DayChange, ImportFailure, RawRecipe, Day, Draft, GapChoice, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
+import type { Catalogue, CurrentWeek, DayChange, ImportFailure, RawRecipe, Day, Draft, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
 
 export type KitchenData = { cat: Catalogue; recipes: Recipe[] };
 
@@ -36,6 +36,9 @@ export type CurrentData = {
   /** Its first day, as an ISO date. */
   weekStart: string;
   week: CurrentWeek;
+  /** Who handed its shop over and who finished it, and the date (ISO) that was. */
+  handover?: Handover;
+  finished?: string;
 };
 
 /** Dinner ideas online (milestone 14): a recipe page found for what's at home. */
@@ -80,11 +83,9 @@ export interface Backend {
   setStep(weekId: string, step: number, stepMax: number): Promise<void>;
   /** A shop-list tick: an ingredient key, or `rg_<regular>`. */
   setTick(weekId: string, key: string, ticked: boolean): Promise<void>;
-  /** A gap card's choice for a weekday, or null to clear it. */
-  setFix(weekId: string, weekday: number, choice: GapChoice | null): Promise<void>;
   /**
-   * "Done · set this week": the plan becomes the current week, with its missed-in-shop items,
-   * and a fresh plan starts with the carried-over items and the leftovers as its stock take.
+   * "Finish shop": the plan is finished, with the items its dinners still wait for, and a fresh
+   * plan starts with anything carried over and the leftovers as its stock take.
    */
   finishPlan(weekId: string, done: FinishedPlan): Promise<void>;
   /** "Send to shopper", or the shop finished after one was handed over. */

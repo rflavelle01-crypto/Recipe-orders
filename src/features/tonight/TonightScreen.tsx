@@ -69,7 +69,7 @@ export function TonightScreen() {
                 <View role="listitem" key={i.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: n ? 1 : 0, borderTopColor: colour.divider }}>
                   <Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium }}>{i.name}</Text>
                   {i.missing ? (
-                    <Text style={{ fontSize: 12, fontFamily: font.semibold, color: MISSED_TAG.fg, backgroundColor: MISSED_TAG.bg, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden' }}>Missed in shop</Text>
+                    <Text style={{ fontSize: 12, fontFamily: font.semibold, color: MISSED_TAG.fg, backgroundColor: MISSED_TAG.bg, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden' }}>To buy</Text>
                   ) : null}
                   <Text style={{ fontSize: 14, fontFamily: font.semibold }}>{i.qty}</Text>
                 </View>

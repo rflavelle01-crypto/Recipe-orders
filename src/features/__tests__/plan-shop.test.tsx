@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { onTrack } from '@/analytics';
 import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
-import { addDays, formatDay, formatRange, formatShort, mondayOf, todayIn, toISODate } from '@/domain';
+import { addDays, mondayOf, todayIn, toISODate } from '@/domain';
 import { PlanFlow } from '@/test/PlanFlow';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -42,41 +42,41 @@ afterEach(() => off());
 async function shop() {
   await wrap();
   await screen.findByText("What's at home?");
-  await act(() => {
+  await act(async () => {
     const s = usePlan.getState();
     for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) s.answer(k, 'have');
     s.next();
-    s.loadUsual();
+    await s.loadUsual();
   });
   await press('Next: shop · 22 items');
   await screen.findByRole('heading', { name: 'Shop' });
 }
 
 /** Tick everything except these ingredient keys, then finish the shop. */
-async function gaps(leave: string[]) {
+async function finish(leave: string[]) {
   await shop();
   const items = screen.getAllByRole('checkbox');
   for (const it of items) {
     const label = String(it.props.accessibilityLabel);
     if (!leave.some((name) => label.startsWith(name))) await fireEvent.press(it);
   }
-  await press(/^Finish shop/);
-  await screen.findByRole('heading', { name: 'Anything missing?' });
   events = [];
+  await act(async () => press(/^Finish shop/));
+  await act(() => planSaved());
 }
 
 describe('step 3: shop', () => {
   test('modes, progress, aisles and ticking', async () => {
     await shop();
     expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
-    expect(screen.getByText('Step 3 of 4')).toBeTruthy();
+    expect(screen.getByText('Step 3 of 3')).toBeTruthy();
     expect(screen.getByText('Tick as you shop')).toBeTruthy();
     expect(screen.getByText('0 of 22 got')).toBeTruthy();
     expect(screen.getByText('Tick each item as it goes in the trolley. Leave anything you can’t get.')).toBeTruthy();
     const aisles = screen.getAllByRole('heading').map((h) => String(h.props.children)).filter((t) => /^(Fruit|Meat|Bakery|Dairy|Cupboard|Regulars)/.test(t));
     expect(aisles).toEqual(['Fruit & veg', 'Meat & fish', 'Bakery', 'Dairy & eggs', 'Cupboard', 'Regulars']);
     expect(screen.getAllByRole('checkbox').every((c) => c.props.accessibilityState.checked === false)).toBe(true);
-    expect(screen.getByRole('button', { name: 'Finish shop · 22 not got' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tick what you’ve got first' })).toBeDisabled();
 
     const milk = screen.getByRole('checkbox', { name: /^Semi-skimmed milk, Regular, 1 × 4 pints$/ });
     await fireEvent.press(milk);
@@ -104,74 +104,50 @@ describe('step 3: shop', () => {
   });
 });
 
-describe('step 4: gaps', () => {
-  test('everything got: every recipe is covered', async () => {
-    await gaps([]);
-    expect(screen.getByText('Every recipe is covered')).toBeTruthy();
-    expect(screen.getByText(`Once you’re done, Home shows this plan from Mon ${formatShort(monday)}.`)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+describe('finishing, at any time (agreed: was a fourth step, "Anything missing?")', () => {
+  test('everything got: nothing is left on the list', async () => {
+    await finish([]);
+    expect(mockNavigate).toHaveBeenLastCalledWith('/');
+    expect(useToast.getState().text).toBe('Shop finished');
+    expect(events).toContainEqual(['shop_finished', { got: 22, not_got: 0 }]);
+    expect(events).toContainEqual(['plan_finished', { dinners: 6, missed: 0, carried: 0 }]);
+    const done = (await demoBackend.loadCurrent(toISODate(monday)))?.week;
+    expect(done?.missed).toEqual([]);
+    expect(done?.days[1]).toEqual({ meal: 'thai', serves: 2 });
   });
 
-  test('a missing ingredient: Buy later and Cook without resolve the card', async () => {
-    await gaps(['Coconut milk']);
-    expect(screen.getByText("These dinners are missing something you didn't get. Choose what to do with each one.")).toBeTruthy();
-    expect(screen.getByText(`Tuesday ${formatShort(addDays(monday, 1))}`)).toBeTruthy();
-    expect(screen.getByText('Missing: Coconut milk')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Sort 1 dinner to finish' })).toBeTruthy();
+  test('what isn’t ticked stays on the Shop list, for the dinner waiting for it', async () => {
+    await finish(['Coconut milk', 'Semi-skimmed milk']);
+    expect(useToast.getState().text).toBe('Shop finished. 2 items stay on your list.');
+    expect(events).toContainEqual(['plan_finished', { dinners: 6, missed: 1, carried: 0 }]);
+    expect((await demoBackend.loadCurrent(toISODate(monday)))?.week.missed).toEqual(['coconut']);
 
-    const card = within(screen.getByLabelText('What to do about Thai green curry'));
-    await fireEvent.press(card.getByRole('button', { name: 'Buy later' }));
-    expect(screen.getByText('Added to the following week’s list')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
-    await fireEvent.press(card.getByRole('button', { name: 'Cook without' }));
-    expect(screen.getByText('Cooking without it')).toBeTruthy();
-    await fireEvent.press(card.getByRole('button', { name: 'Cook without' }));
-    expect(screen.getByRole('button', { name: 'Sort 1 dinner to finish' })).toBeTruthy();
-    expect(events.filter(([e]) => e === 'gap_resolved')).toEqual([
-      ['gap_resolved', { choice: 'later' }],
-      ['gap_resolved', { choice: 'without' }],
-    ]);
-  });
-
-  test('Swap meal: what you’ve got first; the card stays, swapped; Undo puts it back', async () => {
-    await gaps(['Coconut milk']);
-    await fireEvent.press(within(screen.getByLabelText('What to do about Thai green curry')).getByRole('button', { name: 'Swap meal' }));
-    expect(screen.getByText("Meals that need nothing you're missing are listed first.")).toBeTruthy();
-    expect(screen.getAllByText('Uses only what you’ve got').length).toBeGreaterThan(0);
-    await press(/Chicken fajitas/);
-    expect(screen.getByText('Swapped in. Nothing missing now.')).toBeTruthy();
-    expect(screen.getByText('Swapped')).toBeTruthy();
-    // The list follows the dinners: a second fajitas night needs more soured cream than was bought,
-    // so Monday's fajitas now has a card of its own (prototype behaviour).
-    expect(screen.getByText('Missing: Soured cream')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Sort 1 dinner to finish' })).toBeTruthy();
-    expect(events).toEqual(expect.arrayContaining([['day_meal_set', { source: 'gap', weekday: 1 }], ['gap_resolved', { choice: 'swapped' }]]));
-    await act(() => useToast.getState().runUndo());
-    expect(screen.getByText('Missing: Coconut milk')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Sort 1 dinner to finish' })).toBeTruthy();
-  });
-
-  test('Done: the plan becomes this week and a fresh plan starts', async () => {
-    await gaps(['Coconut milk']);
-    await fireEvent.press(within(screen.getByLabelText('What to do about Thai green curry')).getByRole('button', { name: 'Buy later' }));
-    await act(async () => {
-      await press('Done');
-    });
-    expect(mockNavigate).toHaveBeenCalledWith('/');
-    // Home keeps this week until next Monday (agreed, milestone 6).
-    expect(useToast.getState().text).toBe(`${formatRange(monday, addDays(monday, 6))} is set. Home shows it from ${formatDay(monday)}.`);
-    expect(events).toContainEqual(['plan_finished', { dinners: 6, missed: 1, carried: 1 }]);
-
-    const current = (await demoBackend.loadCurrent(toISODate(monday)))?.week;
-    expect(current?.missed).toEqual(['coconut']);
-    expect(current?.days[1]).toEqual({ meal: 'thai', serves: 2 });
-
-    // The fresh plan: the week after, a stock take of leftovers, coconut milk carried over.
+    // A fresh plan, after the days just set, with a stock take of the leftovers.
     await screen.findByText("What's at home?");
     expect(usePlan.getState().weekStart).toBe(toISODate(addDays(monday, 7)));
-    expect(screen.getByText('Carried over: Coconut milk. Already on the list.')).toBeTruthy();
     expect(screen.getAllByText(/ · Left after /).length).toBeGreaterThan(0);
     expect(usePlan.getState().week?.ticked).toEqual({});
-    expect(usePlan.getState().week?.fixes).toEqual({});
+
+    await act(async () => {
+      await demoBackend.setStep(usePlan.getState().weekId, 2, 2);
+      await usePlan.getState().load(true);
+    });
+    expect(await screen.findByRole('checkbox', { name: /^Coconut milk/ })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /^Semi-skimmed milk/ })).toBeTruthy();
+  });
+
+  test('household items alone: the ticked ones are bought, and no days are set', async () => {
+    await wrap();
+    await screen.findByText("What's at home?");
+    await act(async () => {
+      await demoBackend.setStep('preview', 2, 2);
+      await usePlan.getState().load(true);
+    });
+    expect(screen.queryByRole('button', { name: /^(Finish shop|Tick what)/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('checkbox', { name: /^Semi-skimmed milk/ }));
+    await act(async () => press(/^Finish shop/));
+    await act(() => planSaved());
+    expect(usePlan.getState().week?.ticked).toEqual({});
+    expect(events.map(([e]) => e)).not.toContain('plan_finished');
   });
 });

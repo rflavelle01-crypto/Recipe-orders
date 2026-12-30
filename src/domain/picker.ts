@@ -4,19 +4,18 @@ import type { Catalogue, Day, Pantry, Recipe, RecipeBook } from './types';
 import { dayNeeds, NO_MEAL } from './week';
 
 /**
- * - `fix`: swapping a dinner on the Gaps step; recipes that need fewest things not bought come first.
  * - `plan`: planning the week; recipes using the most unused stock come first.
  * - `tonight`: changing tonight's dinner in the current week; recipes keep their order.
  */
-export type PickerMode = 'fix' | 'plan' | 'tonight';
+export type PickerMode = 'plan' | 'tonight';
 
 export type PickerOption = {
   id: string;
   name: string;
   time: string;
   note: string;
-  /** muted: the cooking time; good: uses what you've got; warn: needs things you didn't buy. */
-  tone: 'muted' | 'good' | 'warn';
+  /** muted: the cooking time; good: uses what you've got. */
+  tone: 'muted' | 'good';
 };
 
 export type PickerInput = {
@@ -26,13 +25,11 @@ export type PickerInput = {
   /** The day's current meal: hidden from the list. */
   current: string | null;
   query?: string;
-  /** For `fix`: stock marked Have plus everything ticked. */
-  got?: ReadonlySet<string>;
   /** For `plan`: stock marked Have that no planned dinner uses yet. */
   unused?: ReadonlySet<string>;
 };
 
-export function pickerOptions({ recipes, cat, mode, current, query = '', got = new Set(), unused = new Set() }: PickerInput): PickerOption[] {
+export function pickerOptions({ recipes, cat, mode, current, query = '', unused = new Set() }: PickerInput): PickerOption[] {
   const q = query.trim().toLowerCase();
   const rows = recipes
     .filter((m) => m.id !== current && (!q || m.name.toLowerCase().includes(q)))
@@ -40,12 +37,7 @@ export function pickerOptions({ recipes, cat, mode, current, query = '', got = n
       let note = m.time;
       let tone: PickerOption['tone'] = 'muted';
       let sortKey = 0;
-      if (mode === 'fix') {
-        const miss = m.ings.filter((ing) => !got.has(ing.k)).length;
-        sortKey = miss;
-        note = miss ? `Needs ${plural(miss, 'thing', 'things')} you didn’t buy` : 'Uses only what you’ve got';
-        tone = miss ? 'warn' : 'good';
-      } else if (mode === 'plan') {
+      if (mode === 'plan') {
         const uses = m.ings.filter((ing) => unused.has(ing.k)).map((ing) => shortName(cat[ing.k]?.label ?? ing.k));
         if (uses.length) {
           note = `Uses ${listJoin(uses)} from home`;

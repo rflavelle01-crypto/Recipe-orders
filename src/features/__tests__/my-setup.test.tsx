@@ -11,7 +11,7 @@ import { addDays, todayIn, toISODate } from '@/domain';
 import { HouseholdItemsScreen } from '@/features/setup/HouseholdItemsScreen';
 import { SetupScreen } from '@/features/setup/SetupScreen';
 import { ShopScreen } from '@/features/shop/ShopScreen';
-import { usePlan } from '@/plan/store';
+import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 import { useToast } from '@/ui/toast';
 
@@ -147,5 +147,7 @@ test('on the tabs themselves nothing is in order: shop without a stock take or a
   expect(usePlan.getState().week!.stepMax).toBe(2);
   expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
   await act(async () => press(/^Finish shop · /));
-  expect(await screen.findByRole('heading', { name: 'Anything missing?' })).toBeTruthy();
+  await act(() => planSaved());
+  expect(mockNavigate).toHaveBeenLastCalledWith('/');
+  expect(useToast.getState().text).toMatch(/^Shop finished\. \d+ items stay on your list\.$/);
 });

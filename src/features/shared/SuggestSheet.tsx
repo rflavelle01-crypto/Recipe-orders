@@ -1,9 +1,7 @@
-import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { useCurrent } from '@/current/store';
-import { addDays, dayChoices, dayName, formatDay, freeStock, listJoin, NO_MEAL, recipeFit, stockLeft, todayIn, toISODate } from '@/domain';
-import { useCalendar } from '@/plan/calendar';
+import { dayName, daysBetween, formatDay, fromISODate, listJoin, NO_MEAL, PLAN_AHEAD_DAYS, recipeFit, spareFood, todayIn, toISODate } from '@/domain';
+import { useUpcoming } from '@/plan/days';
 import { usePlan } from '@/plan/store';
 import { useSuggest } from '@/suggest/store';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -19,28 +17,19 @@ export function SuggestSheet() {
   const open = useSuggest((s) => s.open);
   const { close, choose } = useSuggest();
   const input = useSuggestInput();
-  const confirmed = useCalendar((s) => s.days);
   const planStart = usePlan((s) => s.weekStart);
-  const current = useCurrent((s) => s.week);
-  const currentStart = useCurrent((s) => s.weekStart);
-  const showing = !!open;
-  useEffect(() => {
-    const t = todayIn();
-    if (showing) void useCalendar.getState().load(toISODate(t), toISODate(addDays(t, 13)));
-  }, [showing]);
+  // Up to a use-by date; otherwise the next seven days and the rest of the plan being made.
+  const today = todayIn();
+  const planEnd = planStart && input ? daysBetween(today, fromISODate(planStart)) + input.days.length : 0;
+  const count = Math.min(14, open?.until ? Math.max(1, daysBetween(today, fromISODate(open.until)) + 1) : Math.max(PLAN_AHEAD_DAYS, planEnd));
+  // Tonight isn't offered once it's cooked.
+  const days = useUpcoming(count).days.filter((d) => !d.cooked);
 
   const recipe = open && input ? input.book[open.recipeId] : undefined;
   if (!open || !input || !recipe) return <BottomSheet visible={false} title="" onClose={close}>{null}</BottomSheet>;
 
-  const { have, missing } = recipeFit(recipe, stockLeft(freeStock(input.items, input.answers), input.days, input.book), input.cat);
+  const { have, missing } = recipeFit(recipe, spareFood(input), input.cat);
   const names = (keys: string[]) => listJoin(keys.map((k) => (input.cat[k]?.label ?? k).toLowerCase()));
-  const days = dayChoices({
-    today: input.today,
-    current: current && currentStart ? { weekStart: currentStart, days: current.days, cooked: current.cooked } : null,
-    confirmed,
-    plan: planStart ? { weekStart: planStart, days: input.days } : null,
-    until: open.until,
-  });
   return (
     <BottomSheet visible title={recipe.name} onClose={close}>
       <View style={{ gap: 12 }}>

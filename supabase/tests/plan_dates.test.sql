@@ -1,7 +1,7 @@
 -- Plan any dates (milestone 10). Run: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(32);
 
 insert into auth.users (id, email, aud, role) values
   ('dddddddd-0000-0000-0000-000000000001', 'dates@example.test', 'authenticated', 'authenticated'),
@@ -95,6 +95,18 @@ select is(pg_temp.missed('coconut'), 'every', 'and stays when that day changes')
 update public.missed_items set topped_up_at = now() where week_id::text = (select v from t where k = 'w1');
 select pg_temp.change(1, null);
 select is(pg_temp.missed('coconut'), 'every got', 'as does one already bought');
+-- Food that comes back is at home, whatever the stock take said (20270103000000)
+create function pg_temp.freed(p_status text) returns text language plpgsql as $f$
+begin
+  delete from public.stock_items where week_id::text = (select v from t where k = 'w2');
+  insert into public.stock_items (week_id, ingredient_id, qty, note, status, position)
+    values ((select v from t where k = 'w2')::uuid, (select v from t where k = 'chicken')::uuid, 100, '', p_status, 0);
+  perform public.change_finished_day((select v from t where k = 'w1')::uuid, 0, 'no_meal', null, 2,
+    jsonb_build_array(jsonb_build_object('ingredient_id', (select v from t where k = 'chicken'), 'qty', 400, 'note', '')), '{}');
+  return (select qty || ' ' || status from public.stock_items where week_id::text = (select v from t where k = 'w2'));
+end $f$;
+select is(pg_temp.freed(null), '500 have', 'freed food joins what isn''t checked yet, and is at home');
+select is(pg_temp.freed('gone'), '400 have', 'and replaces what was gone');
 -- Not decided yet: the day is emptied, here and in the plan in progress
 select public.change_finished_day((select v from t where k = 'w1')::uuid, 0, null, null, 2, '[]', '{}');
 select is((select coalesce(kind, 'none') || ' ' || coalesce(was_kind, 'none') from public.week_days where week_id::text = (select v from t where k = 'w1') and weekday = 0), 'none none', 'a shopped day can go back to not decided');

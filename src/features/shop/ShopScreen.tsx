@@ -3,11 +3,10 @@ import { View } from 'react-native';
 
 import { track } from '@/analytics';
 import { useCurrent } from '@/current/store';
-import { planAction, stepLine } from '@/domain';
-import { GapsStep } from '@/features/plan/GapsStep';
-import { MealPicker } from '@/features/plan/MealPicker';
+import { planAction, REGULAR_PREFIX, shopProgress, stepLine } from '@/domain';
 import { PlanGate, planRange } from '@/features/plan/PlanGate';
-import { ShopStep } from '@/features/plan/ShopStep';
+import type { PlanView } from '@/features/plan/usePlanView';
+import { ShopStep, useShopRows } from '@/features/plan/ShopStep';
 import { usePlan } from '@/plan/store';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
@@ -21,13 +20,11 @@ export const SHOP_ADD_DINNERS = 'Add dinners to your plan and what they need sho
 
 /**
  * Shop tab: one list for the plan and anything confirmed dinners still need, always up to date with
- * nothing to confirm first (agreed, milestone 17); then "Anything missing?" and Done.
+ * nothing to confirm first (agreed, milestone 17). Finish at any time: what isn't ticked stays on it.
  * `fromLink`: opened from the link "Send to shopper" sends.
  */
 export function ShopScreen({ fromLink }: { fromLink?: boolean } = {}) {
-  const finishing = usePlan((s) => s.finishing);
-  const guided = usePlan((s) => s.guided);
-  const { next, goTo } = usePlan();
+  const { goTo } = usePlan();
   useOnFocus(() => void useCurrent.getState().load(true));
   const ready = () => {
     const w = usePlan.getState().week;
@@ -35,42 +32,35 @@ export function ShopScreen({ fromLink }: { fromLink?: boolean } = {}) {
     if (w && w.stepMax >= 2 && w.step < 2) goTo(2);
     if (fromLink) track('handover_opened', { from: 'link' });
   };
+  return <PlanGate eyebrow="Shop" title="Shop" onReady={ready}>{(p) => <Shop p={p} />}</PlanGate>;
+}
+
+function Shop({ p }: { p: PlanView }) {
+  const finishing = usePlan((s) => s.finishing);
+  const guided = usePlan((s) => s.guided);
+  const finish = usePlan((s) => s.finish);
+  // Everything on the list counts, whichever plan it's for.
+  const ticks = shopProgress(useShopRows(p));
+  const { progress } = p.view;
+  const { dinners } = progress;
+  // With no dinners planned, there's something to finish once a household item is ticked.
+  const household = Object.entries(p.week.ticked).some(([k, on]) => on && k.startsWith(REGULAR_PREFIX));
+  const action = planAction({ ...progress, step: 2, listCount: ticks.got + ticks.notGot, ticked: ticks.got });
+  const back = guided ? { label: 'Back to plan', onPress: () => router.navigate('/plan') } : undefined;
   return (
-    <PlanGate eyebrow="Shop" title="Shop" onReady={ready}>
-      {(p) => {
-        const { week, view } = p;
-        const gaps = week.step === 3;
-        const { dinners } = view.progress;
-        const action = planAction({ ...view.progress, step: gaps ? 3 : 2 });
-        const back = gaps
-          ? { label: 'Back to list', onPress: () => goTo(2) }
-          : guided
-            ? { label: 'Back to plan', onPress: () => router.navigate('/plan') }
-            : undefined;
-        return (
+    <Screen
+      header={<Header eyebrow={guided ? stepLine(2) : dinners ? `Shopping for ${planRange(p)}` : 'Shopping'} title="Shop" back={back} />}
+      actionBar={dinners || household ? <ActionBar primary={{ label: action.label, disabled: action.disabled || finishing, onPress: () => void finish(ticks) }} /> : undefined}
+    >
+      <View style={{ gap: 16 }}>
+        <ShopStep p={p} />
+        {dinners ? null : (
           <>
-            <Screen
-              header={<Header eyebrow={guided ? stepLine(gaps ? 3 : 2) : dinners ? `Shopping for ${planRange(p)}` : 'Shopping'} title={gaps ? 'Anything missing?' : 'Shop'} back={back} />}
-              actionBar={dinners ? <ActionBar primary={{ label: action.label, disabled: action.disabled || finishing, onPress: () => next(gaps ? 3 : 2) }} /> : undefined}
-            >
-              {gaps ? (
-                <GapsStep p={p} />
-              ) : (
-                <View style={{ gap: 16 }}>
-                  <ShopStep p={p} />
-                  {dinners ? null : (
-                    <>
-                      <Text style={{ color: colour.muted, lineHeight: 21 }}>{SHOP_ADD_DINNERS}</Text>
-                      <SheetButton kind="outline" label="Go to Plan" onPress={() => router.navigate('/plan')} />
-                    </>
-                  )}
-                </View>
-              )}
-            </Screen>
-            <MealPicker p={p} />
+            <Text style={{ color: colour.muted, lineHeight: 21 }}>{SHOP_ADD_DINNERS}</Text>
+            <SheetButton kind="outline" label="Go to Plan" onPress={() => router.navigate('/plan')} />
           </>
-        );
-      }}
-    </PlanGate>
+        )}
+      </View>
+    </Screen>
   );
 }

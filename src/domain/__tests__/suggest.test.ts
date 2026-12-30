@@ -1,4 +1,4 @@
-import { dayChoices, dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, recipeBook, recipeIdea, stockRowSub, stockSuggestion, type Day, type StockSeed, type SuggestInput } from '@/domain';
+import { dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, quickCheck, recipeBook, recipeIdea, spareFood, spareNames, stockRowSub, stockSuggestion, type Day, type StockSeed, type SuggestInput } from '@/domain';
 import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = fromISODate('2026-12-15');
@@ -55,15 +55,6 @@ test('something different: the same all day, another tomorrow, not the stock one
   expect(recipeIdea(input({ days: MEALS.map((m) => on(m.id)) }))).toBeNull();
 });
 
-test('which day: every plan’s days in order, not tonight once cooked, and up to the use-by date', () => {
-  const current = { weekStart: '2026-12-14', days: [on('thai'), on('thai'), on('fajitas')], cooked: { 1: true } };
-  const plan = { weekStart: '2026-12-18', days: [on('halloumi'), { meal: null, serves: 2 }] };
-  const base = { today, current, plan, confirmed: {} };
-  const all = dayChoices(base);
-  expect(all.map((c) => [c.iso.slice(8), c.source])).toEqual([['16', 'current'], ['17', 'new'], ['18', 'plan'], ['19', 'plan'], ['20', 'new'], ['21', 'new']]);
-  expect(dayChoices({ ...base, until: '2026-12-17' }).map((c) => c.iso.slice(8))).toEqual(['16', '17']);
-});
-
 test('dates in words, and on the stock row', () => {
   expect(dueText('2026-12-15', today)).toBe('use by today');
   expect(dueText('2026-12-16', today)).toBe('use by tomorrow');
@@ -89,4 +80,23 @@ test('choosing a dinner: one like your usual, one not, none of them usual or pla
   expect(mealIdeas(input(), []).usual).toBeNull();
   expect(mealIdeas(input(), [])!.fresh).not.toBeNull();
   expect(mealIdeas(input(), MEALS.map((m) => on(m.id)))).toEqual({ usual: null, fresh: null, more: false });
+});
+
+test('food at home that no planned dinner needs informs the ideas, checked or not', () => {
+  // Halloumi wraps use the halloumi: with them planned it isn't spare; marked Gone it isn't there.
+  expect(spareNames(input())).toContain('Halloumi');
+  expect(spareFood(input({ days: [on('halloumi')] })).halloumi).toBeLessThanOrEqual(0);
+  expect(spareNames(input({ answers: { halloumi: 'gone' } }))).not.toContain('Halloumi');
+  // Bought for a day that's since changed: spare as well.
+  const freed = input({ items: [], days: [{ meal: null, serves: 2, bought: { meal: 'halloumi', serves: 2 } }] });
+  expect(spareNames(freed)).toContain('Halloumi');
+  // The new idea is one that uses some of it.
+  const { fresh } = mealIdeas(input(), []);
+  expect(fresh!.recipe.ings.some((i) => items.some((x) => x.k === i.k))).toBe(true);
+});
+
+test('the quick stock check: food coming dinners use, or close to (or past) its date', () => {
+  const dated = [...items.map((i) => ({ ...i, useBy: undefined })), { k: 'milk', q: 1, note: '', useBy: '2026-12-14' }, { k: 'cream', q: 1, note: '', useBy: '2026-12-30' }];
+  expect(quickCheck(input({ items: dated })).map((i) => i.k)).toEqual(['milk']);
+  expect(quickCheck(input({ items: dated, dinners: [{ iso: '2026-12-16', meal: 'halloumi' }] })).map((i) => i.k)).toEqual(['spinach', 'halloumi', 'milk']);
 });

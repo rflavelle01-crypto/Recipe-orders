@@ -6,8 +6,9 @@ import { onTrack } from '@/analytics';
 import { currentSaved, useCurrent } from '@/current/store';
 import { setBackend, type Backend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
-import { recipeBook, weekProgress } from '@/domain';
+import { NOT_DECIDED, recipeBook, weekProgress } from '@/domain';
 import { TonightPicker } from '@/features/current/TonightPicker';
+import { MoveSheet } from '@/features/shared/MoveSheet';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { TonightScreen } from '@/features/tonight/TonightScreen';
 import { usePlan } from '@/plan/store';
@@ -33,6 +34,7 @@ const wrap = (screenEl: React.ReactElement) =>
     <SafeAreaProvider initialMetrics={metrics}>
       {screenEl}
       <TonightPicker />
+      <MoveSheet />
     </SafeAreaProvider>,
   );
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
@@ -63,7 +65,7 @@ async function home() {
     await Promise.all([useCurrent.getState().load(), usePlan.getState().load()]);
   });
   await wrap(<HomeScreen />);
-  await screen.findByText('Next shop');
+  await screen.findByRole('heading', { name: 'Plan ahead' });
 }
 
 describe('Home', () => {
@@ -72,9 +74,9 @@ describe('Home', () => {
     expect(screen.getByText('Tuesday 15 Dec')).toBeTruthy();
     expect(screen.getByText('Thai green curry')).toBeTruthy();
     expect(screen.getByText('30 min · For 2')).toBeTruthy();
-    expect(screen.getByText('1 ingredient missed in shop')).toBeTruthy();
+    expect(screen.getByText('Missing coconut milk')).toBeTruthy();
     expect(screen.getByText('Ingredients and method')).toBeTruthy();
-    await press(/^Tonight Thai green curry 30 min · For 2 1 ingredient missed in shop Ingredients and method$/);
+    await press(/^Tonight Thai green curry 30 min · For 2 Missing coconut milk Ingredients and method$/);
     expect(mockNavigate).toHaveBeenCalledWith('/tonight');
     expect(events).toContainEqual(['home_tonight_opened', {}]);
   });
@@ -86,7 +88,7 @@ describe('Home', () => {
     expect(events).toContainEqual(['shop_needed_opened', { items: 1 }]);
   });
 
-  test('the plan being made counts too, until its shop starts', async () => {
+  test('the plan being made counts too, until everything’s ticked', async () => {
     await home();
     await act(async () => {
       usePlan.getState().openPicker(0);
@@ -94,13 +96,19 @@ describe('Home', () => {
     });
     expect(screen.getByRole('button', { name: /^Shop needed for planned dinners To buy: coconut milk, .* and \d+ more$/ })).toBeTruthy();
     await act(async () => usePlan.getState().next(1));
+    // The one shopping message: still there once the shop's started, until everything's ticked.
+    expect(screen.getByRole('button', { name: /^Shop needed for planned dinners To buy: coconut milk, .* and \d+ more$/ })).toBeTruthy();
+    await act(async () => {
+      const s = usePlan.getState();
+      for (const i of recipeBook(useRecipes.getState().recipes).bolognese!.ings) if (!usePlan.getState().week!.ticked[i.k]) s.tick(i.k);
+    });
     expect(screen.getByRole('button', { name: 'Shop needed for planned dinners To buy: coconut milk' })).toBeTruthy();
   });
 
   test('ticking what was missed clears it from tonight and is kept', async () => {
     await home();
     await act(() => useCurrent.getState().toggleTop('coconut'));
-    expect(screen.queryByText('1 ingredient missed in shop')).toBeNull();
+    expect(screen.queryByText('Missing coconut milk')).toBeNull();
     expect(screen.queryByText('Shop needed for planned dinners')).toBeNull();
     await currentSaved();
     expect((await demoBackend.loadCurrent('2026-12-14'))?.week.topped).toEqual({ coconut: true });
@@ -114,40 +122,54 @@ describe('Home', () => {
     expect(screen.getByText('Spaghetti bolognese')).toBeTruthy();
   });
 
-  test('the next shop and the plan so far; no Kitchen section (milestone 11)', async () => {
+  test('Plan ahead: the days with nothing planned, and the next step (agreed)', async () => {
     await home();
-    expect(screen.getByText('21–27 Dec')).toBeTruthy();
+    // This week is all chosen, so only next Monday is left in the next seven days.
+    expect(screen.getByText('1 day to plan: Mon')).toBeTruthy();
     expect(screen.getByText('Not started')).toBeTruthy();
-    expect(screen.getByText('Starts with a stock take')).toBeTruthy();
     expect(screen.getByLabelText('Stock: not started')).toBeTruthy();
     expect(screen.queryByText('Update stock take')).toBeNull();
     expect(screen.getByLabelText('1 of 6 dinners cooked')).toBeTruthy();
     expect(screen.getByLabelText(/^\d+ of \d+ items used$/)).toBeTruthy();
-    await press('Start');
-    expect(events).toContainEqual(['next_shop_cta_tapped', { status: 'not_started' }]);
-    // Not started: the stock take comes first, on its own tab (agreed, milestone 12).
+    await press('Check stock');
+    expect(events).toContainEqual(['plan_ahead_tapped', { status: 'not_started', days: 1 }]);
     expect(mockNavigate).toHaveBeenCalledWith('/stock');
+    expect(usePlan.getState().guided).toBe(true);
   });
 
-  test('the card follows the plan: in progress, then ready to shop', async () => {
+  test('Plan ahead: a cleared day is one to plan again', async () => {
     await home();
-    await act(() => {
+    await act(async () => {
+      useCurrent.getState().openPicker(3);
+      await useCurrent.getState().pick(NOT_DECIDED);
+      await currentSaved();
+    });
+    expect(screen.getByText('2 days to plan: Thu, Mon')).toBeTruthy();
+  });
+
+  test('Plan ahead: the button says the next step', async () => {
+    await home();
+    await act(async () => {
       const s = usePlan.getState();
       for (const k of ['chorizo', 'penne', 'spinach', 'sourcream']) s.answer(k, 'have');
     });
     expect(screen.getByText('In progress')).toBeTruthy();
-    expect(screen.getByText('Stock take started')).toBeTruthy();
-    await act(() => {
+    expect(screen.getByRole('button', { name: 'Check stock' })).toBeTruthy();
+    await act(async () => {
       const s = usePlan.getState();
       s.answer('tortillas', 'have');
       s.next();
-      s.loadUsual();
-      s.next();
+    });
+    expect(screen.getByRole('button', { name: 'Plan 1 day' })).toBeTruthy();
+    await act(async () => {
+      await usePlan.getState().loadUsual();
+      usePlan.getState().next();
     });
     expect(screen.getByText('Ready to shop')).toBeTruthy();
-    expect(screen.getByText('22 items on the list')).toBeTruthy();
+    expect(screen.getByText('The next 7 days are planned')).toBeTruthy();
     await press('Go shopping');
-    expect(events).toContainEqual(['next_shop_cta_tapped', { status: 'ready' }]);
+    expect(events).toContainEqual(['plan_ahead_tapped', { status: 'ready', days: 0 }]);
+    expect(mockNavigate).toHaveBeenLastCalledWith('/shop');
   });
 
   test('a finished plan waits for its first day', async () => {
@@ -162,7 +184,8 @@ describe('Home', () => {
     // On Monday it does: the finished plan was empty, so nothing is planned, tonight or after.
     setNow(new Date('2026-12-21T09:00:00Z'));
     await act(() => useCurrent.getState().load());
-    expect(screen.getAllByText('Nothing planned')).toHaveLength(2);
+    expect(screen.getAllByText('Nothing planned')).toHaveLength(1);
+    expect(screen.getByText('No dinners planned')).toBeTruthy();
     expect(screen.getByText('Choose tonight’s dinner')).toBeTruthy();
   });
 
@@ -183,14 +206,14 @@ describe('Tonight', () => {
     await screen.findByText('Tonight · Tuesday 15 Dec');
     expect(screen.getByText('Thai green curry')).toBeTruthy();
     expect(screen.getByText('For 2 people')).toBeTruthy();
-    expect(screen.getByText('Not captured in the shop: Coconut milk. Cook without it or swap tonight’s dinner.')).toBeTruthy();
-    expect(screen.getAllByText('Missed in shop')).toHaveLength(1);
+    expect(screen.getByText('Not bought yet: Coconut milk. On your Shop list. Or cook without it, or swap tonight’s dinner.')).toBeTruthy();
+    expect(screen.getAllByText('To buy')).toHaveLength(1);
     expect(screen.getByText('350g')).toBeTruthy();
     expect(screen.getByText('Slice the chicken and pepper.')).toBeTruthy();
 
     // Topped up on Home: the flag goes.
     await act(() => useCurrent.getState().toggleTop('coconut'));
-    expect(screen.queryByText('Missed in shop')).toBeNull();
+    expect(screen.queryByText('To buy')).toBeNull();
   });
 
   test('swapping tonight’s dinner, with Undo', async () => {
@@ -218,6 +241,10 @@ describe('Tonight', () => {
     await screen.findByText('Thai green curry');
     await press('Swap');
     await press(/^No meal needed/);
+    // Food's been bought for it: said first, with what else could be done.
+    expect(screen.getByRole('heading', { name: 'You’ve already bought food for this' })).toBeTruthy();
+    expect(screen.getByText('Thai green curry')).toBeTruthy();
+    await act(async () => press('No meal needed The food stays in Stock'));
     expect(screen.getByText('No meal needed tonight.')).toBeTruthy();
     expect(events).toContainEqual(['no_meal_set', { source: 'tonight', weekday: 1 }]);
     expect(screen.getByRole('button', { name: 'Swap tonight’s dinner' })).toBeTruthy();

@@ -8,7 +8,7 @@ import { track } from '@/analytics';
 import { useCurrent } from '@/current/store';
 import { backend } from '@/data';
 import type { ConfirmedDay } from '@/data/backend';
-import { addDays, changeDay, changedToast, chosenDay, dayEvent, dinnerOf, fromISODate, FULLDAYS, isMissing, recipeBook, stockItems, swapDay, toISODate, undoChange, weekdayIndex, type DayChange } from '@/domain';
+import { addDays, changeDay, changedToast, chosenDay, dayEvent, dinnerOf, fromISODate, FULLDAYS, isMissing, recipeBook, stockItems, swapDay, todayIn, toISODate, undoChange, weekdayIndex, type DayChange } from '@/domain';
 import { SAVE_FAILED, useRecipes } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
@@ -19,6 +19,8 @@ type State = {
   days: Record<string, ConfirmedDay>;
   /** The confirmed day the picker is open for. */
   picking: ConfirmedDay | null;
+  /** The day (ISO) Plan opens at, from Home's Coming up. */
+  showing: string | null;
 };
 
 type Actions = {
@@ -26,6 +28,10 @@ type Actions = {
   load(from: string, to: string): Promise<void>;
   openPicker(c: ConfirmedDay): void;
   closePicker(): void;
+  /** Opens Plan at a day, or stops pointing at it. */
+  show(date: string | null): void;
+  /** Changes a confirmed day without saying so: for moving dinners between days. */
+  put(c: ConfirmedDay, after: ConfirmedDay['day']): Promise<void>;
   /** A recipe id or NO_MEAL for the open day: stock and the top-up list follow, with Undo. */
   pick(meal: string): Promise<void>;
   reset(): void;
@@ -52,7 +58,7 @@ export const useCalendar = create<State & Actions>((set, get) => {
       notBought: waiting,
     });
     await backend().changeDay(c.weekId, c.index, after, change);
-    set({ days: { ...get().days, [c.date]: { ...c, day: swapDay(c.day, after) } } });
+    if (get().days[c.date]) set({ days: { ...get().days, [c.date]: { ...c, day: swapDay(c.day, after) } } });
     // The stock take, Home and Tonight change too.
     await Promise.all([usePlan.getState().load(true), useCurrent.getState().load(true)]);
     return { change, waiting };
@@ -61,6 +67,7 @@ export const useCalendar = create<State & Actions>((set, get) => {
   return {
     days: {},
     picking: null,
+    showing: null,
 
     async load(from, to) {
       try {
@@ -76,6 +83,8 @@ export const useCalendar = create<State & Actions>((set, get) => {
 
     openPicker: (c) => set({ picking: c }),
     closePicker: () => set({ picking: null }),
+    show: (showing) => set({ showing }),
+    put: async (c, after) => void (await put(c, after)),
 
     async pick(meal) {
       const c = get().picking;
@@ -87,7 +96,7 @@ export const useCalendar = create<State & Actions>((set, get) => {
       try {
         const done = await put(c, after);
         const { change } = done;
-        track(dayEvent(after.meal), { source: 'plan', weekday: weekdayIndex(fromISODate(c.date)) });
+        track(dayEvent(after.meal), { source: c.date === toISODate(todayIn()) ? 'tonight' : 'plan', weekday: weekdayIndex(fromISODate(c.date)) });
         track('shopped_day_changed', { where: 'plan', freed: change.stock.filter((x) => x.q > 0).length, top_up: change.topUp.length });
         showToast(changedToast(name!, c.day, after, chosen.dinner, change.topUp.length), () => {
           void put({ ...c, day: swapDay(c.day, after) }, c.day, done).catch(() => showToast(SAVE_FAILED));
@@ -97,6 +106,6 @@ export const useCalendar = create<State & Actions>((set, get) => {
       }
     },
 
-    reset: () => set({ days: {}, picking: null }),
+    reset: () => set({ days: {}, picking: null, showing: null }),
   };
 });

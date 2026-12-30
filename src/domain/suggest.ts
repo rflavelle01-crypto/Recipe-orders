@@ -1,11 +1,12 @@
 /**
  * Dinner suggestions (agreed, milestone 18): "Use it up" on Home for food close to its use-by date,
- * and two ideas while shopping, one from what's at home and one from your recipes.
+ * and two ideas while planning, one from what's at home and one from your recipes.
  */
-import { addDays, daysBetween, formatDay, fromISODate, toISODate, type CalDate } from './dates';
+import { daysBetween, formatDay, fromISODate, type CalDate } from './dates';
 import { recipeFit, stockLeft } from './picker';
-import { freeStock, type Answers } from './stock';
-import type { Catalogue, Day, Recipe, RecipeBook, StockSeed } from './types';
+import { freeStock, stockNames, type Answers } from './stock';
+import { freedStock } from './week';
+import type { Catalogue, Day, Pantry, Recipe, RecipeBook, StockSeed } from './types';
 
 /** Food is worth using up from this many days before its use-by date. */
 export const USE_SOON_DAYS = 3;
@@ -25,7 +26,7 @@ export type SuggestInput = {
 
 /** At home, not gone, at most three days from its date, and in no dinner planned by then. Soonest first. */
 export function dueSoon({ today, items, answers, days, book, dinners = [] }: SuggestInput): (StockSeed & { useBy: string })[] {
-  const left = stockLeft(freeStock(items, answers), days, book);
+  const left = spareFood({ items, answers, days, book });
   return items
     .filter((i): i is StockSeed & { useBy: string } => {
       if (!i.useBy || answers[i.k] === 'gone' || !((left[i.k] ?? 0) > 0)) return false;
@@ -39,9 +40,24 @@ export function dueSoon({ today, items, answers, days, book, dinners = [] }: Sug
 
 export type RecipeSuggestion = { recipe: Recipe; have: string[]; missing: string[]; note: string };
 
+type House = Pick<SuggestInput, 'items' | 'answers' | 'days' | 'book'>;
+
+/** Everything at home that isn't marked Gone, checked or not, with food bought for a day since changed. */
+export function houseFood({ items, answers, days, book }: House): Pantry {
+  const home = freeStock(items, answers);
+  for (const [k, q] of Object.entries(freedStock(days, book))) home[k] = (home[k] ?? 0) + q;
+  return home;
+}
+
+/** What of it no planned dinner needs (agreed: this is what informs every suggestion). */
+export const spareFood = (h: House): Pantry => stockLeft(houseFood(h), h.days, h.book);
+
+/** Its names, most first, for a search online. */
+export const spareNames = (input: SuggestInput) => stockNames(spareFood(input), input.cat);
+
 function ranked(input: SuggestInput): RecipeSuggestion[] {
-  const { recipes, items, answers, days, book, cat, dinners = [] } = input;
-  const left = stockLeft(freeStock(items, answers), days, book);
+  const { recipes, days, cat, dinners = [] } = input;
+  const left = spareFood(input);
   const planned = new Set<string | null>([...days.map((d) => d.meal), ...dinners.map((d) => d.meal)]);
   return recipes
     .filter((r) => r.ings.length && !planned.has(r.id))
@@ -63,7 +79,7 @@ export function firstToUse(input: SuggestInput): UseItUp | null {
   return { item: soon[0]!, suggestion: null };
 }
 
-/** While shopping, the dinner that needs least buying on top of what's at home. Food to use soon counts first. */
+/** While planning, the dinner that needs least buying on top of what's at home. Food to use soon counts first. */
 export function stockSuggestion(input: SuggestInput): RecipeSuggestion | null {
   const soon = new Set(dueSoon(input).map((i) => i.k));
   const uses = (s: RecipeSuggestion) => s.have.filter((k) => soon.has(k)).length;
@@ -72,57 +88,12 @@ export function stockSuggestion(input: SuggestInput): RecipeSuggestion | null {
   return fit.sort((a, b) => uses(b) - uses(a))[0] ?? null;
 }
 
-/** While shopping, something else from your recipes that isn't coming up. A different one each day. */
+/** While planning, something else from your recipes that isn't coming up. A different one each day. */
 export function recipeIdea(input: SuggestInput, not?: string): RecipeSuggestion | null {
   const all = ranked(input)
     .filter((s) => s.recipe.id !== not)
     .sort((a, b) => (a.recipe.id < b.recipe.id ? -1 : 1));
   return all.length ? all[Math.abs(daysBetween({ y: 2026, m: 1, d: 1 }, input.today)) % all.length]! : null;
-}
-
-export type DayChoice = {
-  iso: string;
-  date: CalDate;
-  day: Day | null;
-  /** Whose day it is: this plan, another shopped plan, the plan being made, or nobody's yet. */
-  source: 'current' | 'confirmed' | 'plan' | 'new';
-  index: number;
-};
-
-export type DayChoicesInput = {
-  today: CalDate;
-  current: { weekStart: string; days: readonly Day[]; cooked?: Partial<Record<number, boolean>> } | null;
-  confirmed: Readonly<Record<string, { index: number; day: Day }>>;
-  plan: { weekStart: string; days: readonly Day[] } | null;
-  /** The last date offered, e.g. a use-by date. Otherwise the next seven days and the rest of the plan. */
-  until?: string;
-};
-
-/** Never more than this many days to choose from. */
-const MAX_CHOICES = 14;
-
-/** The days a suggested dinner can go on. Tonight isn't offered once it's cooked. */
-export function dayChoices({ today, current, confirmed, plan, until }: DayChoicesInput): DayChoice[] {
-  const planEnd = plan ? daysBetween(today, fromISODate(plan.weekStart)) + plan.days.length - 1 : 0;
-  const last = until ? Math.max(0, daysBetween(today, fromISODate(until))) : Math.max(6, planEnd);
-  const indexIn = (p: { weekStart: string; days: readonly Day[] } | null, date: CalDate) => {
-    const i = p ? daysBetween(fromISODate(p.weekStart), date) : -1;
-    return p && i >= 0 && i < p.days.length ? i : -1;
-  };
-  const out: DayChoice[] = [];
-  for (let n = 0; n <= last && n < MAX_CHOICES; n++) {
-    const date = addDays(today, n);
-    const iso = toISODate(date);
-    const ci = indexIn(current, date);
-    const pi = indexIn(plan, date);
-    const c = confirmed[iso];
-    if (ci >= 0) {
-      if (!current!.cooked?.[ci]) out.push({ iso, date, day: current!.days[ci]!, source: 'current', index: ci });
-    } else if (pi >= 0) out.push({ iso, date, day: plan!.days[pi]!, source: 'plan', index: pi });
-    else if (c) out.push({ iso, date, day: c.day, source: 'confirmed', index: c.index });
-    else out.push({ iso, date, day: null, source: 'new', index: -1 });
-  }
-  return out;
 }
 
 /** "use by today", "use by tomorrow" or "use by Thu 31 Dec". */
@@ -151,15 +122,27 @@ export function mealIdeas(input: SuggestInput, usual: readonly Day[], turn = 0, 
     .filter((s) => !not.has(s.recipe.id) && !known.some((k) => k.id === s.recipe.id))
     .map((s) => {
       const best = known.map((k) => ({ name: k.name, score: alike(k, s.recipe) })).sort((a, b) => b.score - a.score)[0];
-      return { recipe: s.recipe, note: s.note, like: best?.score ? best.name : null, score: best?.score ?? 0 };
+      return { recipe: s.recipe, note: s.note, like: best?.score ? best.name : null, score: best?.score ?? 0, home: s.have.length };
     })
     .sort((a, b) => b.score - a.score);
   // The more alike half, most alike first; then the rest, least alike first.
-  const like = pool.slice(0, Math.ceil(pool.length / 2)).filter((x) => x.like);
-  const rest = pool.filter((x) => !like.includes(x)).reverse();
+  // Within each, the ones that use most of what's at home and spare come first (sorting is stable).
+  const byHome = (a: { home: number }, b: { home: number }) => b.home - a.home;
+  const half = pool.slice(0, Math.ceil(pool.length / 2)).filter((x) => x.like);
+  const rest = pool.filter((x) => !half.includes(x)).reverse().sort(byHome);
+  const like = [...half].sort(byHome);
   const at = (list: typeof pool): MealIdea | null => {
     const x = list.length ? list[turn % list.length]! : null;
     return x && { recipe: x.recipe, note: x.note, like: x.like };
   };
   return { usual: at(like), fresh: at(rest), more: like.length > 1 || rest.length > 1 };
+}
+
+/**
+ * The quick stock check (agreed): only food a dinner still to come uses, or within three days of its
+ * use-by date (or past it). Planning ahead checks everything.
+ */
+export function quickCheck({ today, items, book, dinners = [] }: SuggestInput): StockSeed[] {
+  const used = new Set(dinners.flatMap((d) => book[d.meal]?.ings.map((i) => i.k) ?? []));
+  return items.filter((i) => used.has(i.k) || (!!i.useBy && daysBetween(today, fromISODate(i.useBy)) <= USE_SOON_DAYS));
 }

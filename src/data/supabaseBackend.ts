@@ -6,16 +6,15 @@ import {
   emptyWeek,
   fromISODate,
   NO_MEAL,
+  todayIn,
   toISODate,
   type Aisle,
   type Answers,
   type Catalogue,
   type Day,
   type Draft,
-  type Fixes,
   type ImportFailure,
   type RawRecipe,
-  type GapChoice,
   type PlanStep,
   type Recipe,
   type RecipeSource,
@@ -64,13 +63,15 @@ type WeekRow = {
   week_regulars: { regular_id: string; on: boolean }[];
   carry_over: { ingredient_id: string }[];
   shopping_ticks: { item_key: string; ticked: boolean }[];
-  gap_resolutions: { weekday: number; choice: GapChoice }[];
 };
 
 type CurrentRow = {
   id: string;
   week_start: string;
   day_count: number;
+  finished_at: string | null;
+  handed_over_by: string | null;
+  shop_done_by: string | null;
   week_days: DayRow[];
   missed_items: { ingredient_id: string; position: number; topped_up_at: string | null; days: number[] | null }[];
 };
@@ -110,7 +111,7 @@ const fromDay = (d: Day) => ({
   serves: d.serves,
 });
 
-const CURRENT_COLS = `id,week_start,day_count,week_days(${DAY_COLS},cooked_at),missed_items(ingredient_id,position,topped_up_at,days)` as const;
+const CURRENT_COLS = `id,week_start,day_count,finished_at,handed_over_by,shop_done_by,week_days(${DAY_COLS},cooked_at),missed_items(ingredient_id,position,topped_up_at,days)` as const;
 
 /** A finished plan from its row. */
 function toCurrent(row: CurrentRow): CurrentData {
@@ -123,7 +124,8 @@ function toCurrent(row: CurrentRow): CurrentData {
   }
   const cooked: Record<number, boolean> = {};
   for (const d of row.week_days) if (d.cooked_at) cooked[d.weekday] = true;
-  return { weekId: row.id, weekStart: row.week_start, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped, missedDays, cooked } };
+  const shop = { handover: { by: row.handed_over_by, doneBy: row.shop_done_by }, ...(row.finished_at ? { finished: toISODate(todayIn(undefined, new Date(row.finished_at))) } : {}) };
+  return { weekId: row.id, weekStart: row.week_start, ...shop, week: { days: daysOf(row.week_days, row.day_count), missed: missed.map((m) => m.ingredient_id), topped, missedDays, cooked } };
 }
 
 function must<T>(r: { data: T | null; error: unknown }): T {
@@ -217,7 +219,7 @@ export const supabaseBackend: Backend = {
       supabase
         .from('weeks')
         .select(
-          `id,week_start,day_count,plan_step,plan_step_max,handed_over_by,shop_done_by,week_days(${DAY_COLS}),stock_items(ingredient_id,qty,note,use_by,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked),gap_resolutions(weekday,choice)`,
+          `id,week_start,day_count,plan_step,plan_step_max,handed_over_by,shop_done_by,week_days(${DAY_COLS}),stock_items(ingredient_id,qty,note,use_by,status,added_by_user,position,updated_at),week_regulars(regular_id,on),carry_over!carry_over_week_id_fkey(ingredient_id),shopping_ticks(item_key,ticked)`,
         )
         .eq('id', weekId)
         .single<WeekRow>(),
@@ -239,8 +241,6 @@ export const supabaseBackend: Backend = {
     for (const i of items) if (i.status) answers[i.ingredient_id] = i.status;
     const ticked: Ticks = {};
     for (const t of w.shopping_ticks) if (t.ticked) ticked[fromItemKey(t.item_key)] = true;
-    const fixes: Fixes = {};
-    for (const f of w.gap_resolutions) fixes[f.weekday] = f.choice;
     const regularsOn: Record<string, boolean> = {};
     for (const r of regs) regularsOn[r.id] = r.default_on;
     for (const r of w.week_regulars) regularsOn[r.regular_id] = r.on;
@@ -252,8 +252,9 @@ export const supabaseBackend: Backend = {
       usual: usualWeek,
       handover: { by: w.handed_over_by, doneBy: w.shop_done_by },
       week: {
-        step: w.plan_step as PlanStep,
-        stepMax: w.plan_step_max as PlanStep,
+        // Plans left on "Anything missing?", a step there used to be, are back on the shop.
+        step: Math.min(w.plan_step, 2) as PlanStep,
+        stepMax: Math.min(w.plan_step_max, 2) as PlanStep,
         days,
         stock: items.filter((i) => !i.added_by_user).map(seed),
         extra: items.filter((i) => i.added_by_user).map(seed),
@@ -261,7 +262,6 @@ export const supabaseBackend: Backend = {
         carry: w.carry_over.map((c) => c.ingredient_id),
         regularsOn,
         ticked,
-        fixes,
       },
     };
   },
@@ -319,11 +319,6 @@ export const supabaseBackend: Backend = {
           { onConflict: 'week_id,item_key' },
         ),
     );
-  },
-
-  async setFix(weekId, weekday, choice) {
-    if (choice) must(await supabase.from('gap_resolutions').upsert({ week_id: weekId, weekday, choice }, { onConflict: 'week_id,weekday' }));
-    else must(await supabase.from('gap_resolutions').delete().eq('week_id', weekId).eq('weekday', weekday));
   },
 
   async finishPlan(weekId, { missed, carry, stock }) {

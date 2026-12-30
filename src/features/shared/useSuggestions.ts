@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useCurrentView } from '@/features/current/useCurrentView';
-import { addDays, fromISODate, recipeBook, stockItems, todayIn, toISODate, type CalDate, type Day, type SuggestInput } from '@/domain';
+import { addDays, fromISODate, houseFood, recipeBook, stockItems, todayIn, toISODate, type CalDate, type Day, type Pantry, type SuggestInput } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { usePlan } from '@/plan/store';
 
@@ -26,4 +26,10 @@ export function useSuggestInput(): SuggestInput | null {
     if (planStart) add(fromISODate(planStart), plan.days);
     return { today: now, items: stockItems(plan.stock, plan.extra), answers: plan.answers, recipes, book: recipeBook(recipes), cat, days: plan.days, dinners };
   }, [plan, planStart, ahead, week, today, cat, recipes, iso]);
+}
+
+/** Everything at home, for the dinner pickers' "From your stock". */
+export function useHouseFood(): Pantry {
+  const input = useSuggestInput();
+  return useMemo(() => (input ? houseFood(input) : {}), [input]);
 }

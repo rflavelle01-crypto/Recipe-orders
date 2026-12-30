@@ -6,14 +6,13 @@
  * text, free-text names, URLs or other personal data, ever.
  */
 export type TabId = 'home' | 'stock' | 'plan' | 'shop' | 'setup';
-export type NextShopStatus = 'not_started' | 'in_progress' | 'ready' | 'completed';
-export type MealSource = 'plan' | 'tonight' | 'home' | 'gap';
+export type PlanAheadStatus = 'not_started' | 'in_progress' | 'ready' | 'completed';
+export type MealSource = 'plan' | 'tonight' | 'home';
 export type ShopMode = 'store' | 'online';
-export type GapChoice = 'swapped' | 'later' | 'without';
 export type ImportMethod = 'link' | 'photo' | 'manual';
 export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'unknown';
 
-/** use_up: Home's "Use it up". stock, idea: Shop's two. web: one found by exploring. usual, new: the dinner picker's two. */
+/** use_up: Home's "Use it up". stock, idea: Plan's two. web: one found by exploring. usual, new: the dinner picker's two. */
 export type SuggestionKind = 'use_up' | 'stock' | 'idea' | 'web' | 'usual' | 'new';
 
 type None = Record<string, never>;
@@ -24,16 +23,19 @@ export type EventMap = {
   // Home
   home_tonight_opened: None;
   home_plan_opened: None;
+  coming_up_opened: { days_ahead: number };
   shop_needed_opened: { items: number };
   topup_item_ticked: { ticked: boolean };
-  next_shop_cta_tapped: { status: NextShopStatus };
+  plan_ahead_tapped: { status: PlanAheadStatus; days: number };
   // Stock take
   stock_take_started: None;
   stock_item_marked: { value: 'have' | 'gone' };
   stock_item_added: None;
+  stock_quick_check_shown: { items: number };
+  stock_all_shown: { items: number };
   stock_take_completed: { have: number; gone: number };
   // Planning
-  usual_week_loaded: { replaced: boolean };
+  usual_week_loaded: { days: number };
   day_meal_set: { source: MealSource; weekday: number };
   day_cleared: { source: MealSource; weekday: number };
   no_meal_set: { source: MealSource; weekday: number };
@@ -44,15 +46,19 @@ export type EventMap = {
   // Plan dates and shopped days (milestone 10)
   plan_dates_changed: { days: number; starts_in: number };
   shopped_day_changed: { where: 'plan' | 'home'; freed: number; top_up: number };
+  // Clearing a shopped day, and swapping two days
+  clear_shopped_warned: { items: number };
+  clear_shopped_chosen: { choice: 'move' | 'other' | 'clear' };
+  days_swapped: { from: 'swap' | 'clear'; moved: boolean };
   // Dinner ideas online (milestone 14)
   ideas_searched: { have: number; wish: boolean };
   ideas_shown: { count: number };
   ideas_failed: { reason: 'nothing_found' | 'timeout' | 'unknown' };
   idea_chosen: { position: number };
   // Dinner suggestions (milestone 18)
-  suggestion_opened: { kind: SuggestionKind; from: 'home' | 'shop' };
-  suggestion_explored: { kind: SuggestionKind; from: 'home' | 'shop' | 'picker' };
-  suggestion_added: { kind: SuggestionKind; from: 'home' | 'shop' | 'picker' };
+  suggestion_opened: { kind: SuggestionKind; from: 'home' | 'plan' };
+  suggestion_explored: { kind: SuggestionKind; from: 'home' | 'plan' | 'picker' };
+  suggestion_added: { kind: SuggestionKind; from: 'home' | 'plan' | 'picker' };
   suggestions_changed: None;
   use_by_set: { set: boolean };
   // Live stock and Cooked (milestone 13)
@@ -72,8 +78,7 @@ export type EventMap = {
   shop_item_ticked: { ticked: boolean };
   online_coming_soon_tapped: None;
   shop_finished: { got: number; not_got: number };
-  // Gaps and finishing
-  gap_resolved: { choice: GapChoice };
+  buy_first_shown: { items: number };
   plan_finished: { dinners: number; missed: number; carried: number };
   // Recipes
   recipe_import_started: { method: ImportMethod };

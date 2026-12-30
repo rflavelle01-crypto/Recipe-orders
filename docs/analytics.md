@@ -37,6 +37,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `serves_changed` | `serves` |
 | | `regular_toggled` | `on` |
 | | `unused_stock_warning_shown` | `count` |
+| | `planning_done` | ("Done" on Plan in Plan ahead, when there's nothing left to buy) |
 | | `week_confirmed` | `dinners`, `items` (Next from the plan, in Plan ahead; nothing is confirmed since milestone 17) |
 | Shop | `shop_started` | `mode`: store, online. First tick, Send to shopper, or Next from the plan |
 | | `shop_item_ticked` | `ticked` |

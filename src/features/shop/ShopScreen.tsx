@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { track } from '@/analytics';
 import { useCurrent } from '@/current/store';
 import { planAction, plural, REGULAR_PREFIX, shopProgress, stepLine } from '@/domain';
-import { PlanGate, planRange } from '@/features/plan/PlanGate';
+import { PlanGate } from '@/features/plan/PlanGate';
 import type { PlanView } from '@/features/plan/usePlanView';
 import { ShopStep, useShopRows } from '@/features/plan/ShopStep';
 import { usePlan } from '@/plan/store';
@@ -17,8 +17,6 @@ import { SheetButton } from '@/ui/SheetButton';
 import { Text } from '@/ui/Text';
 import { colour } from '@/ui/tokens';
 import { useOnFocus } from '@/ui/useOnFocus';
-
-export const SHOP_ADD_DINNERS = 'Add dinners to your plan and what they need shows up here.';
 
 /**
  * Shop tab: one list for the plan and anything confirmed dinners still need, always up to date with
@@ -34,7 +32,7 @@ export function ShopScreen({ fromLink }: { fromLink?: boolean } = {}) {
     if (w && w.stepMax >= 2 && w.step < 2) goTo(2);
     if (fromLink) track('handover_opened', { from: 'link' });
   };
-  return <PlanGate eyebrow="Shop" title="Shop" onReady={ready}>{(p) => <Shop p={p} />}</PlanGate>;
+  return <PlanGate title="Shop" onReady={ready}>{(p) => <Shop p={p} />}</PlanGate>;
 }
 
 function Shop({ p }: { p: PlanView }) {
@@ -42,7 +40,8 @@ function Shop({ p }: { p: PlanView }) {
   const guided = usePlan((s) => s.guided);
   const finish = usePlan((s) => s.finish);
   // Everything on the list counts, whichever plan it's for.
-  const ticks = shopProgress(useShopRows(p));
+  const rows = useShopRows(p);
+  const ticks = shopProgress(rows);
   const { progress } = p.view;
   const { dinners } = progress;
   // With no dinners planned, there's something to finish once a household item is ticked.
@@ -59,22 +58,17 @@ function Shop({ p }: { p: PlanView }) {
   return (
     <>
       <Screen
-        header={<Header eyebrow={guided ? stepLine(2) : dinners ? `Shopping for ${planRange(p)}` : 'Shopping'} title="Shop" back={back} />}
-        actionBar={dinners || household ? <ActionBar primary={{ label: action.label, disabled: action.disabled || finishing, onPress: tapFinish }} /> : undefined}
+        header={<Header eyebrow={guided ? stepLine(2) : undefined} title="Shop" back={back} />}
+        actionBar={dinners || household || (guided && ticks.got) ? <ActionBar primary={{ label: action.label, disabled: action.disabled || finishing, onPress: tapFinish }} /> : undefined}
       >
         <View style={{ gap: 16 }}>
           <ShopStep p={p} />
-          {dinners ? null : (
-            <>
-              <Text style={{ color: colour.muted, lineHeight: 21 }}>{SHOP_ADD_DINNERS}</Text>
-              <SheetButton kind="outline" label="Go to Plan" onPress={() => router.navigate('/plan')} />
-            </>
-          )}
+          {dinners || rows.some((r) => r.needs.length) ? null : <SheetButton kind="outline" label="Go to Plan" onPress={() => router.navigate('/plan')} />}
         </View>
       </Screen>
       <BottomSheet visible={asking} title={`Finish with ${plural(ticks.notGot, 'item', 'items')} not got?`} onClose={() => setAsking(false)}>
         <View style={{ gap: 12 }}>
-          <Text style={{ color: colour.muted, lineHeight: 21 }}>They stay on your list, and dinners waiting for them won’t say Shopped until you’ve got them.</Text>
+          <Text style={{ color: colour.muted, lineHeight: 21 }}>They stay on your list.</Text>
           <SheetButton
             label="Finish shop"
             onPress={() => {

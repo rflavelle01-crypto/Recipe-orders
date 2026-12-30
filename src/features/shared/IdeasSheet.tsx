@@ -8,7 +8,7 @@ import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
 
-export const IDEAS_SEARCHING = 'Looking on recipe sites for dinners that use what you have. This can take up to a minute.';
+export const IDEAS_SEARCHING = 'Searching. This can take a minute.';
 
 /** Dinner ideas online (agreed, milestone 14): the ideas found, for one day. */
 export function IdeasSheet() {
@@ -49,7 +49,7 @@ export function IdeasSheet() {
                 </Tap>
               );
             })}
-            <Text style={{ fontSize: 13, color: colour.muted, lineHeight: 19 }}>Tap one to import it. You can check it before it’s saved.</Text>
+            <Text style={{ fontSize: 13, color: colour.muted, lineHeight: 19 }}>Tap one to import it.</Text>
           </>
         )}
       </View>

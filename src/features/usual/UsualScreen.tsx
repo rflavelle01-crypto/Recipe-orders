@@ -31,9 +31,8 @@ export function UsualScreen() {
 
   return (
     <>
-    <Screen header={<Header eyebrow="My setup" title="Usual week" back={{ label: 'Back to My setup', onPress: () => router.navigate('/setup') }} />}>
+    <Screen header={<Header title="Usual week" back={{ label: 'Back to My setup', onPress: () => router.navigate('/setup') }} />}>
       <View style={{ gap: 10 }}>
-        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Your standard dinners. Tap a day to change it. Load them into a plan with Load usual.</Text>
         {status === 'error' ? (
           <View style={{ gap: 12 }}>
             <Text role="alert" style={{ color: colour.muted, lineHeight: 21 }}>{PLAN_LOAD_FAILED}</Text>

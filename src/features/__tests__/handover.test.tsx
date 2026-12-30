@@ -89,7 +89,7 @@ afterEach(() => off());
 /** The plan on the Shop step: stock checked, the usual week loaded, list confirmed. */
 async function shopStep() {
   await wrap(<PlanFlow />);
-  await screen.findByText("What's at home?");
+  await screen.findByRole('heading', { name: 'Stock' });
   await act(async () => {
     const s = usePlan.getState();
     for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) s.answer(k, 'have');
@@ -110,7 +110,7 @@ test('Send to shopper records the handover and sends a link to the list', async 
   expect(mockShare).toHaveBeenCalledWith({ message: expect.stringMatching(/^Shopping list ready: \d+ items\. https:\/\/example\.test\/app\/shop\?from=link$/) });
   expect(events).toContainEqual(['shop_handed_over', expect.objectContaining({ method: 'share' })]);
   expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
-  expect(screen.getByText('Sent to sam@example.test. Their Home shows the list.')).toBeTruthy();
+  expect(screen.getByText('Sent to sam@example.test')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Send again' })).toBeTruthy();
 });
 

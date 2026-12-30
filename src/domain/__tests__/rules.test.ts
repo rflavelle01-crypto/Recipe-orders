@@ -231,21 +231,30 @@ describe('after the shop', () => {
   });
 });
 
+test('Plan’s button counts dinners in finished plans too', () => {
+  const p = { step: 1 as const, stepMax: 1 as const, anyAnswered: true, planned: 0, dinners: 0, open: 0, listCount: 0, ticked: 0 };
+  expect(planAction(p)).toEqual({ label: 'Add a dinner first', disabled: true });
+  expect(planAction({ ...p, anyDinner: true })).toEqual({ label: 'Done', disabled: false });
+  expect(planAction({ ...p, anyDinner: true, listCount: 4 })).toEqual({ label: 'Next: shop · 4 items', disabled: false });
+  // The plan being made still has its shop to finish, even with nothing to buy.
+  expect(planAction({ ...p, dinners: 1, anyDinner: true })).toEqual({ label: 'Next: shop', disabled: false });
+});
+
 describe('Plan ahead', () => {
   const base = { stepMax: 0 as const, anyAnswered: false, dinners: 0, toPlan: ['Thu', 'Sat', 'Sun'], toBuy: false };
   const TO_PLAN = '3 days to plan: Thu, Sat, Sun';
   test.each([
-    [{}, 'Not started', TO_PLAN, 'Check stock', 0],
-    [{ anyAnswered: true }, 'In progress', TO_PLAN, 'Check stock', 0],
-    [{ stepMax: 1 }, 'In progress', TO_PLAN, 'Plan 3 days', 1],
+    [{}, TO_PLAN, 'Check stock', 0],
+    [{ anyAnswered: true }, TO_PLAN, 'Check stock', 0],
+    [{ stepMax: 1 }, TO_PLAN, 'Plan 3 days', 1],
     // Days cleared after the shop started come back; what's to buy is the shopping message's job.
-    [{ stepMax: 2, toPlan: ['today'], toBuy: true }, 'In progress', '1 day to plan: today', 'Plan 1 day', 1],
-    [{ stepMax: 1, toPlan: [], toBuy: true }, 'Ready to shop', 'The next 7 days are planned', null, 2],
-    [{ stepMax: 2, toPlan: [], dinners: 2 }, 'In progress', 'Everything’s in. Finish the shop to set these days.', 'Finish shop', 2],
-    [{ toPlan: [] }, 'All planned', 'The next 7 days are planned', null, 2],
-  ] as const)('%j → %s', (over, label, sub, button, goTo) => {
+    [{ stepMax: 2, toPlan: ['today'], toBuy: true }, '1 day to plan: today', 'Plan 1 day', 1],
+    [{ stepMax: 1, toPlan: [], toBuy: true }, 'Next 7 days planned', null, 2],
+    [{ stepMax: 2, toPlan: [], dinners: 2 }, 'Everything’s in', 'Finish shop', 2],
+    [{ toPlan: [] }, 'Next 7 days planned', null, 2],
+  ] as const)('%j → %s', (over, sub, button, goTo) => {
     const n = planAhead({ ...base, ...over });
-    expect([n.label, n.sub, n.button, n.goTo]).toEqual([label, sub, button, goTo]);
+    expect([n.sub, n.button, n.goTo]).toEqual([sub, button, goTo]);
   });
 
   test('the bars: done, where you are, still to do', () => {

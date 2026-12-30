@@ -41,7 +41,7 @@ afterEach(() => off());
 /** The prototype's usual week, every leftover marked Have, default regulars: the 22-item list. */
 async function shop() {
   await wrap();
-  await screen.findByText("What's at home?");
+  await screen.findByRole('heading', { name: 'Stock' });
   await act(async () => {
     const s = usePlan.getState();
     for (const k of ['chorizo', 'penne', 'spinach', 'sourcream', 'tortillas']) s.answer(k, 'have');
@@ -72,7 +72,6 @@ describe('step 3: shop', () => {
     expect(screen.getByText('Step 3 of 3')).toBeTruthy();
     expect(screen.queryByText('Online')).toBeNull(); // hidden until it works (agreed)
     expect(screen.getByText('0 of 22 got')).toBeTruthy();
-    expect(screen.getByText('Tick each item as it goes in the trolley. Leave anything you can’t get.')).toBeTruthy();
     const aisles = screen.getAllByRole('heading').map((h) => String(h.props.children)).filter((t) => /^(Fruit|Meat|Bakery|Dairy|Cupboard|Household)/.test(t));
     expect(aisles).toEqual(['Fruit & veg', 'Meat & fish', 'Bakery', 'Dairy & eggs', 'Cupboard', 'Household items']);
     expect(screen.getAllByRole('checkbox').every((c) => c.props.accessibilityState.checked === false)).toBe(true);
@@ -116,7 +115,7 @@ describe('finishing, at any time (agreed: was a fourth step, "Anything missing?"
     expect((await demoBackend.loadCurrent(toISODate(monday)))?.week.missed).toEqual(['coconut']);
 
     // A fresh plan, after the days just set, with a stock take of the leftovers.
-    await screen.findByText("What's at home?");
+    await screen.findByRole('heading', { name: 'Stock' });
     expect(usePlan.getState().weekStart).toBe(toISODate(addDays(monday, 7)));
     expect(screen.getAllByText(/ · Left after /).length).toBeGreaterThan(0);
     expect(usePlan.getState().week?.ticked).toEqual({});
@@ -131,7 +130,7 @@ describe('finishing, at any time (agreed: was a fourth step, "Anything missing?"
 
   test('household items alone: the ticked ones are bought, and no days are set', async () => {
     await wrap();
-    await screen.findByText("What's at home?");
+    await screen.findByRole('heading', { name: 'Stock' });
     await act(async () => {
       await demoBackend.setStep('preview', 2, 2);
       await usePlan.getState().load(true);

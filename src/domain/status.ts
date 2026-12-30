@@ -2,16 +2,9 @@
 import { plural } from './format';
 import type { PlanStep } from './types';
 
-export const STEP_NAMES = ['Stock', 'Days', 'Shop'] as const;
+export const STEP_NAMES = ['Stock', 'Plan', 'Shop'] as const;
 
 export type NextState = 'none' | 'progress' | 'ready' | 'done';
-
-export const NEXT_LABEL: Record<NextState, string> = {
-  none: 'Not started',
-  progress: 'In progress',
-  ready: 'Ready to shop',
-  done: 'All planned',
-};
 
 export type PlanProgress = {
   step: PlanStep;
@@ -27,6 +20,8 @@ export type PlanProgress = {
   open: number;
   listCount: number;
   ticked: number;
+  /** Any dinner from today on, in finished plans too. */
+  anyDinner?: boolean;
 };
 
 export type PlanAheadInput = Pick<PlanProgress, 'stepMax' | 'anyAnswered' | 'dinners'> & {
@@ -36,9 +31,9 @@ export type PlanAheadInput = Pick<PlanProgress, 'stepMax' | 'anyAnswered' | 'din
   toBuy: boolean;
 };
 
-export type PlanAhead = { state: NextState; label: string; sub: string; /** The next step, or null when there isn't one. */ button: string | null; goTo: PlanStep };
+export type PlanAhead = { state: NextState; sub: string; /** The next step, or null when there isn't one. */ button: string | null; goTo: PlanStep };
 
-export const ALL_PLANNED = 'The next 7 days are planned';
+export const ALL_PLANNED = 'Next 7 days planned';
 
 /** "3 days to plan: Thu, Sat, Sun" */
 export function toPlanLine(toPlan: readonly string[]): string {
@@ -47,11 +42,11 @@ export function toPlanLine(toPlan: readonly string[]): string {
 
 /** Home's Plan ahead card (agreed: was "Next shop"): what's left to plan, and a button that says the next step. */
 export function planAhead({ stepMax, anyAnswered, dinners, toPlan, toBuy }: PlanAheadInput): PlanAhead {
-  const say = (state: NextState, button: string | null, goTo: PlanStep, sub = toPlanLine(toPlan)): PlanAhead => ({ state, label: NEXT_LABEL[state], sub, button, goTo });
+  const say = (state: NextState, button: string | null, goTo: PlanStep, sub = toPlanLine(toPlan)): PlanAhead => ({ state, sub, button, goTo });
   if (toPlan.length) return stepMax >= 1 ? say('progress', `Plan ${plural(toPlan.length, 'day', 'days')}`, 1) : say(anyAnswered ? 'progress' : 'none', 'Check stock', 0);
   // Home's "Shop needed" opens the shop: one shopping button is enough (agreed).
   if (toBuy) return say('ready', null, 2);
-  if (dinners) return say('progress', 'Finish shop', 2, 'Everything’s in. Finish the shop to set these days.');
+  if (dinners) return say('progress', 'Finish shop', 2, 'Everything’s in');
   return say('done', null, 2);
 }
 
@@ -61,6 +56,9 @@ export type SegmentState = 'done' | 'current' | 'todo';
 export function stepSegments({ state, goTo }: Pick<PlanAhead, 'state' | 'goTo'>): { label: string; state: SegmentState }[] {
   return STEP_NAMES.map((label, i) => ({ label, state: state === 'done' || i < goTo ? 'done' : i === goTo && state !== 'none' ? 'current' : 'todo' }));
 }
+
+/** Plan's button when every dinner's food is in. */
+export const PLAN_DONE = 'Done';
 
 export type PlanAction = { label: string; disabled: boolean };
 
@@ -72,9 +70,11 @@ export function planAction(p: PlanProgress): PlanAction {
   switch (p.step) {
     case 0:
       // Nothing to wait for: what isn't ticked as there counts as gone (agreed).
-      return { label: 'Next: plan your days', disabled: false };
+      return { label: 'Next: plan', disabled: false };
     case 1:
-      return p.dinners ? { label: `Next: shop · ${plural(p.listCount, 'item', 'items')}`, disabled: false } : { label: 'Add a dinner first', disabled: true };
+      // A dinner can be on a day of a finished plan, with nothing left to plan here: it still counts.
+      if (p.dinners || (p.anyDinner && p.listCount)) return { label: p.listCount ? `Next: shop · ${plural(p.listCount, 'item', 'items')}` : 'Next: shop', disabled: false };
+      return p.anyDinner ? { label: PLAN_DONE, disabled: false } : { label: 'Add a dinner first', disabled: true };
     case 2: {
       const notGot = p.listCount - p.ticked;
       if (notGot && !p.ticked) return { label: 'Tick what you’ve got first', disabled: true };
@@ -88,15 +88,10 @@ export function goToStep(stepMax: PlanStep, step: PlanStep): { step: PlanStep; s
   return { step, stepMax: Math.max(stepMax, step) as PlanStep };
 }
 
-/** Hint above the plan days. */
-export function planHint(planned: number): string {
-  return planned ? 'Tap a day to change it.' : 'Tap a day to add a dinner, or start from your usual week.';
-}
-
 /** Planning ahead's place in the steps: "Step 2 of 3". */
 export const stepLine = (step: PlanStep) => `Step ${step + 1} of ${STEP_NAMES.length}`;
 
-/** The Plan tab's dot note while the plan is past the stock take, e.g. "in progress: Days". */
+/** The Plan tab's dot note while the plan is past the stock take, e.g. "in progress: Plan". */
 export function planDotNote(step: PlanStep): string | null {
   return step > 0 ? `in progress: ${STEP_NAMES[step]}` : null;
 }

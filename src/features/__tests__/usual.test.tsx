@@ -24,9 +24,7 @@ beforeEach(async () => {
 
 test('the usual week: seven rows, each one changeable (agreed, milestone 12)', async () => {
   await wrap();
-  expect(screen.getByText('My setup')).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Usual week' })).toBeTruthy();
-  expect(screen.getByText('Your standard dinners. Tap a day to change it. Load them into a plan with Load usual.')).toBeTruthy();
   const list = await screen.findByLabelText('Usual week');
   expect(list.props.role).toBe('list');
   expect(screen.getByText('No meal needed')).toBeTruthy();

@@ -23,7 +23,6 @@ export function LinkSheet() {
   return (
     <BottomSheet visible={visible} title="Import from a link" onClose={closeSheet}>
       <View style={{ gap: 10 }}>
-        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{"We'll pull out the ingredients. You check them before saving."}</Text>
         <Text nativeID="url-label" style={{ fontSize: 13, fontFamily: font.semibold }}>Recipe link</Text>
         <TextInput
           nativeID="url"
@@ -59,7 +58,7 @@ export function PhotoSheet() {
   return (
     <BottomSheet visible={visible} title="From a cookbook" onClose={closeSheet}>
       <View style={{ gap: 12 }}>
-        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{"Photograph the recipe page in your cookbook. Lay the page flat in good light. We'll read it and you check the amounts."}</Text>
+        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{"Photograph the page flat, in good light."}</Text>
         <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ height: 140, borderRadius: 16, backgroundColor: colour.surface, alignItems: 'center', justifyContent: 'center' }}>
           <CameraIcon color={colour.muted} />
         </View>

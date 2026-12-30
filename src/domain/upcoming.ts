@@ -7,18 +7,21 @@
  */
 import type { AheadPlan } from './ahead';
 import { shoppedNeeds, planNeeds } from './ready';
-import { addDays, DAYS, daysBetween, fromISODate, toISODate, weekdayIndex, type CalDate } from './dates';
+import { addDays, DAYS, daysBetween, formatDay, fromISODate, mondayOf, toISODate, weekdayIndex, type CalDate } from './dates';
 import type { Catalogue, Day, Pantry, RecipeBook } from './types';
 import { dinnerOf, isKept, isSwapped, isSwappedInPlan, scaledQty, shortLabel } from './week';
 import { recipeFit } from './picker';
 import { listJoin, plural } from './format';
+
+/** confirmed: shopped, everything in. part: shopped, but something's still to buy. */
+export type DayStatus = 'confirmed' | 'part' | 'swapped' | 'planned' | 'none';
 
 export type UpcomingDay = {
   iso: string;
   date: CalDate;
   /** Null when no plan covers the date. */
   day: Day | null;
-  status: 'confirmed' | 'swapped' | 'planned' | 'none';
+  status: DayStatus;
   /** shopped: a finished plan's day (`weekId`). plan: the plan being made. new: in no plan yet. */
   source: 'shopped' | 'plan' | 'new';
   weekId?: string;
@@ -28,6 +31,14 @@ export type UpcomingDay = {
   /** What a shopped day's dinner is still waiting for. */
   waiting: string[];
 };
+
+/** A shopped day's dinner says Shopped only when everything's in; with nothing bought for it, it's still just planned. */
+export function shoppedStatus(day: Day, waiting: readonly string[], book: RecipeBook): DayStatus {
+  if (!day.meal) return 'none';
+  if (!waiting.length) return 'confirmed';
+  const ings = dinnerOf(day, book)?.ings ?? [];
+  return ings.every((i) => waiting.includes(i.k)) ? 'planned' : 'part';
+}
 
 export type UpcomingInput = {
   today: CalDate;
@@ -63,7 +74,9 @@ export function upcoming({ today, shopped, plan, book, count }: UpcomingInput): 
     if (!w) return { ...base, day: null, index: -1, source: 'new', status: 'none' };
     const index = indexOf({ weekStart: w.weekStart, days: w.week.days }, date);
     const day = w.week.days[index]!;
-    return { ...base, day, index, source: 'shopped', weekId: w.weekId, cooked: !!w.week.cooked?.[index], waiting: shoppedNeeds(w.week, index, day, book), status: isSwapped(day) ? 'swapped' : day.meal ? 'confirmed' : 'none' };
+    const cooked = !!w.week.cooked?.[index];
+    const waiting = shoppedNeeds(w.week, index, day, book);
+    return { ...base, day, index, source: 'shopped', weekId: w.weekId, cooked, waiting, status: isSwapped(day) ? 'swapped' : shoppedStatus(day, cooked ? [] : waiting, book) };
   });
 }
 
@@ -72,9 +85,10 @@ export function daysToPlan(days: readonly UpcomingDay[]): UpcomingDay[] {
   return days.filter((d) => !d.day?.meal);
 }
 
-/** "today, Sat, Sun" */
+/** "today", "Sat", and "Mon 21 Dec" once it isn't this week (Monday to Sunday). */
 export function dayLabels(days: readonly UpcomingDay[], today: CalDate): string[] {
-  return days.map((d) => (d.iso === toISODate(today) ? 'today' : DAYS[weekdayIndex(d.date)]!));
+  const next = toISODate(addDays(mondayOf(today), 7));
+  return days.map((d) => (d.iso === toISODate(today) ? 'today' : d.iso < next ? DAYS[weekdayIndex(d.date)]! : formatDay(d.date)));
 }
 
 /** Home's "Coming up": the next dinners after today. */

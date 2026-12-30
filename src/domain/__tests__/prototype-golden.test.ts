@@ -104,7 +104,9 @@ describe.each(scenarios)('prototype scenario %s', (_name, f) => {
       aisle: g.aisle,
       items: g.items.map((i) => ({ name: i.name, sub: i.sub, pack: packText(i), on: !!s.ticked[i.key] })),
     }));
-    expect(groups).toEqual(f.shop.groups);
+    // Agreed: "Household items", not "Regulars".
+    const renamed = JSON.parse(JSON.stringify(f.shop.groups).replaceAll('"Regulars"', '"Household items"').replaceAll('"Regular"', '"Household item"'));
+    expect(groups).toEqual(renamed);
     expect(v.ticks.label).toBe(f.shop.tickLabel);
     expect(v.ticks.pct).toBe(f.shop.pct);
   });

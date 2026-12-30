@@ -33,6 +33,7 @@ import {
   readyLine,
   recipeBook,
   shoppedNeeds,
+  shoppedStatus,
   showUnused,
   stepLine,
   stockMatches,
@@ -45,6 +46,7 @@ import {
   weekdayIndex,
   type CalDate,
   type Day,
+  type DayStatus,
 } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
@@ -86,11 +88,12 @@ type Cell = {
   confirmed?: ConfirmedDay;
   /** What the day shows. */
   day: Day | null;
-  status: 'confirmed' | 'swapped' | 'planned' | 'none';
+  status: DayStatus;
 };
 
 const STATUS: Record<Cell['status'], { label: string; dot: string; fg: string } | null> = {
   confirmed: { label: 'Shopped', dot: colour.success, fg: colour.successText },
+  part: { label: 'Part shopped', dot: '#9A4700', fg: '#9A4700' },
   swapped: { label: 'Swapped', dot: colour.ink, fg: colour.ink },
   planned: { label: 'Planned', dot: '#C25A00', fg: '#9A4700' },
   none: null,
@@ -182,6 +185,13 @@ function Calendar({ p }: { p: PlanView }) {
     return [...new Set([...need, ...shoppedNeeds(w, shopped.index, c.day, view.book)])];
   };
 
+  // Shopped only when everything's in (agreed).
+  const days: { c: Cell; need: string[] | null }[] = cells.map((c) => {
+    const need = needOf(c);
+    return { need, c: c.status === 'confirmed' && need?.length ? { ...c, status: shoppedStatus(c.day!, need, view.book) } : c };
+  });
+  const keys = (['confirmed', 'part', 'swapped', 'planned'] as const).filter((k) => k === 'confirmed' || k === 'planned' || days.some((d) => d.c.status === k));
+
   const tap = (c: Cell) => {
     if (c.past) return;
     if (c.plan !== undefined) return openPicker(c.plan);
@@ -223,7 +233,7 @@ function Calendar({ p }: { p: PlanView }) {
           </View>
 
           <View role="list" aria-label={`Week of ${formatShort(monday)}`} style={{ flexDirection: 'row', gap: 4 }}>
-            {cells.map((c) => {
+            {days.map(({ c }) => {
               const st = STATUS[c.status];
               return (
                 <View role="listitem" key={c.iso} style={{ flex: 1, minWidth: 0 }}>
@@ -254,7 +264,7 @@ function Calendar({ p }: { p: PlanView }) {
           </View>
 
           <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center' }}>
-            {(cells.some((c) => c.status === 'swapped') ? (['confirmed', 'swapped', 'planned'] as const) : (['confirmed', 'planned'] as const)).map((k) => (
+            {keys.map((k) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: STATUS[k]!.dot }} />
                 <Text style={{ fontSize: 12, color: colour.muted }}>{STATUS[k]!.label}</Text>
@@ -279,8 +289,8 @@ function Calendar({ p }: { p: PlanView }) {
           ) : null}
 
           <View role="list" aria-label="Dinners" style={{ backgroundColor: colour.surface, borderRadius: radius.card, overflow: 'hidden' }}>
-            {cells.map((c, i) => (
-              <DayRow key={c.iso} here={c.iso === showing} first={i === 0} c={c} p={p} need={needOf(c)} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
+            {days.map(({ c, need }, i) => (
+              <DayRow key={c.iso} here={c.iso === showing} first={i === 0} c={c} p={p} need={need} onPress={() => tap(c)} onServes={(dir) => c.plan !== undefined && serves(c.plan, dir)} />
             ))}
           </View>
 

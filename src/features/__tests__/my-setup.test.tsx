@@ -147,6 +147,7 @@ test('on the tabs themselves nothing is in order: shop without a stock take or a
   expect(usePlan.getState().week!.stepMax).toBe(2);
   expect(events).toContainEqual(['shop_started', { mode: 'store' }]);
   await act(async () => press(/^Finish shop · /));
+  await act(async () => press('Finish shop'));
   await act(() => planSaved());
   expect(mockNavigate).toHaveBeenLastCalledWith('/');
   expect(useToast.getState().text).toMatch(/^Shop finished\. \d+ items stay on your list\.$/);

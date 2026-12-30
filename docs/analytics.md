@@ -42,6 +42,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `shop_item_ticked` | `ticked` |
 | | `online_coming_soon_tapped` | |
 | | `shop_finished` | `got`, `not_got` |
+| | `finish_shop_warned` | `not_got` (asked first, when most of the list isn't got) |
 | | `buy_first_shown` | `items` needed for tonight or tomorrow |
 | Plan dates (milestone 10) | `plan_dates_changed` | `days`: 1–21, `starts_in`: days from today |
 | | `shopped_day_changed` | `where`: plan, home; `freed`, `top_up`: counts |

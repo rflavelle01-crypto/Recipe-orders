@@ -13,7 +13,7 @@ const CARRY_TOKEN = 0.001;
 const EPS = 1e-9;
 export const REGULAR_PREFIX = 'rg_';
 
-export type ListAisle = Aisle | 'Regulars';
+export type ListAisle = Aisle | 'Household items';
 
 export type ListItem = {
   /** Ingredient key, or `rg_<regular>` for a regular. Ticks are stored against this. */
@@ -93,7 +93,7 @@ export function shoppingList({ days, book, cat, pantry, carry, regulars, regular
   }
   for (const r of regulars) {
     if (!regularsOn[r.k]) continue;
-    items.push({ key: REGULAR_PREFIX + r.k, kind: 'regular', aisle: 'Regulars', name: r.label, packs: 1, packLabel: r.packLabel, sub: 'Regular' });
+    items.push({ key: REGULAR_PREFIX + r.k, kind: 'regular', aisle: 'Household items', name: r.label, packs: 1, packLabel: r.packLabel, sub: 'Household item' });
   }
   return items;
 }
@@ -103,9 +103,9 @@ export function packText(item: Pick<ListItem, 'packs' | 'packLabel'>): string {
   return `${item.packs} × ${item.packLabel}`;
 }
 
-/** Aisle groups in shop order, Regulars last; empty aisles left out. */
+/** Aisle groups in shop order, household items last; empty aisles left out. */
 export function byAisle<T extends ListItem>(items: readonly T[]): { aisle: ListAisle; items: T[] }[] {
-  const order: readonly ListAisle[] = [...AISLES, 'Regulars'];
+  const order: readonly ListAisle[] = [...AISLES, 'Household items'];
   return order.map((aisle) => ({ aisle, items: items.filter((i) => i.aisle === aisle) })).filter((g) => g.items.length);
 }
 

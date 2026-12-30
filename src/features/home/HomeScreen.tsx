@@ -206,7 +206,7 @@ function ShopNeededCard({ p, keys }: { p: PlanView; keys: string[] }) {
 
 /** "Coming up" is the next three dinners in this many days; Plan has the rest. */
 const COMING_WITHIN = 14;
-const TAG = { swapped: { label: 'Swapped', fg: colour.ink }, confirmed: { label: 'Shopped', fg: colour.successText }, planned: { label: 'Planned', fg: '#9A4700' }, none: null };
+const TAG = { swapped: { label: 'Swapped', fg: colour.ink }, confirmed: { label: 'Shopped', fg: colour.successText }, part: { label: 'Part shopped', fg: '#9A4700' }, planned: { label: 'Planned', fg: '#9A4700' }, none: null };
 
 /** The next three dinners, whichever plan they're in. View only (agreed): tapping one opens that day in Plan, where it's changed. */
 function ComingUp({ v, dinners }: { v: CurrentView; dinners: UpcomingDay[] }) {

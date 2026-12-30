@@ -125,7 +125,7 @@ describe('Home', () => {
   test('Plan ahead: the days with nothing planned, and the next step (agreed)', async () => {
     await home();
     // This week is all chosen, so only next Monday is left in the next seven days.
-    expect(screen.getByText('1 day to plan: Mon')).toBeTruthy();
+    expect(screen.getByText('1 day to plan: Mon 21 Dec')).toBeTruthy();
     expect(screen.getByText('Not started')).toBeTruthy();
     expect(screen.getByLabelText('Stock: not started')).toBeTruthy();
     expect(screen.queryByText('Update stock take')).toBeNull();
@@ -144,7 +144,7 @@ describe('Home', () => {
       await useCurrent.getState().pick(NOT_DECIDED);
       await currentSaved();
     });
-    expect(screen.getByText('2 days to plan: Thu, Mon')).toBeTruthy();
+    expect(screen.getByText('2 days to plan: Thu, Mon 21 Dec')).toBeTruthy();
   });
 
   test('Plan ahead: the button says the next step', async () => {

@@ -73,12 +73,12 @@ describe('step 3: shop', () => {
     expect(screen.getByText('Tick as you shop')).toBeTruthy();
     expect(screen.getByText('0 of 22 got')).toBeTruthy();
     expect(screen.getByText('Tick each item as it goes in the trolley. Leave anything you can’t get.')).toBeTruthy();
-    const aisles = screen.getAllByRole('heading').map((h) => String(h.props.children)).filter((t) => /^(Fruit|Meat|Bakery|Dairy|Cupboard|Regulars)/.test(t));
-    expect(aisles).toEqual(['Fruit & veg', 'Meat & fish', 'Bakery', 'Dairy & eggs', 'Cupboard', 'Regulars']);
+    const aisles = screen.getAllByRole('heading').map((h) => String(h.props.children)).filter((t) => /^(Fruit|Meat|Bakery|Dairy|Cupboard|Household)/.test(t));
+    expect(aisles).toEqual(['Fruit & veg', 'Meat & fish', 'Bakery', 'Dairy & eggs', 'Cupboard', 'Household items']);
     expect(screen.getAllByRole('checkbox').every((c) => c.props.accessibilityState.checked === false)).toBe(true);
     expect(screen.getByRole('button', { name: 'Tick what you’ve got first' })).toBeDisabled();
 
-    const milk = screen.getByRole('checkbox', { name: /^Semi-skimmed milk, Regular, 1 × 4 pints$/ });
+    const milk = screen.getByRole('checkbox', { name: /^Semi-skimmed milk, Household item, 1 × 4 pints$/ });
     await fireEvent.press(milk);
     expect(screen.getByText('1 of 22 got')).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: /^Semi-skimmed milk/ }).props.accessibilityState.checked).toBe(true);

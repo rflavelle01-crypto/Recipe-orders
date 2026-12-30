@@ -118,6 +118,7 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     await act(async () => press(/^Next: shop · /));
     await act(async () => fireEvent.press(screen.getAllByRole('checkbox')[0]!));
     await act(async () => press(/^Finish shop · /));
+    await act(async () => press('Finish shop'));
     await act(() => planSaved());
     expect(events).toContainEqual(['week_confirmed', { dinners: 2, items: expect.any(Number) }]);
     const done = (await demoBackend.loadAhead('2026-12-15')).find((x) => x.weekStart === '2026-12-22');
@@ -136,6 +137,13 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     expect(screen.getByRole('button', { name: 'Tick what you’ve got first' })).toBeDisabled();
     await act(async () => fireEvent.press(screen.getByRole('checkbox', { name: /^Coconut milk/ })));
     await act(async () => press(/^Finish shop · /));
+    // Most of it isn't got: it asks first, and nothing's finished until then.
+    expect(screen.getByRole('heading', { name: /^Finish with \d+ items not got\?$/ })).toBeTruthy();
+    expect(events).toContainEqual(['finish_shop_warned', { not_got: expect.any(Number) }]);
+    await act(async () => press('Keep shopping'));
+    expect(events.map(([e]) => e)).not.toContain('shop_finished');
+    await act(async () => press(/^Finish shop · /));
+    await act(async () => press('Finish shop'));
     await act(() => planSaved());
     expect(useToast.getState().text).toMatch(/^Shop finished\. \d+ items stay on your list\.$/);
     expect(useCurrent.getState().week!.topped).toEqual({ coconut: true });
@@ -147,7 +155,7 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     expect(screen.getByRole('heading', { name: 'This week' })).toBeTruthy();
     // Monday 14 Dec is past; Tuesday 15 Dec is today.
     expect(screen.getByRole('button', { name: 'Monday 14 Dec, Shopped' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Tuesday 15 Dec, today, Shopped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tuesday 15 Dec, today, Part shopped' })).toBeTruthy();
     expect(screen.getAllByText('Shopped').length).toBeGreaterThanOrEqual(7);
 
     // Changing one: what isn’t used goes to the next stock take, what’s needed to the top-up list.
@@ -238,7 +246,7 @@ describe('changing a day that’s been shopped for (agreed)', () => {
     await settle();
     expect(events).toContainEqual(['clear_shopped_chosen', { choice: 'clear' }]);
     expect(screen.getByRole('button', { name: /^Thursday 17 Dec: Nothing planned/ })).toBeTruthy();
-    expect(screen.getByText('2 days to plan: Thu, Mon')).toBeTruthy();
+    expect(screen.getByText('2 days to plan: Thu, Mon 21 Dec')).toBeTruthy();
     expect(usePlan.getState().week!.stock.find((s) => s.k === 'mince')).toMatchObject({ q: 500 });
     expect(usePlan.getState().week!.answers.mince).toBe('have');
     await act(async () => useToast.getState().runUndo());

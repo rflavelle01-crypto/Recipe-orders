@@ -173,11 +173,11 @@ describe('weekly list', () => {
     expect(coconut.sub).toBe('Need 1 tins · Thai green curry, carried over');
   });
 
-  test('one of each regular that is on, in the Regulars aisle, last', () => {
+  test('one of each regular that is on, in the Household items group, last', () => {
     const items = list({ regularsOn: { loo: true } });
     const groups = byAisle(items);
-    expect(groups.map((g) => g.aisle)).toEqual(['Fruit & veg', 'Meat & fish', 'Bakery', 'Dairy & eggs', 'Cupboard', 'Regulars']);
-    expect(groups.at(-1)!.items).toEqual([{ key: 'rg_loo', kind: 'regular', aisle: 'Regulars', name: 'Toilet roll', packs: 1, packLabel: '9 pack', sub: 'Regular' }]);
+    expect(groups.map((g) => g.aisle)).toEqual(['Fruit & veg', 'Meat & fish', 'Bakery', 'Dairy & eggs', 'Cupboard', 'Household items']);
+    expect(groups.at(-1)!.items).toEqual([{ key: 'rg_loo', kind: 'regular', aisle: 'Household items', name: 'Toilet roll', packs: 1, packLabel: '9 pack', sub: 'Household item' }]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { boughtFood, buyFirst, dayLabels, daysToPlan, nextDinners, recipeBook, sameFood, upcoming, type AheadPlan, type Day } from '@/domain';
+import { boughtFood, buyFirst, dayLabels, daysToPlan, nextDinners, recipeBook, sameFood, shoppedStatus, upcoming, type AheadPlan, type Day } from '@/domain';
 import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = { y: 2026, m: 12, d: 15 }; // Tuesday
@@ -35,8 +35,8 @@ test('the plan finished last wins; a day changed in the plan being made is that 
 });
 
 test('days to plan are the ones with nothing chosen, cleared shopped days too', () => {
-  expect(dayLabels(daysToPlan(days()), today)).toEqual(['Thu', 'Sun', 'Mon']);
-  expect(dayLabels(daysToPlan(days({ shopped: [], plan: null })), today)).toEqual(['today', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon']);
+  expect(dayLabels(daysToPlan(days()), today)).toEqual(['Thu', 'Sun', 'Mon 21 Dec']);
+  expect(dayLabels(daysToPlan(days({ shopped: [], plan: null })), today)).toEqual(['today', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon 21 Dec']);
 });
 
 test('Coming up: the next three dinners after today, not days without one', () => {
@@ -70,4 +70,15 @@ test('buy first: what tonight and tomorrow need, bought or not; nothing for a co
   const first = buyFirst({ days: days({ shopped: [], plan: fresh }), shopped: [], plan: fresh.days, book, pantry: {} });
   expect(first.has('halloumi')).toBe(true);
   expect(first.has('mince')).toBe(false);
+});
+
+test('Shopped only when everything’s in; Planned while nothing is', () => {
+  const fajitas = on('fajitas');
+  const all = book.fajitas!.ings.map((i) => i.k);
+  expect(shoppedStatus(fajitas, [], book)).toBe('confirmed');
+  expect(shoppedStatus(fajitas, ['tortillas'], book)).toBe('part');
+  expect(shoppedStatus(fajitas, all, book)).toBe('planned');
+  expect(shoppedStatus(on('none'), [], book)).toBe('confirmed');
+  const waiting = shop('now', '2026-12-15', [on('thai')], { missed: ['coconut'] });
+  expect(days({ shopped: [waiting] })[0]!.status).toBe('part');
 });

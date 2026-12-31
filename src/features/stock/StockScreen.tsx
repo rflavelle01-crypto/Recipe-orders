@@ -9,10 +9,7 @@ import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 
-/**
- * Stock: the stock take. On its own tab it's a quick check, of food dinners need or to use soon; from
- * Plan ahead it's step 1 and checks everything, with Back and Next (agreed).
- */
+/** Stock: everything at home. From Plan ahead it's step 1, with Back and Next (agreed). */
 export function StockScreen() {
   const stockSheet = usePlan((s) => s.stockSheet);
   const guided = usePlan((s) => s.guided);
@@ -40,7 +37,7 @@ export function StockScreen() {
                 ) : undefined
               }
             >
-              <StockStep p={p} quick={!guided} />
+              <StockStep p={p} guided={guided} />
             </Screen>
             <IngredientSearchSheet
               visible={stockSheet}

@@ -5,7 +5,7 @@ import { fetchableUrl } from './recipe-source.ts';
 /** One idea: a recipe page the app can import with "Paste a link". */
 export type Idea = { name: string; url: string; site: string; minutes: number | null; uses: string[] };
 
-export type IdeasFailure = 'nothing_found' | 'timeout' | 'unknown';
+export type IdeasFailure = 'nothing_found' | 'timeout' | 'not_set_up' | 'no_credit' | 'search_off' | 'busy' | 'unknown';
 
 export const MAX_IDEAS = 5;
 const MAX_HAVE = 20;
@@ -71,4 +71,13 @@ export function ideasFromReply(text: string, have: readonly string[]): Idea[] {
     if (out.length === MAX_IDEAS) break;
   }
   return out;
+}
+
+/** Why the Claude API refused, so the app can say what to do about it. */
+export function ideasFailure(status: number | undefined, message: string): IdeasFailure {
+  if (status === 401 || status === 403) return 'not_set_up';
+  if (/credit balance|billing/i.test(message)) return 'no_credit';
+  if (status === 400 && /web.?search/i.test(message)) return 'search_off';
+  if (status === 429 || (status !== undefined && status >= 500)) return 'busy';
+  return 'unknown';
 }

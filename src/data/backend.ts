@@ -1,3 +1,4 @@
+import type { IdeasFailure } from '@/analytics/events';
 import type { Catalogue, CurrentWeek, DayChange, ImportFailure, RawRecipe, Day, Draft, PlanWeek, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
 
 export type KitchenData = { cat: Catalogue; recipes: Recipe[] };
@@ -43,7 +44,7 @@ export type CurrentData = {
 
 /** Dinner ideas online (milestone 14): a recipe page found for what's at home. */
 export type Idea = { name: string; url: string; site: string; minutes: number | null; uses: string[] };
-export type IdeasFailure = 'nothing_found' | 'timeout' | 'unknown';
+export type { IdeasFailure };
 export class IdeasError extends Error {
   constructor(readonly reason: IdeasFailure) {
     super(reason);

@@ -1,8 +1,9 @@
 /**
  * Dinner suggestions (agreed, milestone 18): "Use it up" on Home for food close to its use-by date,
- * and two ideas while planning, one from what's at home and one from your recipes.
+ * and ideas in the dinner picker.
  */
 import { daysBetween, formatDay, fromISODate, type CalDate } from './dates';
+import { listJoin, shortName } from './format';
 import { recipeFit, stockLeft } from './picker';
 import { freeStock, stockNames, type Answers } from './stock';
 import { freedStock } from './week';
@@ -79,23 +80,6 @@ export function firstToUse(input: SuggestInput): UseItUp | null {
   return { item: soon[0]!, suggestion: null };
 }
 
-/** While planning, the dinner that needs least buying on top of what's at home. Food to use soon counts first. */
-export function stockSuggestion(input: SuggestInput): RecipeSuggestion | null {
-  const soon = new Set(dueSoon(input).map((i) => i.k));
-  const uses = (s: RecipeSuggestion) => s.have.filter((k) => soon.has(k)).length;
-  const fit = ranked(input).filter((s) => s.have.length > 0);
-  // Array.prototype.sort is stable, so ties keep the order above.
-  return fit.sort((a, b) => uses(b) - uses(a))[0] ?? null;
-}
-
-/** While planning, something else from your recipes that isn't coming up. A different one each day. */
-export function recipeIdea(input: SuggestInput, not?: string): RecipeSuggestion | null {
-  const all = ranked(input)
-    .filter((s) => s.recipe.id !== not)
-    .sort((a, b) => (a.recipe.id < b.recipe.id ? -1 : 1));
-  return all.length ? all[Math.abs(daysBetween({ y: 2026, m: 1, d: 1 }, input.today)) % all.length]! : null;
-}
-
 /** "use by today", "use by tomorrow" or "use by Thu 31 Dec". */
 export function dueText(useBy: string, today: CalDate): string {
   const n = daysBetween(today, fromISODate(useBy));
@@ -114,9 +98,9 @@ function alike(a: Recipe, b: Recipe): number {
 
 /**
  * For choosing a dinner: one like your usual week's, and one unlike them. Neither is usual or already
- * coming up. `turn` moves on to the next pair; `more` says there is one.
+ * coming up. `turn` moves on to the next pair.
  */
-export function mealIdeas(input: SuggestInput, usual: readonly Day[], turn = 0, not: ReadonlySet<string> = new Set()): { usual: MealIdea | null; fresh: MealIdea | null; more: boolean } {
+export function mealIdeas(input: SuggestInput, usual: readonly Day[], turn = 0, not: ReadonlySet<string> = new Set()): { usual: MealIdea | null; fresh: MealIdea | null } {
   const known = [...new Set(usual.map((d) => d.meal))].map((id) => (id ? input.book[id] : undefined)).filter((r): r is Recipe => !!r);
   const pool = ranked(input)
     .filter((s) => !not.has(s.recipe.id) && !known.some((k) => k.id === s.recipe.id))
@@ -135,14 +119,36 @@ export function mealIdeas(input: SuggestInput, usual: readonly Day[], turn = 0, 
     const x = list.length ? list[turn % list.length]! : null;
     return x && { recipe: x.recipe, note: x.note, like: x.like };
   };
-  return { usual: at(like), fresh: at(rest), more: like.length > 1 || rest.length > 1 };
+  return { usual: at(like), fresh: at(rest) };
 }
 
+export type DetailedIdea = RecipeSuggestion & { why: string };
+
+/** How many of each to show. */
+const IDEAS_EACH = 3;
+
 /**
- * The quick stock check (agreed): only food a dinner still to come uses, or within three days of its
- * use-by date (or past it). Planning ahead checks everything.
+ * "More ideas" in the dinner picker (agreed): dinners that share food with what's planned, then ones
+ * that use what's at home, then the rest. Each is listed once, and none that's already coming up.
  */
-export function quickCheck({ today, items, book, dinners = [] }: SuggestInput): StockSeed[] {
-  const used = new Set(dinners.flatMap((d) => book[d.meal]?.ings.map((i) => i.k) ?? []));
-  return items.filter((i) => used.has(i.k) || (!!i.useBy && daysBetween(today, fromISODate(i.useBy)) <= USE_SOON_DAYS));
+export function moreIdeas(input: SuggestInput, not: ReadonlySet<string> = new Set()): { plan: DetailedIdea[]; home: DetailedIdea[]; other: DetailedIdea[] } {
+  const { cat, book } = input;
+  const coming = [...new Set([...input.days, ...(input.dinners ?? [])].map((d) => d.meal))].map((id) => (id ? book[id] : undefined)).filter((r): r is Recipe => !!r);
+  const pool = ranked(input).filter((s) => !not.has(s.recipe.id));
+  const plan = pool
+    .map((s) => {
+      const best = coming
+        .map((c) => ({ name: c.name, keys: [...new Set(s.recipe.ings.map((i) => i.k))].filter((k) => c.ings.some((i) => i.k === k)) }))
+        .sort((a, b) => b.keys.length - a.keys.length)[0];
+      return { s, best };
+    })
+    // One thing in common, such as onions, says little.
+    .filter((x) => (x.best?.keys.length ?? 0) >= 2)
+    .sort((a, b) => b.best!.keys.length - a.best!.keys.length)
+    .slice(0, IDEAS_EACH)
+    .map(({ s, best }) => ({ ...s, why: `Shares ${listJoin(best!.keys.slice(0, 3).map((k) => shortName(cat[k]?.label ?? k)))} with ${best!.name}` }));
+  const rest = pool.filter((s) => !plan.some((x) => x.recipe.id === s.recipe.id));
+  const home = rest.filter((s) => s.have.length).slice(0, IDEAS_EACH).map((s) => ({ ...s, why: s.note }));
+  const other = rest.filter((s) => !s.have.length).slice(0, IDEAS_EACH).map((s) => ({ ...s, why: '' }));
+  return { plan, home, other };
 }

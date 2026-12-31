@@ -33,6 +33,7 @@ import {
   shoppedStatus,
   showUnused,
   stepLine,
+  spareNames,
   stockMatches,
   todayIn,
   toISODate,
@@ -46,11 +47,12 @@ import {
 } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { MealPickerSheet } from '@/features/shared/MealPickerSheet';
-import { useHouseFood } from '@/features/shared/useSuggestions';
+import { useHouseFood, useSuggestInput } from '@/features/shared/useSuggestions';
 import { useCalendar } from '@/plan/calendar';
 import { ALL_DAYS, useUpcoming } from '@/plan/days';
 import { useMove } from '@/plan/move';
 import { usePlan } from '@/plan/store';
+import { useSuggest } from '@/suggest/store';
 import { useRecipes } from '@/recipes/store';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
@@ -62,7 +64,6 @@ import { colour, font, minTarget, radius } from '@/ui/tokens';
 import { useOnFocus } from '@/ui/useOnFocus';
 
 import { MealPicker } from './MealPicker';
-import { DinnerIdeas } from './DinnerIdeas';
 import { PlanGate } from './PlanGate';
 import { useShopRows } from './ShopStep';
 import type { PlanView } from './usePlanView';
@@ -291,8 +292,6 @@ function Calendar({ p }: { p: PlanView }) {
             ))}
           </View>
 
-          <DinnerIdeas />
-
           <View style={{ gap: 8, marginTop: 8 }}>
             <Eyebrow size={13} role="heading" aria-level={2}>Household items</Eyebrow>
             <View style={{ backgroundColor: colour.surface, borderRadius: 16, overflow: 'hidden' }}>
@@ -400,6 +399,7 @@ function ConfirmedPicker({ p }: { p: PlanView }) {
   const name = FULLDAYS[weekdayIndex(date)]!;
   const current = c?.day.meal ?? null;
   const pantry = useHouseFood();
+  const input = useSuggestInput();
   const { days } = useUpcoming(ALL_DAYS);
   const at = days.find((d) => d.iso === c?.date);
   return (
@@ -415,6 +415,11 @@ function ConfirmedPicker({ p }: { p: PlanView }) {
         if (at) useMove.getState().swap(at);
       }}
       onPick={(meal) => (useMove.getState().warn(at, meal) ? closePicker() : void pick(meal))}
+      // Saved, a recipe found online asks which day it's for.
+      onIdeas={(wish) => {
+        closePicker();
+        useSuggest.getState().explore('new', 'plan', input ? spareNames(input) : [], wish);
+      }}
       onAddNew={() => {
         closePicker();
         useRecipes.getState().openAdd();

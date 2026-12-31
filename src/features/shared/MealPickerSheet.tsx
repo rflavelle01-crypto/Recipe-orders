@@ -1,14 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { NO_MEAL, noRecipeMatchPicker, NOT_DECIDED, offerNoMeal, offerNotDecided, type PickerOption } from '@/domain';
+import { track } from '@/analytics';
+import { mealIdeas, NO_MEAL, noRecipeMatchPicker, NOT_DECIDED, offerNoMeal, offerNotDecided, type MealIdea, type PickerOption } from '@/domain';
+import { usePlan } from '@/plan/store';
 import { BottomSheet } from '@/ui/BottomSheet';
+import { ChevronIcon } from '@/ui/icons';
 import { SearchField } from '@/ui/SearchField';
 import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
 
-import { SuggestedMeals } from './SuggestedMeals';
+import { MoreIdeas } from './MoreIdeas';
+import { useSuggestInput } from './useSuggestions';
+
+/** How many "From your stock" shows before a search. */
+const FROM_STOCK = 3;
 
 const tone = { muted: { color: colour.muted }, good: { color: colour.successText, fontFamily: font.semibold } };
 
@@ -45,11 +52,22 @@ export function ideasLabel(query: string): string {
 export function MealPickerSheet({ visible, title, dayName, current, options, suggested, onSwap, people, onPick, onAddNew, onIdeas, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [more, setMore] = useState(false);
-  // One from stock to start with (agreed: a shorter list); the rest are in All recipes until asked for.
+  // The best few from stock (agreed); the rest are in All recipes.
   const matches = visible && suggested ? suggested(query) : [];
-  const top = more || query.trim() ? matches : matches.slice(0, 1);
+  const top = query.trim() ? matches : matches.slice(0, FROM_STOCK);
   const free = !!onSwap;
   const topIds = new Set(top.map((o) => o.id));
+  const input = useSuggestInput();
+  const usual = usePlan((s) => s.usual);
+  // One like your usual week and one unlike it, a different pair each day.
+  const pair = visible && suggested && !query.trim() && input ? mealIdeas(input, usual, input.today.d, new Set([...topIds, ...(current ? [current] : [])])) : null;
+  const ideas: { kind: 'usual' | 'new'; option: PickerOption }[] = [];
+  const idea = (kind: 'usual' | 'new', x: MealIdea | null, note: string) => x && ideas.push({ kind, option: { id: x.recipe.id, name: x.recipe.name, time: x.recipe.time, note, tone: 'good' } });
+  if (pair) {
+    idea('usual', pair.usual, `Like ${pair.usual?.like}`);
+    idea('new', pair.fresh, 'Something new');
+  }
+  for (const x of ideas) topIds.add(x.option.id);
   const list = visible ? options(query).filter((o) => !topIds.has(o.id)) : [];
   const done = (fn: () => void) => () => {
     setQuery('');
@@ -60,10 +78,10 @@ export function MealPickerSheet({ visible, title, dayName, current, options, sug
   if (onSwap && current && !query.trim()) actions.push({ label: 'Swap with another day', onPress: onSwap });
   if (offerNoMeal(current, query)) actions.push({ label: 'No meal needed', onPress: () => onPick(NO_MEAL) });
   if (free && offerNotDecided(current, query)) actions.push({ label: 'Not decided yet', onPress: () => onPick(NOT_DECIDED) });
-  const row = (o: PickerOption) => (
+  const row = (o: PickerOption, pick = () => onPick(o.id)) => (
     <Tap
       key={o.id}
-      onPress={done(() => onPick(o.id))}
+      onPress={done(pick)}
       style={{ minHeight: 56, backgroundColor: colour.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -73,6 +91,14 @@ export function MealPickerSheet({ visible, title, dayName, current, options, sug
       <Text style={{ fontSize: 13, color: colour.muted }}>{o.time}</Text>
     </Tap>
   );
+
+  if (visible && more && input) {
+    return (
+      <BottomSheet visible title={`Ideas for ${dayName}`} onClose={done(onClose)}>
+        <MoreIdeas input={input} current={current} onPick={(id) => done(() => onPick(id))()} onIdeas={onIdeas ? (wish) => done(() => onIdeas(wish))() : undefined} onBack={() => setMore(false)} />
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet visible={visible} title={title} onClose={done(onClose)}>
@@ -97,21 +123,40 @@ export function MealPickerSheet({ visible, title, dayName, current, options, sug
             <Eyebrow size={12} role="heading" aria-level={3}>
               From your stock
             </Eyebrow>
-            {top.map(row)}
+            {top.map((o) => row(o))}
           </>
         ) : null}
-        {visible && free && !query.trim() ? <SuggestedMeals more={more} not={new Set([...topIds, ...(current ? [current] : [])])} onPick={(id) => done(() => onPick(id))()} onIdeas={onIdeas ? (wish) => done(() => onIdeas(wish))() : undefined} /> : null}
-        {visible && !more && !query.trim() && (free || matches.length > 1) ? (
-          <Tap onPress={() => setMore(true)} style={{ minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 4 }}>
-            <Text style={{ fontSize: 15, fontFamily: font.medium, color: colour.primary }}>More suggestions</Text>
+        {ideas.length ? (
+          <>
+            <Eyebrow size={12} role="heading" aria-level={3}>
+              Dinner ideas
+            </Eyebrow>
+            {ideas.map(({ kind, option }) =>
+              row(option, () => {
+                track('suggestion_added', { kind, from: 'picker' });
+                onPick(option.id);
+              }),
+            )}
+          </>
+        ) : null}
+        {suggested && !query.trim() ? (
+          <Tap
+            onPress={() => {
+              setMore(true);
+              track('ideas_opened');
+            }}
+            style={{ minHeight: 52, borderRadius: 14, backgroundColor: colour.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}
+          >
+            <Text style={{ flex: 1, fontFamily: font.medium, color: colour.primary }}>More ideas</Text>
+            <ChevronIcon size={16} color={colour.primary} />
           </Tap>
         ) : null}
-        {list.length && (top.length || (free && !query.trim())) ? (
+        {list.length && (top.length || ideas.length || (free && !query.trim())) ? (
           <Eyebrow size={12} role="heading" aria-level={3}>
             All recipes
           </Eyebrow>
         ) : null}
-        {list.map(row)}
+        {list.map((o) => row(o))}
         {query.trim() && !list.length && !top.length ? <Text style={{ fontSize: 14, color: colour.muted, paddingVertical: 4, paddingHorizontal: 2 }}>{noRecipeMatchPicker(query)}</Text> : null}
         <Tap
           onPress={done(onAddNew)}

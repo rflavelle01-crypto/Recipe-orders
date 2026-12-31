@@ -42,7 +42,7 @@ In the repo: **Settings → Secrets and variables → Actions**.
 1. Create a key in the Claude Console (console.anthropic.com → **API keys**).
 2. In Supabase: **Edge Functions → Secrets → Add new secret**, name `ANTHROPIC_API_KEY`, paste the key there.
 
-Without it, "Paste a link" still works and photo imports show "Something went wrong. Try again." The same key runs **Find ideas online** in the meal picker (milestone 14); without it that shows "We couldn’t look for ideas." Each search costs a few pence too (Claude plus up to five web searches). Each photo read costs a few pence on your Anthropic account; photos are deleted from Storage as soon as they're read.
+Without it, "Paste a link" still works and photo imports show "Something went wrong. Try again." The same key runs **Find ideas online** in the meal picker (milestone 14); if it can't run, the app says why (key missing or not accepted, no credit, or web search turned off in the Claude Console). Each search costs a few pence too (Claude plus up to three web searches). Each photo read costs a few pence on your Anthropic account; photos are deleted from Storage as soon as they're read.
 
 ### 6. Turn on GitHub Pages
 **Settings → Pages → Build and deployment → Source: GitHub Actions.**

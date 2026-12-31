@@ -100,6 +100,16 @@ test('what’s typed in the search box goes along as a wish', async () => {
   find.mockRestore();
 });
 
+test('with nothing spare and nothing typed it still searches, and says why it can’t', async () => {
+  const find = jest.fn(async (): Promise<never> => Promise.reject(new IdeasError('no_credit')));
+  setBackend({ ...demoBackend, findIdeas: find });
+  await planTab();
+  await act(async () => void useIdeas.getState().open({ ctx: 'plan', day: 1 }, 'Tuesday', [], ''));
+  expect(find).toHaveBeenCalledWith([], 'popular weeknight dinners');
+  expect(await screen.findByText('Online ideas are paused: the Claude account is out of credit.')).toBeTruthy();
+  expect(events).toContainEqual(['ideas_failed', { reason: 'no_credit' }]);
+});
+
 test('nothing found says so and can try again', async () => {
   let fail = true;
   setBackend({ ...demoBackend, findIdeas: async (have: string[], wish: string) => (fail ? Promise.reject(new IdeasError('nothing_found')) : demoBackend.findIdeas(have, wish)) });

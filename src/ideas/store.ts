@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { create } from 'zustand';
 
 import { track } from '@/analytics';
+import type { IdeasKind } from '@/analytics/events';
 import { backend } from '@/data';
 import { IdeasError, type Idea, type IdeasFailure } from '@/data/backend';
 import { useRecipes, type ReturnTo } from '@/recipes/store';
@@ -17,12 +18,13 @@ export const IDEAS_FAILED: Record<IdeasFailure, string> = {
   no_credit: 'Online ideas are paused: the Claude account is out of credit.',
   search_off: 'Online ideas need web search turned on in the Claude Console.',
   busy: 'Busy just now. Try again in a minute.',
-  unknown: 'We couldn’t look for ideas. Check your connection and try again.',
+  unknown: 'We couldn’t look for ideas. Try again.',
 };
 
 type State = {
   visible: boolean;
-  status: 'searching' | 'ready' | 'error';
+  /** choose: like a dinner, or something new. */
+  status: 'choose' | 'searching' | 'ready' | 'error';
   ideas: Idea[];
   error: string;
   /** The day the ideas are for. */
@@ -30,9 +32,19 @@ type State = {
   dayName: string;
   have: string[];
   wish: string;
+  /** What's searched for, in words, above the ideas. */
+  about: string;
+  /** Whether it started by choosing, so another choice can be offered. */
+  asked: boolean;
 };
 
 type Actions = {
+  /** Opens the sheet to choose what to look for (agreed): like a dinner, or something new. */
+  ask(rt: ReturnTo, dayName: string, have: string[]): void;
+  /** Searches for what was chosen. */
+  look(kind: 'like' | 'new', wish: string, about: string): Promise<void>;
+  /** Back to the choice. */
+  again(): void;
   /** Opens the sheet and searches for ideas using `have` (ingredient names) and an optional wish. */
   open(rt: ReturnTo, dayName: string, have: string[], wish: string): Promise<void>;
   retry(): Promise<void>;
@@ -44,15 +56,15 @@ type Actions = {
 /** Asked for when nothing's typed and nothing at home is spare: a search needs something to go on. */
 export const ANYTHING = 'popular weeknight dinners';
 
-const initial: State = { visible: false, status: 'searching', ideas: [], error: '', rt: null, dayName: '', have: [], wish: '' };
+const initial: State = { visible: false, status: 'searching', ideas: [], error: '', rt: null, dayName: '', have: [], wish: '', about: '', asked: false };
 let run = 0;
 
 export const useIdeas = create<State & Actions>((set, get) => {
-  const search = async () => {
+  const search = async (kind: IdeasKind = 'again') => {
     const mine = ++run;
     const { have, wish } = get();
     set({ status: 'searching', ideas: [], error: '' });
-    track('ideas_searched', { have: have.length, wish: !!wish });
+    track('ideas_searched', { have: have.length, wish: !!wish, kind });
     try {
       const ideas = await backend().findIdeas(have, wish || (have.length ? '' : ANYTHING));
       if (mine !== run) return;
@@ -61,7 +73,8 @@ export const useIdeas = create<State & Actions>((set, get) => {
     } catch (e) {
       if (mine !== run) return;
       const reason: IdeasFailure = e instanceof IdeasError ? e.reason : 'unknown';
-      set({ status: 'error', error: IDEAS_FAILED[reason] });
+      const code = e instanceof IdeasError ? e.code : undefined;
+      set({ status: 'error', error: reason === 'unknown' && code ? `${IDEAS_FAILED.unknown} (Error ${code})` : IDEAS_FAILED[reason] });
       track('ideas_failed', { reason });
     }
   };
@@ -70,9 +83,22 @@ export const useIdeas = create<State & Actions>((set, get) => {
     ...initial,
     async open(rt, dayName, have, wish) {
       set({ ...initial, visible: true, rt, dayName, have, wish });
-      await search();
+      await search(wish ? 'typed' : 'stock');
     },
-    retry: search,
+    ask(rt, dayName, have) {
+      run++;
+      set({ ...initial, visible: true, status: 'choose', asked: true, rt, dayName, have });
+      track('ideas_opened');
+    },
+    async look(kind, wish, about) {
+      set({ wish, about });
+      await search(kind);
+    },
+    again() {
+      run++;
+      set({ status: 'choose', ideas: [], error: '' });
+    },
+    retry: () => search(),
     choose(idea) {
       const rt = get().rt;
       if (!rt) return;

@@ -23,6 +23,8 @@ type Actions = {
   choose(c: UpcomingDay): Promise<void>;
   /** More dinners on recipe sites. One that's imported and saved comes back here to choose its day. */
   explore(kind: SuggestionKind, from: From, have: string[], wish: string): void;
+  /** The same, choosing what to look for first. */
+  ask(from: From, dayName: string, have: string[]): void;
 };
 
 export const useSuggest = create<State & Actions>((set, get) => ({
@@ -46,6 +48,11 @@ export const useSuggest = create<State & Actions>((set, get) => ({
     set({ open: null, from });
     track('suggestion_explored', { kind, from });
     void useIdeas.getState().open({ ctx: 'suggest', day: 0 }, 'your plan', have, wish);
+  },
+
+  ask(from, dayName, have) {
+    set({ open: null, from });
+    useIdeas.getState().ask({ ctx: 'suggest', day: 0 }, dayName, have);
   },
 }));
 

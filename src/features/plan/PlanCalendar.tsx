@@ -418,7 +418,9 @@ function ConfirmedPicker({ p }: { p: PlanView }) {
       // Saved, a recipe found online asks which day it's for.
       onIdeas={(wish) => {
         closePicker();
-        useSuggest.getState().explore('new', 'plan', input ? spareNames(input) : [], wish);
+        const have = input ? spareNames(input) : [];
+        if (wish) useSuggest.getState().explore('web', 'plan', have, wish);
+        else useSuggest.getState().ask('plan', name, have);
       }}
       onAddNew={() => {
         closePicker();

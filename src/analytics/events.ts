@@ -12,10 +12,12 @@ export type ShopMode = 'store' | 'online';
 export type ImportMethod = 'link' | 'photo' | 'manual';
 export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'unknown';
 
-/** use_up: Home's "Use it up". stock, idea: Plan's two. web: one found by exploring. usual, new: the dinner picker's two. */
+/** What a search for ideas online was for. again: "Try again". */
+export type IdeasKind = 'like' | 'new' | 'typed' | 'stock' | 'again';
 /** Why a search for ideas online failed. */
 export type IdeasFailure = 'nothing_found' | 'timeout' | 'not_set_up' | 'no_credit' | 'search_off' | 'busy' | 'unknown';
-export type SuggestionKind = 'use_up' | 'stock' | 'idea' | 'web' | 'usual' | 'new' | 'plan';
+/** use_up: Home's "Use it up". web: one found by searching online. */
+export type SuggestionKind = 'use_up' | 'web';
 
 type None = Record<string, never>;
 
@@ -54,14 +56,14 @@ export type EventMap = {
   clear_shopped_chosen: { choice: 'move' | 'other' | 'clear' };
   days_swapped: { from: 'swap' | 'clear'; moved: boolean };
   // Dinner ideas online (milestone 14)
-  ideas_searched: { have: number; wish: boolean };
+  ideas_searched: { have: number; wish: boolean; kind: IdeasKind };
   ideas_shown: { count: number };
   ideas_failed: { reason: IdeasFailure };
   idea_chosen: { position: number };
   // Dinner suggestions (milestone 18)
   suggestion_opened: { kind: SuggestionKind; from: 'home' | 'plan' };
-  suggestion_explored: { kind: SuggestionKind; from: 'home' | 'plan' | 'picker' };
-  suggestion_added: { kind: SuggestionKind; from: 'home' | 'plan' | 'picker' };
+  suggestion_explored: { kind: SuggestionKind; from: 'home' | 'plan' };
+  suggestion_added: { kind: SuggestionKind; from: 'home' | 'plan' };
   ideas_opened: None;
   recipe_rated: { rating: 'favourite' | 'not_again' | 'none'; from: 'tonight' | 'recipe' };
   use_by_prompt_shown: { items: number };

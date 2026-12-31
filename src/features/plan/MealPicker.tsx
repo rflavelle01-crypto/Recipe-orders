@@ -68,7 +68,9 @@ export function MealPicker({ p }: { p: PlanView }) {
       // Dinner ideas online (agreed, milestone 14), using what's at home that no dinner needs.
       onIdeas={(wish) => {
         closePicker();
-        void useIdeas.getState().open({ ctx: 'plan', day: day ?? 0 }, name, input ? spareNames(input) : [], wish);
+        const have = input ? spareNames(input) : [];
+        if (wish) void useIdeas.getState().open({ ctx: 'plan', day: day ?? 0 }, name, have, wish);
+        else useIdeas.getState().ask({ ctx: 'plan', day: day ?? 0 }, name, have);
       }}
       onClose={closePicker}
     />

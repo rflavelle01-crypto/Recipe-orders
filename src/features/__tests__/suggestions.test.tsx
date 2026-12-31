@@ -8,6 +8,7 @@ import { setBackend } from '@/data';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { addDays, formatDay, todayIn, toISODate } from '@/domain';
 import { HomeScreen } from '@/features/home/HomeScreen';
+import { IdeasSheet } from '@/features/shared/IdeasSheet';
 import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { PlanCalendar } from '@/features/plan/PlanCalendar';
 import { ShopScreen } from '@/features/shop/ShopScreen';
@@ -94,7 +95,7 @@ test('a recipe saved from an idea online asks which day', async () => {
   // Ideas are in the dinner picker now (agreed).
   expect(screen.queryByRole('heading', { name: 'Dinner ideas' })).toBeNull();
   await act(async () => {
-    useSuggest.getState().explore('new', 'plan', ['Chorizo ring'], '');
+    useSuggest.getState().explore('web', 'plan', ['Chorizo ring'], '');
     useIdeas.getState().close();
     useRecipes.getState().openAddFor({ ctx: 'suggest', day: 0 });
     useRecipes.getState().writeOwn();
@@ -127,33 +128,31 @@ test('Stock: a use-by date is set, shown and kept', async () => {
   expect(usePlan.getState().week!.stock.find((s) => s.k === 'chorizo')!.useBy).toBeUndefined();
 });
 
-test('choosing a dinner: ideas in the same list, with a detailed view and searches online', async () => {
+test('choosing a dinner: one from stock, then search for new ideas: something new, or like a dinner (agreed)', async () => {
   const find = jest.spyOn(demoBackend, 'findIdeas');
-  await show(<PlanCalendar />);
+  await show(
+    <>
+      <PlanCalendar />
+      <IdeasSheet />
+    </>,
+  );
   await act(async () => usePlan.getState().openPicker(0));
   expect(screen.getByRole('heading', { name: 'From your stock' })).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'Dinner ideas' })).toBeTruthy();
-  await press('More ideas');
-  expect(events).toContainEqual(['ideas_opened', {}]);
-  expect(screen.getByRole('heading', { name: /^Ideas for / })).toBeTruthy();
-  expect(screen.getAllByText(/^To buy: /).length).toBeGreaterThan(0);
-  await press('Back to all dinners');
-  expect(screen.getByRole('heading', { name: 'All recipes' })).toBeTruthy();
-  await press('More ideas');
-  await act(async () => press('Something new'));
-  expect(find).toHaveBeenLastCalledWith(expect.any(Array), expect.stringMatching(/^a change from /));
-  expect(events).toContainEqual(['suggestion_explored', { kind: 'new', from: 'picker' }]);
-  await act(async () => {
-    useIdeas.getState().close();
-    usePlan.getState().openPicker(0);
-  });
-  await act(async () => press(/Something new/));
-  expect(usePlan.getState().week!.days[0]!.meal).toBeTruthy();
-  expect(events).toContainEqual(['suggestion_added', { kind: 'new', from: 'picker' }]);
-  // Typing a search hides them.
-  await act(async () => usePlan.getState().openPicker(1));
-  await fireEvent.changeText(screen.getByLabelText('Search your recipes'), 'thai');
+  expect(screen.getAllByText(/^Have \d/)).toHaveLength(1);
   expect(screen.queryByRole('heading', { name: 'Dinner ideas' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'More ideas' })).toBeNull();
+  find.mockClear();
+  await act(async () => press('Search for new ideas'));
+  // Nothing's looked for until you choose.
+  expect(find).not.toHaveBeenCalled();
+  expect(events).toContainEqual(['ideas_opened', {}]);
+  await act(async () => press('Something new'));
+  expect(find).toHaveBeenLastCalledWith(expect.any(Array), expect.stringMatching(/^something new, unlike /));
+  await act(async () => press(await screen.findByRole('button', { name: 'Search for something else' }, { timeout: 4000 }).then(() => 'Search for something else')));
+  await act(async () => press('Something like Chicken fajitas'));
+  expect(find).toHaveBeenLastCalledWith(expect.any(Array), 'dinners like Chicken fajitas, but not Chicken fajitas itself');
+  expect(screen.getByText('Like Chicken fajitas')).toBeTruthy();
+  expect(events).toContainEqual(['ideas_searched', { have: expect.any(Number), wish: true, kind: 'like' }]);
 });
 
 test('Shop has no dinner ideas; what tonight and tomorrow need comes first', async () => {

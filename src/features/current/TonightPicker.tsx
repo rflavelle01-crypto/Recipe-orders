@@ -44,7 +44,9 @@ export function TonightPicker() {
       onAddNew={addNewRecipe}
       onIdeas={(wish) => {
         closePicker();
-        void useIdeas.getState().open({ ctx: 'cur', day: i }, name, input ? spareNames(input) : [], wish);
+        const have = input ? spareNames(input) : [];
+        if (wish) void useIdeas.getState().open({ ctx: 'cur', day: i }, name, have, wish);
+        else useIdeas.getState().ask({ ctx: 'cur', day: i }, name, have);
       }}
       onClose={closePicker}
     />

@@ -512,6 +512,15 @@ These replace the quick stock check, Plan's Dinner ideas and the picker's "More 
 
 Replaces the Plan ahead card above. It shows **Next date to plan** and that date ("21 Dec"): no weekday, no list or count of days, no progress bars. The date is the first with nothing planned from today on, cleared days included, however far ahead. One button, **Start planning**, begins the steps at Stock; **Continue planning** picks them up, at Plan once stock is done. Plan opens at that date's week. Finishing a shop is on Shop only.
 
+### One search for new ideas (agreed)
+
+Replaces the picker's three From your stock, its Dinner ideas and More ideas, and "Find ideas online".
+
+- **From your stock** shows one dinner, the best match.
+- **Search for new ideas** is the only other way in. It asks what to look for: **Something new** (unlike your usual week), or **something like** one of five dinners you know: favourites, then your usual week's. Nothing is searched for until you choose. **Search for something else** goes back to the choice.
+- With something typed in the picker's search it reads **Search for “halloumi” ideas** and searches for that straight away.
+- An online search makes at most two web searches. A failure it can't explain shows its code ("Error 400").
+
 ### Ratings, and use-by dates after a shop (agreed)
 
 - **How was it?** Once tonight's dinner is marked as cooked, Tonight asks: **Favourite** or **Not again**. Tapping the chosen one again clears it. It's also at the bottom of each recipe. The household shares one rating per recipe.

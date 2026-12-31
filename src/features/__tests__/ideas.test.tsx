@@ -8,6 +8,7 @@ import { IdeasError } from '@/data/backend';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { DEMO_LINK_IMPORT } from '@/data/demoImports';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
+import { onlineIdeas } from '@/ideas/ready';
 import { useIdeas } from '@/ideas/store';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -34,6 +35,7 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 let events: [string, unknown][] = [];
 let off = () => {};
 beforeEach(async () => {
+  onlineIdeas.ready = true; // off in the app for now: idea-links.test.tsx
   await AsyncStorage.clear();
   resetDemoBackend();
   setBackend(demoBackend);

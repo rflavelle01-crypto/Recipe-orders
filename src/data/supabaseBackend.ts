@@ -24,7 +24,7 @@ import {
 } from '@/domain';
 import { supabase } from '@/lib/supabase';
 
-import { IdeasError, ImportError, type Backend, type ConfirmedDay, type CurrentData, type Idea, type IdeasFailure, type PlanData } from './backend';
+import { IdeasError, ImportError, type Backend, type ConfirmedDay, type CurrentData, type Feature, type Idea, type IdeasFailure, type PlanData } from './backend';
 
 type IngredientRow = { id: string; name: string; unit: Unit; aisle: Aisle; pack_size: number; pack_label: string };
 type RecipeRow = {
@@ -203,6 +203,18 @@ export const supabaseBackend: Backend = {
     if (error || !data) throw new IdeasError(status === 504 || status === 546 ? 'timeout' : 'unknown', status ?? 'no reply');
     if (data.ideas?.length) return data.ideas;
     throw new IdeasError(data.error ?? 'nothing_found', data.code);
+  },
+
+  async requestedFeatures() {
+    const { data, error } = await supabase.from('feature_requests').select('feature');
+    if (error) throw error;
+    return data.map((r) => r.feature as Feature);
+  },
+
+  async requestFeature(feature) {
+    const { error } = await supabase.from('feature_requests').insert({ feature });
+    // 23505: asked before.
+    if (error && error.code !== '23505') throw error;
   },
 
   async importPhoto(photo) {

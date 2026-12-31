@@ -10,6 +10,8 @@ import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
 
+import { IdeaLinks } from './IdeaLinks';
+
 export const IDEAS_SEARCHING = 'Searching. This can take a minute.';
 
 /** Dinner ideas online (agreed, milestone 14): the ideas found, for one day. */
@@ -20,8 +22,10 @@ export function IdeasSheet() {
     <BottomSheet visible={visible} title={`Ideas for ${dayName}`} onClose={close}>
       <View style={{ gap: 10 }}>
         {about && status !== 'choose' ? <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{about}</Text> : null}
-        {forWhat && status !== 'choose' ? <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{`Dinners ${forWhat}.`}</Text> : null}
-        {status === 'choose' ? (
+        {forWhat && status !== 'choose' && status !== 'links' ? <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>{`Dinners ${forWhat}.`}</Text> : null}
+        {status === 'links' ? (
+          <IdeaLinks />
+        ) : status === 'choose' ? (
           <Choose />
         ) : status === 'searching' ? (
           <View role="status" style={{ gap: 12, alignItems: 'center', paddingVertical: 18 }}>

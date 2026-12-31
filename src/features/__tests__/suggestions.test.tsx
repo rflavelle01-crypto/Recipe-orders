@@ -13,6 +13,7 @@ import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { PlanCalendar } from '@/features/plan/PlanCalendar';
 import { ShopScreen } from '@/features/shop/ShopScreen';
 import { StockScreen } from '@/features/stock/StockScreen';
+import { onlineIdeas } from '@/ideas/ready';
 import { useIdeas } from '@/ideas/store';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
@@ -47,6 +48,7 @@ const due = { y: 2026, m: 12, d: 17 };
 let events: [string, unknown][] = [];
 let off = () => {};
 beforeEach(async () => {
+  onlineIdeas.ready = true; // off in the app for now: idea-links.test.tsx
   jest.useFakeTimers({ doNotFake: [...realTimers], now: TUESDAY });
   await AsyncStorage.clear();
   resetDemoBackend();

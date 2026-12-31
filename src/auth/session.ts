@@ -16,7 +16,7 @@ type SessionState = {
   householdId: string | null;
   error: string;
   start(): () => void;
-  sendLink(email: string): Promise<{ ok: true } | { ok: false; message: string }>;
+  sendLink(email: string): Promise<{ ok: true } | { ok: false; message: string; notInvited?: boolean }>;
   exchange(code: string): Promise<boolean>;
   signOut(): Promise<void>;
   /** Re-run ensure_household, e.g. after leaving a shared planner. */
@@ -28,6 +28,9 @@ export const redirectTo = () => {
   const base = process.env.EXPO_PUBLIC_APP_URL;
   return base ? `${base.replace(/\/$/, '')}/auth/callback` : Linking.createURL('/auth/callback');
 };
+
+export const NOT_INVITED = 'That email doesn’t have an account, and new ones need an invite link. Ask someone who uses the planner to send you one.';
+export const INVITE_NOT_LIVE = 'That invite link no longer works. Ask for a new one.';
 
 const HOUSEHOLD = 'household-v1';
 
@@ -97,7 +100,10 @@ export const useSession = create<SessionState>((set, get) => {
       return () => data.subscription.unsubscribe();
     },
     async sendLink(email) {
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
+      // A new account needs an invite (agreed): the link's token goes along, and the database checks it.
+      const invite = await pendingInvite.get();
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), ...(invite ? { data: { invite } } : {}) } });
+      if (error && /signup_not_invited|saving new user/i.test(error.message)) return { ok: false, message: invite ? INVITE_NOT_LIVE : NOT_INVITED, notInvited: true };
       if (error) return { ok: false, message: error.status === 429 ? 'Too many tries. Wait a minute, then send the link again.' : 'We couldn’t send the link. Check the address and try again.' };
       return { ok: true };
     },

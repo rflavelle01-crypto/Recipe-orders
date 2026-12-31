@@ -27,6 +27,7 @@ export const IMPORT_FAILED = {
   no_recipe_found: 'We couldn’t find a recipe on that page. Try another link, or write it in yourself.',
   unreadable_photo: 'We couldn’t read a recipe in that photo. Try again with the page flat and in good light.',
   timeout: 'That took too long. Try again.',
+  daily_limit: 'You’ve used today’s 10 photo imports. Try again tomorrow, or write it in yourself.',
   unknown: 'Something went wrong. Try again.',
 } as const;
 

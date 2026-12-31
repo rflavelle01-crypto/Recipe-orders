@@ -5,7 +5,7 @@ import { fetchableUrl } from './recipe-source.ts';
 /** One idea: a recipe page the app can import with "Paste a link". */
 export type Idea = { name: string; url: string; site: string; minutes: number | null; uses: string[] };
 
-export type IdeasFailure = 'nothing_found' | 'timeout' | 'not_set_up' | 'no_credit' | 'search_off' | 'busy' | 'unknown';
+export type IdeasFailure = 'nothing_found' | 'timeout' | 'not_set_up' | 'no_credit' | 'search_off' | 'busy' | 'daily_limit' | 'unknown';
 
 export const MAX_IDEAS = 5;
 const MAX_HAVE = 20;

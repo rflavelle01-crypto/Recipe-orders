@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
+import { track } from '@/analytics';
 import { useSession } from '@/auth/session';
 import { pendingInvite } from '@/household/invite';
 import { ActionBar } from '@/ui/ActionBar';
@@ -32,7 +33,10 @@ export function SignInScreen() {
     const res = await sendLink(e);
     setBusy(false);
     if (res.ok) setSentTo(e);
-    else setError(res.message);
+    else {
+      setError(res.message);
+      if (res.notInvited) track('sign_up_refused');
+    }
   }
 
   if (sentTo) {
@@ -55,7 +59,7 @@ export function SignInScreen() {
     >
       <View style={{ gap: 8 }}>
         <Text style={{ color: colour.muted, lineHeight: 21 }}>
-          {joining ? 'Sign in to join the planner you were invited to. We’ll email you a link. No password needed.' : 'We’ll email you a link to sign in. No password needed.'}
+          {joining ? 'Sign in to join the planner you were invited to. We’ll email you a link. No password needed.' : 'We’ll email you a link to sign in. No password needed. New here? Open your invite link first.'}
         </Text>
         <Text nativeID="email-label" style={{ fontFamily: font.semibold, fontSize: 14, marginTop: 8 }}>Email address</Text>
         <TextInput

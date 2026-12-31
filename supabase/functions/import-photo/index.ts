@@ -6,6 +6,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.22.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 
+import { takeAllowance } from '../_shared/allowance.ts';
 import { cors, fail, json, ok } from '../_shared/http.ts';
 import { PHOTO_PROMPT, PHOTO_SCHEMA, recipeFromPhotoReply } from '../_shared/recipe-source.ts';
 
@@ -38,6 +39,8 @@ Deno.serve(async (req) => {
     const { data: file, error } = await supabase.storage.from(BUCKET).download(path);
     if (error || !file) return fail('unknown');
     if (file.size > MAX_BYTES) return fail('unreadable_photo');
+    const allowed = await takeAllowance(req, 'photo');
+    if (allowed !== 'ok') return fail(allowed === 'used' ? 'daily_limit' : 'unknown');
     const data = encodeBase64(new Uint8Array(await file.arrayBuffer()));
 
     const reply = await anthropic.beta.messages.create({

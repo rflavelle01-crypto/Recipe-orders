@@ -3,6 +3,7 @@
 // Needs a signed-in user (the gateway checks the JWT). Only ingredient names are sent.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.22.0';
 
+import { takeAllowance } from '../_shared/allowance.ts';
 import { cors, json } from '../_shared/http.ts';
 import { ideasFailure, ideasFromReply, ideasInput, ideasPrompt, type IdeasFailure } from '../_shared/ideas.ts';
 
@@ -31,6 +32,8 @@ Deno.serve(async (req) => {
   }
   if (!input) return fail('unknown');
   if (!KEY) return fail('not_set_up');
+  const allowed = await takeAllowance(req, 'ideas');
+  if (allowed !== 'ok') return fail(allowed === 'used' ? 'daily_limit' : 'unknown');
   const signal = AbortSignal.timeout(TIME_LIMIT_MS);
 
   try {

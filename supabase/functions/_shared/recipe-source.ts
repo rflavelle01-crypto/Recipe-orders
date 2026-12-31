@@ -27,7 +27,7 @@ export type RawRecipe = {
   url?: string;
 };
 
-export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'unknown';
+export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'daily_limit' | 'unknown';
 
 // ---------------------------------------------------------------------------
 // Links: the page's schema.org Recipe (JSON-LD)

@@ -7,7 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 
 import { takeAllowance } from '../_shared/allowance.ts';
-import { cors, fail, json, ok } from '../_shared/http.ts';
+import { cors, fail, json, ok, whileWorking } from '../_shared/http.ts';
 import { PHOTO_PROMPT, PHOTO_SCHEMA, recipeFromPhotoReply } from '../_shared/recipe-source.ts';
 
 const BUCKET = 'recipe-photos';
@@ -17,9 +17,13 @@ const TYPES: Record<string, 'image/jpeg' | 'image/png' | 'image/webp'> = { jpg: 
 // Reads ANTHROPIC_API_KEY (a Supabase secret). ANTHROPIC_BASE_URL is only set for local tests.
 const anthropic = new Anthropic({ timeout: 90_000, maxRetries: 1 });
 
-Deno.serve(async (req) => {
+Deno.serve((req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'unknown' }, 405);
+  return whileWorking(handle(req));
+});
+
+async function handle(req: Request): Promise<Response> {
   let path: unknown;
   try {
     path = (await req.json())?.path;
@@ -80,4 +84,4 @@ Deno.serve(async (req) => {
     // The photo is only needed while it's read.
     await supabase.storage.from(BUCKET).remove([path]).catch(() => undefined);
   }
-});
+}

@@ -23,13 +23,15 @@ import {
 } from '@/domain';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
-import type { Backend, ConfirmedDay, CurrentData, PlanData } from './backend';
+import type { Backend, ConfirmedDay, CurrentData, Feature, PlanData } from './backend';
 import { DEMO_LINK_IMPORT, DEMO_PHOTO_IMPORT } from './demoImports';
 
 /** Preview mode: the prototype's sample recipes, kept on this device. */
 const KEY = 'preview-recipes-v1';
 const PLAN_KEY = 'preview-plan-v1';
 const WEEKS_KEY = 'preview-weeks-v1';
+
+const requests = new Set<Feature>();
 
 async function read(): Promise<Recipe[]> {
   try {
@@ -229,6 +231,12 @@ export const demoBackend: Backend = {
       { name: 'Quick bean chilli', url: 'https://example.com/recipes/bean-chilli', site: 'example.com', minutes: 30, uses: [] },
     ];
   },
+  async requestedFeatures() {
+    return [...requests];
+  },
+  async requestFeature(feature) {
+    requests.add(feature);
+  },
   async importPhoto() {
     await wait(1300);
     return DEMO_PHOTO_IMPORT;
@@ -363,4 +371,5 @@ export function resetDemoBackend() {
   plan = null;
   weeks = null;
   setup = null;
+  requests.clear();
 }

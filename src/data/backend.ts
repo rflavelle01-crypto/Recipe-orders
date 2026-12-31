@@ -55,6 +55,9 @@ export class IdeasError extends Error {
   }
 }
 
+/** Coming soon, and can be asked for. */
+export type Feature = 'online_ideas';
+
 /** Where the household's data lives: Supabase, or local sample data in preview mode. */
 export interface Backend {
   loadKitchen(): Promise<KitchenData>;
@@ -67,6 +70,10 @@ export interface Backend {
   importLink(url: string): Promise<RawRecipe>;
   /** Dinner ideas online: recipe pages using what's at home (ingredient names only), or an IdeasError. */
   findIdeas(have: string[], wish: string): Promise<Idea[]>;
+  /** What you've asked for that's coming soon. */
+  requestedFeatures(): Promise<Feature[]>;
+  /** Asks for it. Asking twice is fine. */
+  requestFeature(feature: Feature): Promise<void>;
   /** "Photo of a cookbook page": the recipe read from it, or an ImportError. The photo isn't kept. */
   importPhoto(photo: Photo): Promise<RawRecipe>;
 

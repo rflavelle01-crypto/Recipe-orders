@@ -54,9 +54,11 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, web; `from`: home, plan |
 | | `suggestion_explored` | `kind`, `from` ("Explore…" tapped) |
 | | `suggestion_added` | `kind`, `from` (put on a day) |
-| | `ideas_opened` | ("Search for new ideas" in the dinner picker, with nothing typed) |
+| | `ideas_opened` | (the ideas sheet, from the dinner picker or Use it up) |
 | | `use_by_set` | `set`: a date, or cleared |
-| Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: asked for something or not, `kind`: like, new, typed, stock, again |
+| | `ideas_site_opened` | `site`: google, bbc_good_food |
+| | `feature_requested` | `feature`: online_ideas (coming soon) |
+| Dinner ideas online (milestone 14, off for now) | `ideas_searched` | `have`: count of ingredient names, `wish`: asked for something or not, `kind`: like, new, typed, stock, again |
 | | `ideas_shown` | `count` |
 | | `ideas_failed` | `reason`: nothing_found, timeout, not_set_up, no_credit, search_off, busy, daily_limit, unknown |
 | | `idea_chosen` | `position` in the list |

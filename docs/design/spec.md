@@ -521,6 +521,15 @@ Replaces the picker's three From your stock, its Dinner ideas and More ideas, an
 - With something typed in the picker's search it reads **Search for “halloumi” ideas** and searches for that straight away.
 - An online search makes at most two web searches. A failure it can't explain shows its code ("Error 400") or where it happened ("Error no reply"). The server sends data every five seconds while it searches or reads a photo, so a phone doesn't give up waiting.
 
+### Ideas from other sites, while online ideas are coming soon (agreed)
+
+The app's own online search is switched off (`src/ideas/ready.ts`) because each search costs money. The two sections it comes from still describe how it works when it's on.
+
+- **Search for new ideas**, **Search for “halloumi” ideas** and **Explore other ideas** open one sheet with a search box. It starts with what was typed, or the two foods there's most of at home. **Something new** and **Like Chicken fajitas** (up to three dinners) fill it in.
+- **Google** and **BBC Good Food** open their results in a new tab. Nothing is sent until one is tapped, and only the words in the box go.
+- "Found one? Copy its link and come back." **Paste a recipe link** opens Import from a link; once saved, the recipe goes on that day.
+- **Ideas picked for you: Coming soon**, with **Request**. A request is kept once per person in `feature_requests`; then it says "You’ve asked for this."
+
 ### Invite-only, with a daily limit (agreed)
 
 - **New accounts need an invite.** The database refuses any new account that doesn't come with a live invite link or an email on the `allowed_signups` list, which is kept by hand. A link allows up to three new accounts, so a mistyped address doesn't use it up; it still joins only one person. People with an account sign in as before.

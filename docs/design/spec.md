@@ -508,6 +508,10 @@ These replace the quick stock check, Plan's Dinner ideas and the picker's "More 
 - **More ideas** opens a detailed list for that day: **Goes with your plan** (shares two or more ingredients with a planned dinner), **Uses what you have** and **Something different**, up to three of each, with what's at home and what to buy. Then three searches of recipe sites.
 - **Online ideas** say why they can't run, and stop before the server's time limit.
 
+### Plan ahead shows one date (agreed)
+
+Replaces the Plan ahead card above. It shows **Next date to plan** and that date ("21 Dec"): no weekday, no list or count of days, no progress bars. The date is the first with nothing planned from today on, cleared days included, however far ahead. One button, **Start planning**, begins the steps at Stock; **Continue planning** picks them up, at Plan once stock is done. Plan opens at that date's week. Finishing a shop is on Shop only.
+
 ### Ratings, and use-by dates after a shop (agreed)
 
 - **How was it?** Once tonight's dinner is marked as cooked, Tonight asks: **Favourite** or **Not again**. Tapping the chosen one again clears it. It's also at the bottom of each recipe. The household shares one rating per recipe.

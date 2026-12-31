@@ -9,6 +9,7 @@ import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { TonightPicker } from '@/features/current/TonightPicker';
 import { MoveSheet } from '@/features/shared/MoveSheet';
 import { PlanCalendar } from '@/features/plan/PlanCalendar';
+import { UseBySheet } from '@/features/plan/UseBySheet';
 import { useCalendar } from '@/plan/calendar';
 import { swapDates } from '@/plan/days';
 import { addDays, fromISODate, houseFood, planNeeds, recipeBook, shoppedNeeds, stockItems, toISODate } from '@/domain';
@@ -138,6 +139,29 @@ describe('the Plan calendar (agreed, milestone 12)', () => {
     for (const r of usePlan.getState().regulars) if (usePlan.getState().week!.regularsOn[r.k]) await act(async () => usePlan.getState().toggleRegular(r.k));
     await act(async () => press('Done'));
     expect(events).toContainEqual(['planning_done', {}]);
+  });
+
+  test('after a shop, use-by dates are offered for fresh food left over, and can be skipped (agreed)', async () => {
+    await daysStep();
+    await act(async () => {
+      usePlan.getState().openPicker(0);
+      usePlan.getState().pick('thai');
+    });
+    await act(async () => press(/^Next: shop · /));
+    for (const i of recipeBook(useRecipes.getState().recipes).thai!.ings) await act(async () => usePlan.getState().tick(i.k));
+    await act(async () => usePlan.getState().finish());
+    const asked = usePlan.getState().askUseBy;
+    expect(asked).toContain('pepper');
+    expect(asked).not.toContain('rice'); // keeps
+    expect(events).toContainEqual(['use_by_prompt_shown', { items: asked.length }]);
+    await wrap(<UseBySheet />);
+    expect(screen.getByRole('button', { name: 'Skip' })).toBeTruthy();
+    await act(async () => press(/^Mixed peppers/));
+    await act(async () => press('Tomorrow'));
+    expect(usePlan.getState().week!.stock.find((s) => s.k === 'pepper')!.useBy).toBe('2026-12-16');
+    await act(async () => press('Done'));
+    expect(events).toContainEqual(['use_by_prompt_closed', { items: asked.length, dated: 1 }]);
+    expect(usePlan.getState().askUseBy).toEqual([]);
   });
 
   test('ticking something a shopped dinner was missing is enough to finish', async () => {

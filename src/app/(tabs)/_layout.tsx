@@ -9,6 +9,7 @@ import { planDotNote } from '@/domain';
 import { useCurrent } from '@/current/store';
 import { TonightPicker } from '@/features/current/TonightPicker';
 import { useShopNeeds } from '@/features/current/useCurrentView';
+import { UseBySheet } from '@/features/plan/UseBySheet';
 import { MoveSheet } from '@/features/shared/MoveSheet';
 import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
@@ -87,6 +88,7 @@ export default function TabsLayout() {
       <IdeasSheet />
       <SuggestSheet />
       <MoveSheet />
+      <UseBySheet />
       <ConsentBanner />
     </>
   );

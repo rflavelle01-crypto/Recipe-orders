@@ -208,6 +208,12 @@ export const demoBackend: Backend = {
     return saved;
   },
 
+  async setRating(id, rating) {
+    cache ??= await read();
+    cache = cache.map((r) => (r.id === id ? { ...r, rating } : r));
+    await write(cache);
+  },
+
   // The preview imports the prototype's sample recipes, after the prototype's pauses.
   async importLink() {
     await wait(900);

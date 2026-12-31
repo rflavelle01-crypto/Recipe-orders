@@ -33,6 +33,7 @@ import {
   type Catalogue,
   type Draft,
   type ImportMethod,
+  type Rating,
   type RawRecipe,
   type Recipe,
 } from '@/domain';
@@ -111,6 +112,8 @@ type Actions = {
   moveStep(index: number, direction: 1 | -1): void;
   removeStep(index: number): void;
   save(): Promise<boolean>;
+  /** Favourite or Not again; the same one again clears it. */
+  rate(id: string, rating: Rating, from: 'tonight' | 'recipe'): Promise<void>;
   discard(): void;
   closeSheet(): void;
   unsavedSave(): Promise<void>;
@@ -312,6 +315,24 @@ export const useRecipes = create<State & Actions>((set, get) => {
     editStep: (i, text) => edit((d) => editStep(d, i, text)),
     moveStep: (i, dir) => edit((d) => moveStep(d, i, dir)),
     removeStep: (i) => edit((d) => removeStep(d, i)),
+
+    async rate(id, rating, from) {
+      const before = get().recipes.find((r) => r.id === id);
+      if (!before) return;
+      const next = before.rating === rating ? null : rating;
+      const put = (to: Rating | null | undefined) => {
+        const d = get().draft;
+        set({ recipes: get().recipes.map((r) => (r.id === id ? { ...r, rating: to } : r)), ...(d?.id === id ? { draft: { ...d, rating: to } } : {}) });
+      };
+      put(next);
+      try {
+        await backend().setRating(id, next);
+        track('recipe_rated', { rating: next ?? 'none', from });
+      } catch {
+        put(before.rating);
+        showToast(SAVE_FAILED);
+      }
+    },
 
     async save() {
       const d = get().draft;

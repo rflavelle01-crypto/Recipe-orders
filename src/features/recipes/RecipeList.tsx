@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useRecipes } from '@/recipes/store';
-import { noRecipeMatch, recipeBook, recipesEyebrow, recipeSub, searchRecipes, weekUse } from '@/domain';
+import { noRecipeMatch, RATING_LABEL, recipeBook, recipesEyebrow, recipeSub, searchRecipes, weekUse } from '@/domain';
 import { usePlan } from '@/plan/store';
 import { Header } from '@/ui/Header';
 import { ChevronIcon } from '@/ui/icons';
@@ -48,6 +48,7 @@ export function RecipeList() {
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={{ fontFamily: font.semibold }}>{r.name}</Text>
                       <Text style={{ fontSize: 13, color: colour.muted }}>{recipeSub(r)}</Text>
+                      {r.rating ? <Text style={{ fontSize: 13, fontFamily: font.semibold, color: r.rating === 'favourite' ? colour.successText : colour.muted }}>{RATING_LABEL[r.rating]}</Text> : null}
                     </View>
                     {tag ? (
                       <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.successText, backgroundColor: colour.successTint, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 10 }}>{tag}</Text>

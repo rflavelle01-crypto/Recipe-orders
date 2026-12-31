@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { track } from '@/analytics';
 import type { SuggestionKind } from '@/analytics/events';
-import { listJoin, moreIdeas, NO_MEAL, type DetailedIdea, type SuggestInput } from '@/domain';
+import { listJoin, moreIdeas, NO_MEAL, RATING_LABEL, type DetailedIdea, type SuggestInput } from '@/domain';
 import { usePlan } from '@/plan/store';
 import { SheetButton } from '@/ui/SheetButton';
 import { Tap } from '@/ui/Tap';
@@ -61,6 +61,7 @@ export function MoreIdeas({ input, current, onPick, onIdeas, onBack }: Props) {
                   <Text style={{ flex: 1, fontFamily: font.semibold }}>{x.recipe.name}</Text>
                   <Text style={{ fontSize: 13, color: colour.muted }}>{x.recipe.time}</Text>
                 </View>
+                {x.recipe.rating ? <Text style={{ fontSize: 13, fontFamily: font.semibold, color: colour.successText }}>{RATING_LABEL[x.recipe.rating]}</Text> : null}
                 {kind === 'plan' ? <Text style={{ fontSize: 14, lineHeight: 19, fontFamily: font.semibold, color: colour.successText }}>{x.why}</Text> : null}
                 {x.have.length ? <Text style={{ fontSize: 14, lineHeight: 19 }}>{`At home: ${names(x.have)}`}</Text> : null}
                 <Text style={{ fontSize: 14, lineHeight: 19, color: colour.muted }}>{x.missing.length ? `To buy: ${names(x.missing)}` : 'Nothing to buy'}</Text>

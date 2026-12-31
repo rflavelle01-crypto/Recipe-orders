@@ -1,8 +1,10 @@
 /** Recipe list rows and the usual week. */
 import { DAYS } from './dates';
 import { plural } from './format';
-import type { Day, Recipe, RecipeBook } from './types';
+import type { Day, Rating, Recipe, RecipeBook } from './types';
 import { dinnerOf, NO_MEAL } from './week';
+
+export const RATING_LABEL: Record<Rating, string> = { favourite: 'Favourite', not_again: 'Not again' };
 
 /** "25 min · makes 2 · 6 ingredients" */
 export function recipeSub(r: Recipe): string {

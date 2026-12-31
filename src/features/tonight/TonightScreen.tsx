@@ -7,6 +7,7 @@ import { LoadFailed } from '@/features/current/LoadFailed';
 import { cleanSteps, formatLong, plural, todayIn, tonightMissingLine, tonightName } from '@/domain';
 import { usePlan } from '@/plan/store';
 import { useCurrentView } from '@/features/current/useCurrentView';
+import { RatingRow } from '@/features/shared/RatingRow';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { ActionBar } from '@/ui/ActionBar';
@@ -56,6 +57,7 @@ export function TonightScreen() {
               <Text style={tag}>{`For ${plural(t.serves, 'person', 'people')}`}</Text>
               {cooked ? <Text style={[tag, { backgroundColor: colour.successTint, borderColor: colour.successTint, color: colour.successText, fontFamily: font.semibold }]}>Cooked</Text> : null}
             </View>
+            {cooked ? <RatingRow id={t.recipe.id} title="How was it?" from="tonight" /> : null}
             {t.missing.length ? (
               <Text role="status" style={{ backgroundColor: colour.errorTint, color: colour.error, borderRadius: 14, overflow: 'hidden', paddingVertical: 12, paddingHorizontal: 14, fontSize: 14, lineHeight: 20 }}>
                 {tonightMissingLine(t.missing)}

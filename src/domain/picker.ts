@@ -1,6 +1,6 @@
 /** The meal picker: which recipes it offers, in what order, with what note. */
 import { listJoin, plural, shortName } from './format';
-import type { Catalogue, Day, Pantry, Recipe, RecipeBook } from './types';
+import type { Catalogue, Day, Pantry, Rating, Recipe, RecipeBook } from './types';
 import { dayNeeds, NO_MEAL } from './week';
 
 /**
@@ -16,6 +16,7 @@ export type PickerOption = {
   note: string;
   /** muted: the cooking time; good: uses what you've got. */
   tone: 'muted' | 'good';
+  rating?: Rating | null;
 };
 
 export type PickerInput = {
@@ -28,6 +29,11 @@ export type PickerInput = {
   /** For `plan`: stock marked Have that no planned dinner uses yet. */
   unused?: ReadonlySet<string>;
 };
+
+/** Favourites first and "not again" last, when sorting. */
+const first = (r: { rating?: Rating | null }) => (r.rating === 'favourite' ? 0 : 1);
+const last = (r: { rating?: Rating | null }) => (r.rating === 'not_again' ? 1 : 0);
+export { first as favouriteFirst };
 
 export function pickerOptions({ recipes, cat, mode, current, query = '', unused = new Set() }: PickerInput): PickerOption[] {
   const q = query.trim().toLowerCase();
@@ -45,10 +51,10 @@ export function pickerOptions({ recipes, cat, mode, current, query = '', unused 
           sortKey = -uses.length;
         }
       }
-      return { sortKey, option: { id: m.id, name: m.name, time: m.time, note, tone } };
+      return { sortKey, option: { id: m.id, name: m.name, time: m.time, note, tone, ...(m.rating ? { rating: m.rating } : {}) } };
     });
   // Array.prototype.sort is stable, so ties keep recipe order.
-  return rows.sort((a, b) => a.sortKey - b.sortKey).map((r) => r.option);
+  return rows.sort((a, b) => last(a.option) - last(b.option) || a.sortKey - b.sortKey || first(a.option) - first(b.option)).map((r) => r.option);
 }
 
 /** "No meal needed" is offered unless it's already set, and only when it matches the search. */
@@ -110,11 +116,11 @@ export function stockMatches({ recipes, cat, book, pantry, days, day, current, q
   const left = stockLeft(pantry, days, book, day);
   const q = query.trim().toLowerCase();
   const rows = recipes
-    .filter((m) => m.id !== current && (!q || m.name.toLowerCase().includes(q)) && m.ings.length)
+    .filter((m) => m.id !== current && m.rating !== 'not_again' && (!q || m.name.toLowerCase().includes(q)) && m.ings.length)
     .map((m) => {
       const { have, missing, note } = recipeFit(m, left, cat);
-      return { have: have.length, missing: missing.length, option: { id: m.id, name: m.name, time: m.time, note, tone: 'good' as const } };
+      return { have: have.length, missing: missing.length, option: { id: m.id, name: m.name, time: m.time, note, tone: 'good' as const, ...(m.rating ? { rating: m.rating } : {}) } };
     })
     .filter((r) => r.have > 0 && r.have * 2 >= r.have + r.missing);
-  return rows.sort((a, b) => a.missing - b.missing || b.have - a.have).map((r) => r.option);
+  return rows.sort((a, b) => a.missing - b.missing || first(a.option) - first(b.option) || b.have - a.have).map((r) => r.option);
 }

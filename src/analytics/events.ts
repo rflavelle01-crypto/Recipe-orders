@@ -63,6 +63,9 @@ export type EventMap = {
   suggestion_explored: { kind: SuggestionKind; from: 'home' | 'plan' | 'picker' };
   suggestion_added: { kind: SuggestionKind; from: 'home' | 'plan' | 'picker' };
   ideas_opened: None;
+  recipe_rated: { rating: 'favourite' | 'not_again' | 'none'; from: 'tonight' | 'recipe' };
+  use_by_prompt_shown: { items: number };
+  use_by_prompt_closed: { items: number; dated: number };
   use_by_set: { set: boolean };
   // Live stock and Cooked (milestone 13)
   stock_qty_changed: { up: boolean };

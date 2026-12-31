@@ -508,6 +508,13 @@ These replace the quick stock check, Plan's Dinner ideas and the picker's "More 
 - **More ideas** opens a detailed list for that day: **Goes with your plan** (shares two or more ingredients with a planned dinner), **Uses what you have** and **Something different**, up to three of each, with what's at home and what to buy. Then three searches of recipe sites.
 - **Online ideas** say why they can't run, and stop before the server's time limit.
 
+### Ratings, and use-by dates after a shop (agreed)
+
+- **How was it?** Once tonight's dinner is marked as cooked, Tonight asks: **Favourite** or **Not again**. Tapping the chosen one again clears it. It's also at the bottom of each recipe. The household shares one rating per recipe.
+- **Favourites** are labelled and come first among equals in suggestions and the recipe list of the dinner picker. **Not again** is never suggested; it stays at the bottom of All recipes, labelled, and can still be chosen.
+- **Use-by dates are always optional.** After finishing a shop, "Add use-by dates?" lists fresh food (fruit and veg, meat and fish, dairy and eggs) just bought that the dinners won't use up. **Skip** closes it; it isn't shown when there's none.
+- Leftovers as another day's dinner: parked.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.

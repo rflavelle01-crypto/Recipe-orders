@@ -2,6 +2,7 @@ import { TextInput, View } from 'react-native';
 
 import { useRecipes } from '@/recipes/store';
 import { baseLabel, draftName, editorEyebrow, formatQty, ingredientCount, unmatchedLine } from '@/domain';
+import { RatingRow } from '@/features/shared/RatingRow';
 import { ActionBar } from '@/ui/ActionBar';
 import { Header } from '@/ui/Header';
 import { DownIcon, PlusIcon, TrashIcon, UpIcon } from '@/ui/icons';
@@ -89,6 +90,7 @@ export function RecipeEditor() {
         </Tap>
 
         <MethodSteps />
+        {d.id ? <RatingRow id={d.id} title="Rating" from="recipe" /> : null}
       </View>
     </Screen>
   );

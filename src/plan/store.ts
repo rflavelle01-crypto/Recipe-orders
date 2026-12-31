@@ -22,6 +22,7 @@ import {
   FULLDAYS,
   goToStep,
   isKept,
+  freshLeft,
   leftoverStock,
   MAX_PLAN_DAYS,
   MIN_PLAN_DAYS,
@@ -75,6 +76,8 @@ type State = {
   /** Planning ahead from Home, step by step (milestone 17). */
   guided: boolean;
   /** The "Add to stock take" sheet. */
+  /** Fresh food left over from the shop just finished, to offer use-by dates for. */
+  askUseBy: string[];
   stockSheet: boolean;
   /** Who handed the shop over, and who finished it (user ids). */
   handover: Handover;
@@ -106,6 +109,8 @@ type Actions = {
   setQty(k: string, q: number): void;
   /** Its use-by date (ISO), or null for none (milestone 18). */
   setUseBy(k: string, useBy: string | null): void;
+  /** Skip or Done on the use-by dates asked for after a shop. */
+  closeUseBy(): void;
   openStockSheet(): void;
   closeStockSheet(): void;
   addStock(k: string): void;
@@ -140,6 +145,7 @@ const initial: State = {
   dating: false,
   guided: false,
   stockSheet: false,
+  askUseBy: [],
   handover: { by: null, doneBy: null },
 };
 
@@ -413,6 +419,14 @@ export const usePlan = create<State & Actions>((set, get) => {
       track('stock_qty_changed', { up: q > before });
     },
 
+    closeUseBy() {
+      const asked = get().askUseBy;
+      if (!asked.length) return;
+      const stock = get().week?.stock ?? [];
+      track('use_by_prompt_closed', { items: asked.length, dated: asked.filter((k) => stock.find((s) => s.k === k)?.useBy).length });
+      set({ askUseBy: [] });
+    },
+
     setUseBy(k, useBy) {
       const w = week();
       setWeek(setStockUseBy(w.stock, w.extra, k, useBy));
@@ -567,7 +581,14 @@ export const usePlan = create<State & Actions>((set, get) => {
       router.navigate('/');
       showToast(toast);
       set({ finishing: false, guided: false });
+      const fresh = freshLeft(stock, w.ticked, k.cat);
       await Promise.all([get().load(true), useCurrent.getState().load(true)]);
+      // Optional (agreed): dates for the fresh food left over.
+      const ask = fresh.filter((key) => get().week?.stock.some((s) => s.k === key));
+      if (ask.length) {
+        set({ askUseBy: ask });
+        track('use_by_prompt_shown', { items: ask.length });
+      }
       // A household item added for this shop alone and not got: on the next list too.
       for (const r of extras) if (!week().regularsOn[r.k]) get().toggleRegular(r.k);
     },

@@ -17,6 +17,8 @@ export type RecipeIngredient = { k: string; q: number };
 
 export type RecipeSource = 'house' | 'imported' | 'cookbook';
 
+export type Rating = 'favourite' | 'not_again';
+
 export type Recipe = {
   id: string;
   name: string;
@@ -25,6 +27,8 @@ export type Recipe = {
   source: RecipeSource;
   ings: RecipeIngredient[];
   steps: string[];
+  /** The household's verdict (agreed): favourites are suggested first, "not again" never is. */
+  rating?: Rating | null;
 };
 
 /** What a day's meal is: a recipe id, 'none' for "No meal needed", or null when empty. */

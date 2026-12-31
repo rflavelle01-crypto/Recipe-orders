@@ -63,6 +63,9 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Live stock and Cooked (milestone 13) | `stock_qty_changed` | `up`: more or less than before |
 | | `dinner_cooked` | `weekday` |
 | | `dinner_uncooked` | `weekday` (Undo) |
+| Ratings and use-by dates | `recipe_rated` | `rating`: favourite, not_again, none; `from`: tonight, recipe |
+| | `use_by_prompt_shown` | `items`: fresh food left over after a shop |
+| | `use_by_prompt_closed` | `items`, `dated`: how many were given a date |
 | My setup (milestone 12) | `household_item_saved` | `is_new`, `on` |
 | | `household_item_deleted` | |
 | | `usual_day_set` | `weekday`: 0–6, `cleared` |

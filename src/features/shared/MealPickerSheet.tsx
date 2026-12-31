@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { track } from '@/analytics';
-import { mealIdeas, NO_MEAL, noRecipeMatchPicker, NOT_DECIDED, offerNoMeal, offerNotDecided, type MealIdea, type PickerOption } from '@/domain';
+import { mealIdeas, NO_MEAL, noRecipeMatchPicker, NOT_DECIDED, offerNoMeal, offerNotDecided, RATING_LABEL, type MealIdea, type PickerOption } from '@/domain';
 import { usePlan } from '@/plan/store';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { ChevronIcon } from '@/ui/icons';
@@ -62,7 +62,7 @@ export function MealPickerSheet({ visible, title, dayName, current, options, sug
   // One like your usual week and one unlike it, a different pair each day.
   const pair = visible && suggested && !query.trim() && input ? mealIdeas(input, usual, input.today.d, new Set([...topIds, ...(current ? [current] : [])])) : null;
   const ideas: { kind: 'usual' | 'new'; option: PickerOption }[] = [];
-  const idea = (kind: 'usual' | 'new', x: MealIdea | null, note: string) => x && ideas.push({ kind, option: { id: x.recipe.id, name: x.recipe.name, time: x.recipe.time, note, tone: 'good' } });
+  const idea = (kind: 'usual' | 'new', x: MealIdea | null, note: string) => x && ideas.push({ kind, option: { id: x.recipe.id, name: x.recipe.name, time: x.recipe.time, note, tone: 'good', rating: x.recipe.rating } });
   if (pair) {
     idea('usual', pair.usual, `Like ${pair.usual?.like}`);
     idea('new', pair.fresh, 'Something new');
@@ -86,6 +86,7 @@ export function MealPickerSheet({ visible, title, dayName, current, options, sug
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={{ fontFamily: font.semibold }}>{o.name}</Text>
+        {o.rating ? <Text style={{ fontSize: 13, fontFamily: font.semibold, color: o.rating === 'favourite' ? colour.successText : colour.muted }}>{RATING_LABEL[o.rating]}</Text> : null}
         {o.note === o.time ? null : <Text style={[{ fontSize: 13 }, tone[o.tone]]}>{o.note}</Text>}
       </View>
       <Text style={{ fontSize: 13, color: colour.muted }}>{o.time}</Text>

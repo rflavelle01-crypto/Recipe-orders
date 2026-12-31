@@ -74,3 +74,11 @@ export function leftoverStock({ days, book, cat, pantry, bought, useBy = {} }: L
   const aisle = (k: string) => AISLES.indexOf(cat[k]!.aisle);
   return rows.sort((a, b) => aisle(a.k) - aisle(b.k) || (cat[a.k]!.label < cat[b.k]!.label ? -1 : 1));
 }
+
+/** Aisles whose food goes off within days. */
+const FRESH: readonly string[] = ['Fruit & veg', 'Meat & fish', 'Dairy & eggs'];
+
+/** Fresh food just bought that no dinner in the plan uses up: worth a use-by date, if people want to add one (agreed). */
+export function freshLeft(stock: readonly StockSeed[], bought: Readonly<Record<string, boolean | undefined>>, cat: Catalogue): string[] {
+  return stock.filter((s) => bought[s.k] && !s.useBy && FRESH.includes(cat[s.k]?.aisle ?? '')).map((s) => s.k);
+}

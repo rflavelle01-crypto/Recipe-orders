@@ -16,7 +16,7 @@ import {
   type ImportFailure,
   type RawRecipe,
   type PlanStep,
-  type Recipe,
+  type Rating, Recipe,
   type RecipeSource,
   type StockSeed,
   type Ticks,
@@ -33,6 +33,7 @@ type RecipeRow = {
   time_label: string;
   base_servings: number;
   source: RecipeSource;
+  rating: Rating | null;
   recipe_ingredients: { ingredient_id: string; qty: number; position: number }[];
   recipe_steps: { position: number; text: string }[];
 };
@@ -144,7 +145,7 @@ export const supabaseBackend: Backend = {
       supabase.from('ingredients').select('id,name,unit,aisle,pack_size,pack_label').returns<IngredientRow[]>(),
       supabase
         .from('recipes')
-        .select('id,name,time_label,base_servings,source,recipe_ingredients(ingredient_id,qty,position),recipe_steps(position,text)')
+        .select('id,name,time_label,base_servings,source,rating,recipe_ingredients(ingredient_id,qty,position),recipe_steps(position,text)')
         .eq('household_id', householdId)
         .order('position')
         .returns<RecipeRow[]>(),
@@ -163,6 +164,7 @@ export const supabaseBackend: Backend = {
         source: r.source,
         ings: [...r.recipe_ingredients].sort(byPosition).map((x) => ({ k: x.ingredient_id, q: Number(x.qty) })),
         steps: [...r.recipe_steps].sort(byPosition).map((x) => x.text),
+        rating: r.rating,
       })),
     };
   },
@@ -183,6 +185,11 @@ export const supabaseBackend: Backend = {
     });
     if (error) throw error;
     return { ...draft, id: data as string, name: draft.name.trim(), steps };
+  },
+
+  async setRating(id, rating) {
+    const { error } = await supabase.from('recipes').update({ rating }).eq('id', id);
+    if (error) throw error;
   },
 
   async importLink(url) {

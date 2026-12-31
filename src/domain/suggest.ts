@@ -4,7 +4,7 @@
  */
 import { daysBetween, formatDay, fromISODate, type CalDate } from './dates';
 import { listJoin, shortName } from './format';
-import { recipeFit, stockLeft } from './picker';
+import { favouriteFirst, recipeFit, stockLeft } from './picker';
 import { freeStock, stockNames, type Answers } from './stock';
 import { freedStock } from './week';
 import type { Catalogue, Day, Pantry, Recipe, RecipeBook, StockSeed } from './types';
@@ -61,9 +61,9 @@ function ranked(input: SuggestInput): RecipeSuggestion[] {
   const left = spareFood(input);
   const planned = new Set<string | null>([...days.map((d) => d.meal), ...dinners.map((d) => d.meal)]);
   return recipes
-    .filter((r) => r.ings.length && !planned.has(r.id))
+    .filter((r) => r.ings.length && r.rating !== 'not_again' && !planned.has(r.id))
     .map((recipe) => ({ recipe, ...recipeFit(recipe, left, cat) }))
-    .sort((a, b) => a.missing.length - b.missing.length || b.have.length - a.have.length);
+    .sort((a, b) => a.missing.length - b.missing.length || favouriteFirst(a.recipe) - favouriteFirst(b.recipe) || b.have.length - a.have.length);
 }
 
 export type UseItUp = { item: StockSeed & { useBy: string }; suggestion: RecipeSuggestion | null };
@@ -110,8 +110,8 @@ export function mealIdeas(input: SuggestInput, usual: readonly Day[], turn = 0, 
     })
     .sort((a, b) => b.score - a.score);
   // The more alike half, most alike first; then the rest, least alike first.
-  // Within each, the ones that use most of what's at home and spare come first (sorting is stable).
-  const byHome = (a: { home: number }, b: { home: number }) => b.home - a.home;
+  // Within each, favourites, then the ones that use most of what's at home and spare come first (sorting is stable).
+  const byHome = (a: { home: number; recipe: Recipe }, b: { home: number; recipe: Recipe }) => favouriteFirst(a.recipe) - favouriteFirst(b.recipe) || b.home - a.home;
   const half = pool.slice(0, Math.ceil(pool.length / 2)).filter((x) => x.like);
   const rest = pool.filter((x) => !half.includes(x)).reverse().sort(byHome);
   const like = [...half].sort(byHome);

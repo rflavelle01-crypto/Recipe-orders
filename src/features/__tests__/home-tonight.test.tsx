@@ -262,6 +262,15 @@ describe('Tonight', () => {
     expect(useToast.getState().text).toBe('Cooked: Thai green curry');
     expect(screen.getByRole('button', { name: 'Cooked' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Swap' })).toBeDisabled();
+    // How was it? Asked once it's cooked; tapping the same one again clears it (agreed).
+    const rated = () => useRecipes.getState().recipes.find((r) => r.id === 'thai')?.rating;
+    await act(async () => press('Not again'));
+    await act(async () => press('Favourite'));
+    expect(rated()).toBe('favourite');
+    expect(events).toContainEqual(['recipe_rated', { rating: 'favourite', from: 'tonight' }]);
+    expect((await demoBackend.loadKitchen()).recipes.find((r) => r.id === 'thai')?.rating).toBe('favourite');
+    await act(async () => press('Favourite'));
+    expect(rated()).toBeNull();
     expect(events).toContainEqual(['dinner_cooked', { weekday: 1 }]);
     await currentSaved();
     expect((await demoBackend.loadCurrent('2026-12-15'))?.week.cooked).toEqual({ 1: true });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { addDays, byUseBy, carryLine, daysBetween, formatDay, formatQty, fromISODate, stepFor, stockRowSub, todayIn, toISODate, USE_SOON_DAYS, type Catalogue, type StockSeed } from '@/domain';
+import { byUseBy, carryLine, daysBetween, formatQty, fromISODate, stepFor, stockRowSub, todayIn, USE_SOON_DAYS, type Catalogue, type StockSeed } from '@/domain';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { SheetButton } from '@/ui/SheetButton';
 import { Stepper } from '@/ui/Stepper';
@@ -12,6 +12,7 @@ import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
 
+import { DateChips } from './DateChips';
 import type { PlanView } from './usePlanView';
 
 export const STOCK_INTRO = 'Tick what’s there. The rest counts as gone.';
@@ -119,11 +120,6 @@ function QtySheet({ item, cat, onClose }: { item: StockSeed | null; cat: Catalog
     setQ(next);
     if (item) usePlan.getState().setQty(item.k, next);
   };
-  // The next seven days, plus a date already set outside them.
-  const today = todayIn();
-  const dates = Array.from({ length: 7 }, (_, i) => toISODate(addDays(today, i)));
-  if (useBy && !dates.includes(useBy)) dates.push(useBy);
-  const dateLabel = (iso: string) => (iso === dates[0] ? 'Today' : iso === dates[1] ? 'Tomorrow' : formatDay(fromISODate(iso)));
   const pickDate = (iso: string | null) => {
     setUseBy(iso);
     if (item) usePlan.getState().setUseBy(item.k, iso);
@@ -144,22 +140,8 @@ function QtySheet({ item, cat, onClose }: { item: StockSeed | null; cat: Catalog
             moreDisabled={false}
           />
         </View>
-        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Use by</Text>
-        <View role="group" aria-label={`${label}: use by`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {[null, ...dates].map((iso) => {
-            const on = iso === useBy;
-            return (
-              <Tap
-                key={iso ?? 'none'}
-                pressed={on}
-                onPress={() => pickDate(iso)}
-                style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: on ? colour.primary : colour.surface }}
-              >
-                <Text style={{ fontSize: 14, fontFamily: font.medium, color: on ? colour.surface : colour.ink }}>{iso ? dateLabel(iso) : 'No date'}</Text>
-              </Tap>
-            );
-          })}
-        </View>
+        <Text style={{ fontSize: 14, color: colour.muted, lineHeight: 20 }}>Use by (optional)</Text>
+        <DateChips label={label} value={useBy} onPick={pickDate} />
         <SheetButton
           kind="outline"
           label="Used up"

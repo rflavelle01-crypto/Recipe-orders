@@ -1,4 +1,4 @@
-import { dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, moreIdeas, recipeBook, spareFood, spareNames, stockRowSub, byUseBy, type Day, type StockSeed, type SuggestInput } from '@/domain';
+import { dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, moreIdeas, pickerOptions, recipeBook, spareFood, spareNames, stockMatches, stockRowSub, byUseBy, type Day, type StockSeed, type SuggestInput } from '@/domain';
 import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = fromISODate('2026-12-15');
@@ -98,4 +98,19 @@ test('more ideas: what goes with the plan, what uses food at home, then the rest
   expect(moreIdeas(input()).plan).toEqual([]);
   expect(moreIdeas(input({ days: MEALS.map((m) => on(m.id)) }))).toEqual({ plan: [], home: [], other: [] });
   expect(moreIdeas(input(), new Set(MEALS.map((m) => m.id)))).toEqual({ plan: [], home: [], other: [] });
+});
+
+test('ratings: "not again" is never suggested but can still be chosen; favourites come first among equals', () => {
+  const rate = (id: string, rating: 'favourite' | 'not_again') => MEALS.map((m) => (m.id === id ? { ...m, rating } : m));
+  const bad = rate('halloumi', 'not_again');
+  const g = moreIdeas(input({ recipes: bad }));
+  expect([...g.plan, ...g.home, ...g.other].map((x) => x.recipe.id)).not.toContain('halloumi');
+  expect(firstToUse(input({ recipes: bad, items: items.filter((i) => i.k === 'halloumi') }))!.suggestion).toBeNull();
+  const pantry = { halloumi: 225, spinach: 200, tortillas: 8, pepper: 3, lime: 2 };
+  const match = (recipes: typeof MEALS) => stockMatches({ recipes, cat: CAT, book: recipeBook(MEALS), pantry, days: [], day: -1, current: null }).map((o) => o.id);
+  expect(match(MEALS)).toContain('halloumi');
+  expect(match(bad)).not.toContain('halloumi');
+  const list = (recipes: typeof MEALS) => pickerOptions({ recipes, cat: CAT, mode: 'tonight', current: null });
+  expect(list(bad).at(-1)).toMatchObject({ id: 'halloumi', rating: 'not_again' });
+  expect(list(rate(MEALS.at(-1)!.id, 'favourite'))[0]!.id).toBe(MEALS.at(-1)!.id);
 });

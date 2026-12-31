@@ -28,8 +28,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `stock_item_marked` | `value`: have, gone |
 | | `stock_item_added` | |
 | | `stock_take_completed` | `have`, `gone` (not ticked counts as gone) |
-| | `stock_quick_check_shown` | `items` in the quick check |
-| | `stock_all_shown` | `items` (Show all from the quick check) |
+| | `stock_use_by_shown` | `items` with a use-by date |
 | Planning | `usual_week_loaded` | `days` filled |
 | | `day_meal_set` | `source`: plan, tonight, home; `weekday` 0–6 (Monday first) |
 | | `day_cleared` | `source`; `weekday` ("Not decided yet") |
@@ -52,14 +51,14 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Hand over the shop (milestone 11) | `shop_handed_over` | `items`, `method`: share, copy |
 | | `handover_opened` | `from`: home, link |
 | | `handover_banner_shown` | `kind`: ready (shopper), done (planner) |
-| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, stock, idea, web, usual, new; `from`: home, plan, picker |
+| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, stock, idea, web, usual, new, plan; `from`: home, plan, picker |
 | | `suggestion_explored` | `kind`, `from` ("Explore…" tapped) |
 | | `suggestion_added` | `kind`, `from` (put on a day) |
-| | `suggestions_changed` | ("Show others" in the dinner picker) |
+| | `ideas_opened` | ("More ideas" in the dinner picker) |
 | | `use_by_set` | `set`: a date, or cleared |
 | Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: typed or not |
 | | `ideas_shown` | `count` |
-| | `ideas_failed` | `reason`: nothing_found, timeout, unknown |
+| | `ideas_failed` | `reason`: nothing_found, timeout, not_set_up, no_credit, search_off, busy, unknown |
 | | `idea_chosen` | `position` in the list |
 | Live stock and Cooked (milestone 13) | `stock_qty_changed` | `up`: more or less than before |
 | | `dinner_cooked` | `weekday` |

@@ -1,4 +1,4 @@
-import { ideasFromReply, ideasInput, ideasPrompt } from '../../../supabase/functions/_shared/ideas';
+import { ideasFailure, ideasFromReply, ideasInput, ideasPrompt } from '../../../supabase/functions/_shared/ideas';
 
 describe('dinner ideas: what is sent', () => {
   test('ingredient names only, cleaned and capped; a wish on its own is enough', () => {
@@ -42,4 +42,13 @@ describe('dinner ideas: the reply, checked', () => {
     expect(ideasFromReply('{"ideas": "none"}', have)).toEqual([]);
     expect(ideasFromReply('{"ideas": [1, null, {"name": 3}]}', have)).toEqual([]);
   });
+});
+
+test('why the Claude API refused', () => {
+  expect(ideasFailure(401, 'invalid x-api-key')).toBe('not_set_up');
+  expect(ideasFailure(400, 'Your credit balance is too low to access the Anthropic API.')).toBe('no_credit');
+  expect(ideasFailure(400, 'Web search is not enabled for this organization.')).toBe('search_off');
+  expect(ideasFailure(529, 'overloaded')).toBe('busy');
+  expect(ideasFailure(429, 'rate limit')).toBe('busy');
+  expect(ideasFailure(400, 'something else')).toBe('unknown');
 });

@@ -13,6 +13,10 @@ import { useRecipes, type ReturnTo } from '@/recipes/store';
 export const IDEAS_FAILED: Record<IdeasFailure, string> = {
   nothing_found: 'No ideas found this time. Try again, or type what you fancy first.',
   timeout: 'That took too long. Try again.',
+  not_set_up: 'Online ideas aren’t set up: the Claude API key is missing or not accepted.',
+  no_credit: 'Online ideas are paused: the Claude account is out of credit.',
+  search_off: 'Online ideas need web search turned on in the Claude Console.',
+  busy: 'Busy just now. Try again in a minute.',
   unknown: 'We couldn’t look for ideas. Check your connection and try again.',
 };
 
@@ -37,6 +41,9 @@ type Actions = {
   reset(): void;
 };
 
+/** Asked for when nothing's typed and nothing at home is spare: a search needs something to go on. */
+export const ANYTHING = 'popular weeknight dinners';
+
 const initial: State = { visible: false, status: 'searching', ideas: [], error: '', rt: null, dayName: '', have: [], wish: '' };
 let run = 0;
 
@@ -47,7 +54,7 @@ export const useIdeas = create<State & Actions>((set, get) => {
     set({ status: 'searching', ideas: [], error: '' });
     track('ideas_searched', { have: have.length, wish: !!wish });
     try {
-      const ideas = await backend().findIdeas(have, wish);
+      const ideas = await backend().findIdeas(have, wish || (have.length ? '' : ANYTHING));
       if (mine !== run) return;
       set({ status: 'ready', ideas });
       track('ideas_shown', { count: ideas.length });

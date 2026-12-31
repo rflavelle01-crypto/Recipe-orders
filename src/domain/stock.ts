@@ -47,6 +47,11 @@ export function stockRowSub(item: StockSeed, cat: Catalogue): string {
   return `${formatQty(item.q, c?.unit ?? '')} · ${item.useBy ? `Use by ${formatDay(fromISODate(item.useBy))}` : item.note}`;
 }
 
+/** The stock list in two (agreed): what has a use-by date, soonest first, then the rest. */
+export function byUseBy(items: readonly StockSeed[]): { dated: StockSeed[]; rest: StockSeed[] } {
+  return { dated: items.filter((i) => i.useBy).sort((a, b) => a.useBy!.localeCompare(b.useBy!)), rest: items.filter((i) => !i.useBy) };
+}
+
 /** Home's stock line: "4 items at home · 1 to check", or "5 items to check". */
 export function stockSummary(items: readonly StockSeed[], answers: Answers): string {
   const have = items.filter((l) => answers[l.k] === 'have').length;

@@ -499,6 +499,15 @@ These replace the matching copy above and in the prototype.
 - **Shorter lines**: "Not used yet: Halloumi", "Still to buy: Coconut milk", "Carried over: Coconut milk", "Buy first", "Nothing to buy".
 - **Plan's button counts every dinner from today on**, in finished plans too, so a dinner added to a day that was already shopped for no longer leaves it on "Add a dinner first". With nothing left to buy it says **Done** and goes Home.
 
+### One stock list, and ideas in the dinner picker (agreed)
+
+These replace the quick stock check, Plan's Dinner ideas and the picker's "More suggestions".
+
+- **Stock is always the full list**, on its tab and in Plan ahead. Items with a use-by date come first under **Use by**, soonest first, in amber within three days; the rest are under **At home**. Only Plan ahead counts what isn't ticked as gone.
+- **Dinner ideas live in the dinner picker**, not on Plan. Up to three **From your stock**, then two **Dinner ideas** in the same rows: one like your usual week, one new. A different pair each day.
+- **More ideas** opens a detailed list for that day: **Goes with your plan** (shares two or more ingredients with a planned dinner), **Uses what you have** and **Something different**, up to three of each, with what's at home and what to buy. Then three searches of recipe sites.
+- **Online ideas** say why they can't run, and stop before the server's time limit.
+
 ### Dinner ideas online (agreed, milestone 14)
 
 - The meal picker (Plan, and Home or Tonight) has **Find ideas online** under "+ Add a new recipe". With something typed in the search box it reads "Find “halloumi” ideas online", and that goes along as a wish. Not offered when swapping from a gap card.

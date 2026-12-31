@@ -1,4 +1,4 @@
-import { dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, quickCheck, recipeBook, recipeIdea, spareFood, spareNames, stockRowSub, stockSuggestion, type Day, type StockSeed, type SuggestInput } from '@/domain';
+import { dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, moreIdeas, recipeBook, spareFood, spareNames, stockRowSub, byUseBy, type Day, type StockSeed, type SuggestInput } from '@/domain';
 import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = fromISODate('2026-12-15');
@@ -40,21 +40,6 @@ test('use it up with no recipe for it says so', () => {
   expect(f.suggestion).toBeNull();
 });
 
-test('from your stock: least to buy, using what is due first; never one already coming up', () => {
-  const s = stockSuggestion(input())!;
-  expect(s.have.length).toBeGreaterThan(0);
-  expect(stockSuggestion(input({ dinners: [{ iso: '2026-12-20', meal: s.recipe.id }] }))?.recipe.id).not.toBe(s.recipe.id);
-  expect(stockSuggestion(input({ items: [] }))).toBeNull();
-});
-
-test('something different: the same all day, another tomorrow, not the stock one or one planned', () => {
-  const a = recipeIdea(input(), 'thai')!;
-  expect(recipeIdea(input(), 'thai')!.recipe.id).toBe(a.recipe.id);
-  expect(recipeIdea(input({ today: fromISODate('2026-12-16') }), 'thai')!.recipe.id).not.toBe(a.recipe.id);
-  expect(a.recipe.id).not.toBe('thai');
-  expect(recipeIdea(input({ days: MEALS.map((m) => on(m.id)) }))).toBeNull();
-});
-
 test('dates in words, and on the stock row', () => {
   expect(dueText('2026-12-15', today)).toBe('use by today');
   expect(dueText('2026-12-16', today)).toBe('use by tomorrow');
@@ -73,13 +58,12 @@ test('choosing a dinner: one like your usual, one not, none of them usual or pla
   const a = mealIdeas(input(), usual);
   expect([a.usual!.like, a.usual!.recipe.id]).toEqual(['Chicken fajitas', 'halloumi']);
   expect(a.fresh!.recipe.id).not.toBe(a.usual!.recipe.id);
-  expect(a.more).toBe(true);
   expect(mealIdeas(input(), usual, 1).usual!.recipe.id).not.toBe('halloumi');
   expect(mealIdeas(input({ days: [on('halloumi')] }), usual).usual!.recipe.id).not.toBe('halloumi');
   // Nothing usual to compare with: only something new. Every recipe usual: neither.
   expect(mealIdeas(input(), []).usual).toBeNull();
   expect(mealIdeas(input(), [])!.fresh).not.toBeNull();
-  expect(mealIdeas(input(), MEALS.map((m) => on(m.id)))).toEqual({ usual: null, fresh: null, more: false });
+  expect(mealIdeas(input(), MEALS.map((m) => on(m.id)))).toEqual({ usual: null, fresh: null });
 });
 
 test('food at home that no planned dinner needs informs the ideas, checked or not', () => {
@@ -95,8 +79,23 @@ test('food at home that no planned dinner needs informs the ideas, checked or no
   expect(fresh!.recipe.ings.some((i) => items.some((x) => x.k === i.k))).toBe(true);
 });
 
-test('the quick stock check: food coming dinners use, or close to (or past) its date', () => {
-  const dated = [...items.map((i) => ({ ...i, useBy: undefined })), { k: 'milk', q: 1, note: '', useBy: '2026-12-14' }, { k: 'cream', q: 1, note: '', useBy: '2026-12-30' }];
-  expect(quickCheck(input({ items: dated })).map((i) => i.k)).toEqual(['milk']);
-  expect(quickCheck(input({ items: dated, dinners: [{ iso: '2026-12-16', meal: 'halloumi' }] })).map((i) => i.k)).toEqual(['spinach', 'halloumi', 'milk']);
+test('the stock list: dated food first, soonest first, then the rest', () => {
+  const { dated, rest } = byUseBy(items);
+  expect(dated.map((i) => i.k)).toEqual(['halloumi', 'spinach']);
+  expect(rest.map((i) => i.k)).toEqual(['chorizo', 'penne']);
+});
+
+test('more ideas: what goes with the plan, what uses food at home, then the rest; each once, none coming up', () => {
+  const g = moreIdeas(input({ days: [on('fajitas')] }));
+  expect(g.plan.length).toBeGreaterThan(0);
+  expect(g.plan[0]!.why).toMatch(/^Shares .* and .* with Chicken fajitas$/);
+  expect(g.home.every((x) => x.have.length > 0)).toBe(true);
+  expect(g.other.every((x) => x.have.length === 0)).toBe(true);
+  const ids = [...g.plan, ...g.home, ...g.other].map((x) => x.recipe.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ids).not.toContain('fajitas');
+  // Nothing planned: nothing to go with. Everything planned, or left out: no ideas.
+  expect(moreIdeas(input()).plan).toEqual([]);
+  expect(moreIdeas(input({ days: MEALS.map((m) => on(m.id)) }))).toEqual({ plan: [], home: [], other: [] });
+  expect(moreIdeas(input(), new Set(MEALS.map((m) => m.id)))).toEqual({ plan: [], home: [], other: [] });
 });

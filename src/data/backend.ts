@@ -46,10 +46,10 @@ export type CurrentData = {
 export type Idea = { name: string; url: string; site: string; minutes: number | null; uses: string[] };
 export type { IdeasFailure };
 export class IdeasError extends Error {
-  /** `code`: an HTTP status, when there's nothing better to say. */
+  /** `code`: an HTTP status or where it went wrong, when there's nothing better to say. */
   constructor(
     readonly reason: IdeasFailure,
-    readonly code?: number,
+    readonly code?: number | string,
   ) {
     super(reason);
   }

@@ -197,10 +197,10 @@ export const supabaseBackend: Backend = {
   },
 
   async findIdeas(have, wish) {
-    const { data, error } = await supabase.functions.invoke<{ ideas?: Idea[]; error?: IdeasFailure; code?: number }>('dinner-ideas', { body: { have, wish } });
+    const { data, error } = await supabase.functions.invoke<{ ideas?: Idea[]; error?: IdeasFailure; code?: number | string }>('dinner-ideas', { body: { have, wish } });
     // 504 and 546: the server stopped waiting.
     const status = (error as { context?: { status?: number } } | null)?.context?.status;
-    if (error || !data) throw new IdeasError(status === 504 || status === 546 ? 'timeout' : 'unknown', status);
+    if (error || !data) throw new IdeasError(status === 504 || status === 546 ? 'timeout' : 'unknown', status ?? 'no reply');
     if (data.ideas?.length) return data.ideas;
     throw new IdeasError(data.error ?? 'nothing_found', data.code);
   },

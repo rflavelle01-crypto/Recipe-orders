@@ -519,7 +519,7 @@ Replaces the picker's three From your stock, its Dinner ideas and More ideas, an
 - **From your stock** shows one dinner, the best match.
 - **Search for new ideas** is the only other way in. It asks what to look for: **Something new** (unlike your usual week), or **something like** one of five dinners you know: favourites, then your usual week's. Nothing is searched for until you choose. **Search for something else** goes back to the choice.
 - With something typed in the picker's search it reads **Search for “halloumi” ideas** and searches for that straight away.
-- An online search makes at most two web searches. A failure it can't explain shows its code ("Error 400").
+- An online search makes at most two web searches. A failure it can't explain shows its code ("Error 400") or where it happened ("Error no reply"). The server sends data every five seconds while it searches or reads a photo, so a phone doesn't give up waiting.
 
 ### Invite-only, with a daily limit (agreed)
 

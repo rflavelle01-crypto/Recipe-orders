@@ -26,6 +26,8 @@ Supabase's built-in email only sends to members of your Supabase organisation, a
 - **Recommended:** add a free email sender (for example Resend) under **Authentication → Emails → SMTP Settings**; or
 - invite your partner to your Supabase organisation. This also gives them dashboard access.
 
+New accounts are **invite-only**. Your partner signs up from the invite link you send (My setup → Invite someone to plan with you). Anyone starting a household of their own, **you included on a new project**, needs their email added first, after the first deploy: **SQL Editor**, then `insert into public.allowed_signups (email) values ('name@example.com');` (lower case). People who already have an account aren't affected.
+
 ### 4. Add settings to GitHub
 In the repo: **Settings → Secrets and variables → Actions**.
 
@@ -42,7 +44,7 @@ In the repo: **Settings → Secrets and variables → Actions**.
 1. Create a key in the Claude Console (console.anthropic.com → **API keys**).
 2. In Supabase: **Edge Functions → Secrets → Add new secret**, name `ANTHROPIC_API_KEY`, paste the key there.
 
-Without it, "Paste a link" still works and photo imports show "Something went wrong. Try again." The same key runs **Search for new ideas** in the meal picker (milestone 14); if it can't run, the app says why (key missing or not accepted, no credit, or web search turned off in the Claude Console). Each search costs a few pence too (Claude plus up to three web searches). Each photo read costs a few pence on your Anthropic account; photos are deleted from Storage as soon as they're read.
+Without it, "Paste a link" still works and photo imports show "Something went wrong. Try again." The same key runs **Search for new ideas** in the meal picker (milestone 14); if it can't run, the app says why (key missing or not accepted, no credit, or web search turned off in the Claude Console). Each search costs a few pence too (Claude plus up to two web searches). Each photo read costs a few pence on your Anthropic account. Each person gets 10 searches and 10 photo imports a day; photos are deleted from Storage as soon as they're read.
 
 ### 6. Turn on GitHub Pages
 **Settings → Pages → Build and deployment → Source: GitHub Actions.**
@@ -55,7 +57,7 @@ Merge to `main`; Pages only publishes from `main`. Then watch **Actions → Depl
 2. Tap **Share → Add to Home Screen**. The app then opens full screen from its own icon.
 3. Sign in. Open the email link on the same iPhone; if a browser tab opens, sign in once there too.
 
-Do the same on your partner's iPhone, then send them an invite from Home → Household.
+Then send your partner an invite from My setup → Invite someone to plan with you. They open it on their iPhone and sign in from there.
 
 ## Notes
 - The site keeps its own files on each phone so it opens without signal (for the shop list in a supermarket). After a deploy, the new version loads the next time the app is opened with signal.

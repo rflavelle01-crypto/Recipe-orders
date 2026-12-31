@@ -58,7 +58,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `use_by_set` | `set`: a date, or cleared |
 | Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: asked for something or not, `kind`: like, new, typed, stock, again |
 | | `ideas_shown` | `count` |
-| | `ideas_failed` | `reason`: nothing_found, timeout, not_set_up, no_credit, search_off, busy, unknown |
+| | `ideas_failed` | `reason`: nothing_found, timeout, not_set_up, no_credit, search_off, busy, daily_limit, unknown |
 | | `idea_chosen` | `position` in the list |
 | Live stock and Cooked (milestone 13) | `stock_qty_changed` | `up`: more or less than before |
 | | `dinner_cooked` | `weekday` |
@@ -72,7 +72,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Finishing | `plan_finished` | `dinners`, `missed`, `carried` |
 | Recipes | `recipe_import_started` | `method`: link, photo, manual |
 | | `recipe_import_succeeded` | `method`, `ingredients`, `unmatched` |
-| | `recipe_import_failed` | `method`, `reason`: invalid_url, fetch_failed, no_recipe_found, unreadable_photo, timeout, unknown |
+| | `recipe_import_failed` | `method`, `reason`: invalid_url, fetch_failed, no_recipe_found, unreadable_photo, timeout, daily_limit, unknown |
 | Without signal | `offline_copy_shown` | `view`: kitchen, plan, current (opened from the copy on the device) |
 | | `offline_ticks_sent` | `count`: ticks made without signal, sent once it was back |
 | | `recipe_saved` | `is_new`, `ingredients`, `steps` |
@@ -80,6 +80,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `unsaved_prompt_shown` | |
 | Undo | `undo_used` | |
 | Sharing | `invite_opened` | |
+| | `sign_up_refused` | (an email with no account and no live invite) |
 | | `invite_link_copied` | `method`: copy, share |
 | | `invite_link_reset` | |
 | | `join_page_viewed` | `status`: valid, expired, used, full, invalid, member |

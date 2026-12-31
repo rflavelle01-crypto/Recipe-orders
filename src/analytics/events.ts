@@ -10,12 +10,12 @@ export type PlanAheadStatus = 'not_started' | 'in_progress';
 export type MealSource = 'plan' | 'tonight' | 'home';
 export type ShopMode = 'store' | 'online';
 export type ImportMethod = 'link' | 'photo' | 'manual';
-export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'unknown';
+export type ImportFailure = 'invalid_url' | 'fetch_failed' | 'no_recipe_found' | 'unreadable_photo' | 'timeout' | 'daily_limit' | 'unknown';
 
 /** What a search for ideas online was for. again: "Try again". */
 export type IdeasKind = 'like' | 'new' | 'typed' | 'stock' | 'again';
 /** Why a search for ideas online failed. */
-export type IdeasFailure = 'nothing_found' | 'timeout' | 'not_set_up' | 'no_credit' | 'search_off' | 'busy' | 'unknown';
+export type IdeasFailure = 'nothing_found' | 'timeout' | 'not_set_up' | 'no_credit' | 'search_off' | 'busy' | 'daily_limit' | 'unknown';
 /** use_up: Home's "Use it up". web: one found by searching online. */
 export type SuggestionKind = 'use_up' | 'web';
 
@@ -99,6 +99,8 @@ export type EventMap = {
   // Undo
   undo_used: None;
   // Sharing the planner
+  /** A new email with no invite asked to sign in. */
+  sign_up_refused: None;
   invite_opened: None;
   invite_link_copied: { method: 'copy' | 'share' };
   invite_link_reset: None;

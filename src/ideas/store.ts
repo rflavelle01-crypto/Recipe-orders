@@ -17,6 +17,7 @@ export const IDEAS_FAILED: Record<IdeasFailure, string> = {
   not_set_up: 'Online ideas aren’t set up: the Claude API key is missing or not accepted.',
   no_credit: 'Online ideas are paused: the Claude account is out of credit.',
   search_off: 'Online ideas need web search turned on in the Claude Console.',
+  daily_limit: 'You’ve used today’s 10 searches. Try again tomorrow.',
   busy: 'Busy just now. Try again in a minute.',
   unknown: 'We couldn’t look for ideas. Try again.',
 };

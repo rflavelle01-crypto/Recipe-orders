@@ -521,6 +521,12 @@ Replaces the picker's three From your stock, its Dinner ideas and More ideas, an
 - With something typed in the picker's search it reads **Search for “halloumi” ideas** and searches for that straight away.
 - An online search makes at most two web searches. A failure it can't explain shows its code ("Error 400").
 
+### Invite-only, with a daily limit (agreed)
+
+- **New accounts need an invite.** The database refuses any new account that doesn't come with a live invite link or an email on the `allowed_signups` list, which is kept by hand. A link allows up to three new accounts, so a mistyped address doesn't use it up; it still joins only one person. People with an account sign in as before.
+- Sign-in says "New here? Open your invite link first." An unknown email gets "That email doesn’t have an account, and new ones need an invite link. Ask someone who uses the planner to send you one.", or "That invite link no longer works. Ask for a new one."
+- **Each person gets 10 online searches and 10 photo imports a day** (UK time), counted on the server before Claude is called, failed ones too. After that: "You’ve used today’s 10 searches. Try again tomorrow." Pasting a link is free and isn't limited.
+
 ### Ratings, and use-by dates after a shop (agreed)
 
 - **How was it?** Once tonight's dinner is marked as cooked, Tonight asks: **Favourite** or **Not again**. Tapping the chosen one again clears it. It's also at the bottom of each recipe. The household shares one rating per recipe.

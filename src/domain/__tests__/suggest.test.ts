@@ -1,4 +1,4 @@
-import { dueSoon, dueText, firstToUse, fromISODate, leftoverStock, mealIdeas, moreIdeas, pickerOptions, recipeBook, spareFood, spareNames, stockMatches, stockRowSub, byUseBy, type Day, type StockSeed, type SuggestInput } from '@/domain';
+import { dueSoon, dueText, firstToUse, fromISODate, leftoverStock, likeChoices, newWish, pickerOptions, recipeBook, spareFood, spareNames, stockMatches, stockRowSub, byUseBy, type Day, type StockSeed, type SuggestInput } from '@/domain';
 import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = fromISODate('2026-12-15');
@@ -53,19 +53,6 @@ test('a date carries over to the next stock take unless more was bought', () => 
   expect(leftoverStock({ ...base, bought: { spinach: 200 } })[0]!.useBy).toBeUndefined();
 });
 
-test('choosing a dinner: one like your usual, one not, none of them usual or planned', () => {
-  const usual = [on('fajitas'), on('thai'), { meal: null, serves: 2 }];
-  const a = mealIdeas(input(), usual);
-  expect([a.usual!.like, a.usual!.recipe.id]).toEqual(['Chicken fajitas', 'halloumi']);
-  expect(a.fresh!.recipe.id).not.toBe(a.usual!.recipe.id);
-  expect(mealIdeas(input(), usual, 1).usual!.recipe.id).not.toBe('halloumi');
-  expect(mealIdeas(input({ days: [on('halloumi')] }), usual).usual!.recipe.id).not.toBe('halloumi');
-  // Nothing usual to compare with: only something new. Every recipe usual: neither.
-  expect(mealIdeas(input(), []).usual).toBeNull();
-  expect(mealIdeas(input(), [])!.fresh).not.toBeNull();
-  expect(mealIdeas(input(), MEALS.map((m) => on(m.id)))).toEqual({ usual: null, fresh: null });
-});
-
 test('food at home that no planned dinner needs informs the ideas, checked or not', () => {
   // Halloumi wraps use the halloumi: with them planned it isn't spare; marked Gone it isn't there.
   expect(spareNames(input())).toContain('Halloumi');
@@ -74,9 +61,6 @@ test('food at home that no planned dinner needs informs the ideas, checked or no
   // Bought for a day that's since changed: spare as well.
   const freed = input({ items: [], days: [{ meal: null, serves: 2, bought: { meal: 'halloumi', serves: 2 } }] });
   expect(spareNames(freed)).toContain('Halloumi');
-  // The new idea is one that uses some of it.
-  const { fresh } = mealIdeas(input(), []);
-  expect(fresh!.recipe.ings.some((i) => items.some((x) => x.k === i.k))).toBe(true);
 });
 
 test('the stock list: dated food first, soonest first, then the rest', () => {
@@ -85,26 +69,9 @@ test('the stock list: dated food first, soonest first, then the rest', () => {
   expect(rest.map((i) => i.k)).toEqual(['chorizo', 'penne']);
 });
 
-test('more ideas: what goes with the plan, what uses food at home, then the rest; each once, none coming up', () => {
-  const g = moreIdeas(input({ days: [on('fajitas')] }));
-  expect(g.plan.length).toBeGreaterThan(0);
-  expect(g.plan[0]!.why).toMatch(/^Shares .* and .* with Chicken fajitas$/);
-  expect(g.home.every((x) => x.have.length > 0)).toBe(true);
-  expect(g.other.every((x) => x.have.length === 0)).toBe(true);
-  const ids = [...g.plan, ...g.home, ...g.other].map((x) => x.recipe.id);
-  expect(new Set(ids).size).toBe(ids.length);
-  expect(ids).not.toContain('fajitas');
-  // Nothing planned: nothing to go with. Everything planned, or left out: no ideas.
-  expect(moreIdeas(input()).plan).toEqual([]);
-  expect(moreIdeas(input({ days: MEALS.map((m) => on(m.id)) }))).toEqual({ plan: [], home: [], other: [] });
-  expect(moreIdeas(input(), new Set(MEALS.map((m) => m.id)))).toEqual({ plan: [], home: [], other: [] });
-});
-
 test('ratings: "not again" is never suggested but can still be chosen; favourites come first among equals', () => {
   const rate = (id: string, rating: 'favourite' | 'not_again') => MEALS.map((m) => (m.id === id ? { ...m, rating } : m));
   const bad = rate('halloumi', 'not_again');
-  const g = moreIdeas(input({ recipes: bad }));
-  expect([...g.plan, ...g.home, ...g.other].map((x) => x.recipe.id)).not.toContain('halloumi');
   expect(firstToUse(input({ recipes: bad, items: items.filter((i) => i.k === 'halloumi') }))!.suggestion).toBeNull();
   const pantry = { halloumi: 225, spinach: 200, tortillas: 8, pepper: 3, lime: 2 };
   const match = (recipes: typeof MEALS) => stockMatches({ recipes, cat: CAT, book: recipeBook(MEALS), pantry, days: [], day: -1, current: null }).map((o) => o.id);
@@ -113,4 +80,15 @@ test('ratings: "not again" is never suggested but can still be chosen; favourite
   const list = (recipes: typeof MEALS) => pickerOptions({ recipes, cat: CAT, mode: 'tonight', current: null });
   expect(list(bad).at(-1)).toMatchObject({ id: 'halloumi', rating: 'not_again' });
   expect(list(rate(MEALS.at(-1)!.id, 'favourite'))[0]!.id).toBe(MEALS.at(-1)!.id);
+});
+
+test('searching for new ideas: like a favourite or a usual dinner, or unlike the usual ones', () => {
+  const usual = [on('thai'), on('fajitas'), on('thai'), { meal: null, serves: 2 }, { meal: 'none', serves: 2 }];
+  const rated = MEALS.map((m) => (m.id === 'halloumi' ? { ...m, rating: 'favourite' as const } : m.id === 'thai' ? { ...m, rating: 'not_again' as const } : m));
+  const ids = likeChoices(rated, usual).map((r) => r.id);
+  expect(ids.slice(0, 2)).toEqual(['halloumi', 'fajitas']);
+  expect(ids).not.toContain('thai');
+  expect(ids).toHaveLength(5);
+  expect(newWish(usual, recipeBook(MEALS))).toBe('something new, unlike Thai green curry and Chicken fajitas');
+  expect(newWish([], {})).toBe('something new for a weeknight');
 });

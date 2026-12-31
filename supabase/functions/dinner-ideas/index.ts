@@ -14,7 +14,8 @@ const TIME_LIMIT_MS = 125_000;
 /** A long search can pause; it's resumed at most this many times. */
 const MAX_RESUMES = 3;
 
-const fail = (error: IdeasFailure) => json({ error });
+/** `code`: the Claude API's status, shown when we can't say more. */
+const fail = (error: IdeasFailure, code?: number) => json({ error, code });
 
 type Block = { type: string; text?: string };
 type Reply = { stop_reason: string; content: Block[] };
@@ -43,7 +44,9 @@ Deno.serve(async (req) => {
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         output_config: { effort: 'low' },
-        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 3 }],
+        // Called directly: searches run from code (the default) don't count towards max_uses, so one
+        // request could go on searching until the time limit.
+        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct'], user_location: { type: 'approximate', country: 'GB' } }],
         messages,
       } as never, { signal })) as unknown as Reply;
       if (reply.stop_reason !== 'pause_turn') break;
@@ -60,6 +63,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (signal.aborted || e instanceof Anthropic.APIConnectionTimeoutError) return fail('timeout');
     console.error('dinner-ideas', e instanceof Anthropic.APIError ? `${e.status} ${e.name}` : String(e));
-    return fail(e instanceof Anthropic.APIError ? ideasFailure(e.status, e.message) : 'unknown');
+    return e instanceof Anthropic.APIError ? fail(ideasFailure(e.status, e.message), e.status) : fail('unknown');
   }
 });

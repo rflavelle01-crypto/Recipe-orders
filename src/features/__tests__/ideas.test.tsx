@@ -61,12 +61,13 @@ test('ideas online from the picker: what you have goes in, a chosen idea is impo
   const find = jest.spyOn(demoBackend, 'findIdeas');
   await planTab();
   await act(async () => usePlan.getState().openPicker(1));
-  await act(async () => press('Find ideas online'));
+  await act(async () => press('Search for new ideas'));
+  await act(async () => press('Something new'));
   // Only ingredient names are sent, most first.
-  expect(find).toHaveBeenCalledWith(expect.arrayContaining(['Chorizo ring', 'Penne', 'Baby spinach']), '');
+  expect(find).toHaveBeenCalledWith(expect.arrayContaining(['Chorizo ring', 'Penne', 'Baby spinach']), expect.stringMatching(/^something new/));
   expect(screen.getByRole('heading', { name: /^Ideas for Tuesday/ })).toBeTruthy();
   expect(await screen.findByText('Chorizo and spinach pasta', {}, { timeout: 4000 })).toBeTruthy();
-  expect(events).toContainEqual(['ideas_searched', { have: 5, wish: false }]);
+  expect(events).toContainEqual(['ideas_searched', { have: 5, wish: true, kind: 'new' }]);
   expect(events).toContainEqual(['ideas_shown', { count: 3 }]);
 
   await act(async () => press(/^Chorizo and spinach pasta, example\.com · 25 min/));
@@ -94,7 +95,7 @@ test('what’s typed in the search box goes along as a wish', async () => {
   await planTab();
   await act(async () => usePlan.getState().openPicker(2));
   await fireEvent.changeText(screen.getByLabelText('Search your recipes'), 'halloumi');
-  await act(async () => press('Find “halloumi” ideas online'));
+  await act(async () => press('Search for “halloumi” ideas'));
   expect(find).toHaveBeenCalledWith(expect.any(Array), 'halloumi');
   expect(screen.getByText('Dinners “halloumi”.')).toBeTruthy();
   find.mockRestore();
@@ -110,12 +111,20 @@ test('with nothing spare and nothing typed it still searches, and says why it ca
   expect(events).toContainEqual(['ideas_failed', { reason: 'no_credit' }]);
 });
 
+test('an error nobody expected shows its code', async () => {
+  setBackend({ ...demoBackend, findIdeas: async () => Promise.reject(new IdeasError('unknown', 400)) });
+  await planTab();
+  await act(async () => void useIdeas.getState().open({ ctx: 'plan', day: 1 }, 'Tuesday', [], 'soup'));
+  expect(await screen.findByText('We couldn’t look for ideas. Try again. (Error 400)')).toBeTruthy();
+});
+
 test('nothing found says so and can try again', async () => {
   let fail = true;
   setBackend({ ...demoBackend, findIdeas: async (have: string[], wish: string) => (fail ? Promise.reject(new IdeasError('nothing_found')) : demoBackend.findIdeas(have, wish)) });
   await planTab();
   await act(async () => usePlan.getState().openPicker(1));
-  await act(async () => press('Find ideas online'));
+  await act(async () => press('Search for new ideas'));
+  await act(async () => press('Something new'));
   expect(await screen.findByText('No ideas found this time. Try again, or type what you fancy first.')).toBeTruthy();
   expect(events).toContainEqual(['ideas_failed', { reason: 'nothing_found' }]);
   fail = false;

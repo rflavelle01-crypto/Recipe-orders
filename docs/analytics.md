@@ -51,12 +51,12 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | Hand over the shop (milestone 11) | `shop_handed_over` | `items`, `method`: share, copy |
 | | `handover_opened` | `from`: home, link |
 | | `handover_banner_shown` | `kind`: ready (shopper), done (planner) |
-| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, stock, idea, web, usual, new, plan; `from`: home, plan, picker |
+| Dinner suggestions (milestone 18) | `suggestion_opened` | `kind`: use_up, web; `from`: home, plan |
 | | `suggestion_explored` | `kind`, `from` ("Explore…" tapped) |
 | | `suggestion_added` | `kind`, `from` (put on a day) |
-| | `ideas_opened` | ("More ideas" in the dinner picker) |
+| | `ideas_opened` | ("Search for new ideas" in the dinner picker, with nothing typed) |
 | | `use_by_set` | `set`: a date, or cleared |
-| Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: typed or not |
+| Dinner ideas online (milestone 14) | `ideas_searched` | `have`: count of ingredient names, `wish`: asked for something or not, `kind`: like, new, typed, stock, again |
 | | `ideas_shown` | `count` |
 | | `ideas_failed` | `reason`: nothing_found, timeout, not_set_up, no_credit, search_off, busy, unknown |
 | | `idea_chosen` | `position` in the list |

@@ -11,6 +11,7 @@ import { TonightPicker } from '@/features/current/TonightPicker';
 import { MoveSheet } from '@/features/shared/MoveSheet';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { TonightScreen } from '@/features/tonight/TonightScreen';
+import { useCalendar } from '@/plan/calendar';
 import { usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
 import { useToast } from '@/ui/toast';
@@ -122,18 +123,19 @@ describe('Home', () => {
     expect(screen.getByText('Spaghetti bolognese')).toBeTruthy();
   });
 
-  test('Plan ahead: the days with nothing planned, and the next step (agreed)', async () => {
+  test('Plan ahead: only the next date with nothing planned, and the way in (agreed)', async () => {
     await home();
-    // This week is all chosen, so only next Monday is left in the next seven days.
-    expect(screen.getByText('1 day to plan: Mon 21 Dec')).toBeTruthy();
-    expect(screen.getByLabelText('Stock: not started')).toBeTruthy();
+    // This week is all chosen, so the next date is Monday's, without its name.
+    expect(screen.getByText('21 Dec')).toBeTruthy();
+    expect(screen.queryByText(/to plan:/)).toBeNull();
     expect(screen.queryByText('Update stock take')).toBeNull();
     expect(screen.getByLabelText('1 of 6 dinners cooked')).toBeTruthy();
     expect(screen.getByLabelText(/^\d+ of \d+ items used$/)).toBeTruthy();
-    await press('Check stock');
-    expect(events).toContainEqual(['plan_ahead_tapped', { status: 'not_started', days: 1 }]);
+    await press('Start planning');
+    expect(events).toContainEqual(['plan_ahead_tapped', { status: 'not_started', starts_in: 6 }]);
     expect(mockNavigate).toHaveBeenCalledWith('/stock');
     expect(usePlan.getState().guided).toBe(true);
+    expect(useCalendar.getState().showing).toBe('2026-12-21'); // where Plan opens
   });
 
   test('Plan ahead: a cleared day is one to plan again', async () => {
@@ -143,30 +145,30 @@ describe('Home', () => {
       await useCurrent.getState().pick(NOT_DECIDED);
       await currentSaved();
     });
-    expect(screen.getByText('2 days to plan: Thu, Mon 21 Dec')).toBeTruthy();
+    expect(screen.getByText('17 Dec')).toBeTruthy();
   });
 
-  test('Plan ahead: the button says the next step', async () => {
+  test('Plan ahead: the button picks up where you were, and there’s always a next date', async () => {
     await home();
     await act(async () => {
       const s = usePlan.getState();
       for (const k of ['chorizo', 'penne', 'spinach', 'sourcream']) s.answer(k, 'have');
     });
-    expect(screen.getByRole('button', { name: 'Check stock' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue planning' })).toBeTruthy();
     await act(async () => {
       const s = usePlan.getState();
       s.answer('tortillas', 'have');
       s.next();
     });
-    expect(screen.getByRole('button', { name: 'Plan 1 day' })).toBeTruthy();
+    await press('Continue planning');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/plan');
     await act(async () => {
       await usePlan.getState().loadUsual();
       usePlan.getState().next();
     });
-    expect(screen.getByText('Next 7 days planned')).toBeTruthy();
+    expect(screen.getByText('28 Dec')).toBeTruthy();
     // One shopping button: "Shop needed" (agreed).
     expect(screen.queryByRole('button', { name: 'Go shopping' })).toBeNull();
-    expect(screen.queryByLabelText('Progress')).toBeNull();
     await press(/^Shop needed/);
     expect(mockNavigate).toHaveBeenLastCalledWith('/shop');
   });

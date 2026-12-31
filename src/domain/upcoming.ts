@@ -7,7 +7,7 @@
  */
 import type { AheadPlan } from './ahead';
 import { shoppedNeeds, planNeeds } from './ready';
-import { addDays, DAYS, daysBetween, formatDay, fromISODate, mondayOf, toISODate, weekdayIndex, type CalDate } from './dates';
+import { addDays, daysBetween, fromISODate, toISODate, type CalDate } from './dates';
 import type { Catalogue, Day, Pantry, RecipeBook } from './types';
 import { dinnerOf, isKept, isSwapped, isSwappedInPlan, scaledQty, shortLabel } from './week';
 import { recipeFit } from './picker';
@@ -83,12 +83,6 @@ export function upcoming({ today, shopped, plan, book, count }: UpcomingInput): 
 /** Days with nothing chosen, cleared days included. "No meal needed" counts as chosen. */
 export function daysToPlan(days: readonly UpcomingDay[]): UpcomingDay[] {
   return days.filter((d) => !d.day?.meal);
-}
-
-/** "today", "Sat", and "Mon 21 Dec" once it isn't this week (Monday to Sunday). */
-export function dayLabels(days: readonly UpcomingDay[], today: CalDate): string[] {
-  const next = toISODate(addDays(mondayOf(today), 7));
-  return days.map((d) => (d.iso === toISODate(today) ? 'today' : d.iso < next ? DAYS[weekdayIndex(d.date)]! : formatDay(d.date)));
 }
 
 /** Home's "Coming up": the next dinners after today. */

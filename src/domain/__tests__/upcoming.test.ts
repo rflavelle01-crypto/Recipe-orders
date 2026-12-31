@@ -1,4 +1,4 @@
-import { boughtFood, buyFirst, dayLabels, daysToPlan, nextDinners, recipeBook, sameFood, shoppedStatus, upcoming, type AheadPlan, type Day } from '@/domain';
+import { boughtFood, buyFirst, daysToPlan, nextDinners, recipeBook, sameFood, shoppedStatus, upcoming, type AheadPlan, type Day } from '@/domain';
 import { CAT, MEALS } from '@/domain/seed/prototype';
 
 const today = { y: 2026, m: 12, d: 15 }; // Tuesday
@@ -35,8 +35,8 @@ test('the plan finished last wins; a day changed in the plan being made is that 
 });
 
 test('days to plan are the ones with nothing chosen, cleared shopped days too', () => {
-  expect(dayLabels(daysToPlan(days()), today)).toEqual(['Thu', 'Sun', 'Mon 21 Dec']);
-  expect(dayLabels(daysToPlan(days({ shopped: [], plan: null })), today)).toEqual(['today', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon 21 Dec']);
+  expect(daysToPlan(days()).map((d) => d.iso)).toEqual(['2026-12-17', '2026-12-20', '2026-12-21']);
+  expect(daysToPlan(days({ shopped: [], plan: null }))).toHaveLength(7);
 });
 
 test('Coming up: the next three dinners after today, not days without one', () => {

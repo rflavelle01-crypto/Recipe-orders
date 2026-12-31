@@ -6,7 +6,7 @@
  * text, free-text names, URLs or other personal data, ever.
  */
 export type TabId = 'home' | 'stock' | 'plan' | 'shop' | 'setup';
-export type PlanAheadStatus = 'not_started' | 'in_progress' | 'ready' | 'completed';
+export type PlanAheadStatus = 'not_started' | 'in_progress';
 export type MealSource = 'plan' | 'tonight' | 'home';
 export type ShopMode = 'store' | 'online';
 export type ImportMethod = 'link' | 'photo' | 'manual';
@@ -28,7 +28,7 @@ export type EventMap = {
   coming_up_opened: { days_ahead: number };
   shop_needed_opened: { items: number };
   topup_item_ticked: { ticked: boolean };
-  plan_ahead_tapped: { status: PlanAheadStatus; days: number };
+  plan_ahead_tapped: { status: PlanAheadStatus; starts_in: number };
   // Stock take
   stock_take_started: None;
   stock_item_marked: { value: 'have' | 'gone' };

@@ -3,20 +3,17 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { track } from '@/analytics';
-import type { PlanAheadStatus } from '@/analytics/events';
 import { useCurrent } from '@/current/store';
 import {
   daysBetween,
-  dayLabels,
   daysToPlan,
   nextDinners,
-  PLAN_AHEAD_DAYS,
   planAhead,
   planNeeds,
-  stepSegments,
   dayName,
   formatLong,
   formatDay,
+  formatShort,
   missingToday,
   listJoin,
   plural,
@@ -27,14 +24,13 @@ import {
   firstToUse,
   tonightLink,
   tonightName,
-  type NextState,
   type PlanStep,
   type UpcomingDay,
 } from '@/domain';
 import { LoadFailed } from '@/features/current/LoadFailed';
 import { useCurrentView, useShopNeeds, type CurrentView } from '@/features/current/useCurrentView';
 import { useCalendar } from '@/plan/calendar';
-import { useUpcoming } from '@/plan/days';
+import { ALL_DAYS, useUpcoming } from '@/plan/days';
 import { usePlanView, type PlanView } from '@/features/plan/usePlanView';
 import { SuggestCard } from '@/features/shared/SuggestCard';
 import { useSuggestInput } from '@/features/shared/useSuggestions';
@@ -49,8 +45,6 @@ import { Tap } from '@/ui/Tap';
 import { Eyebrow, Text } from '@/ui/Text';
 import { useOnFocus } from '@/ui/useOnFocus';
 import { colour, font, radius } from '@/ui/tokens';
-
-const NEXT_EVENT: Record<NextState, PlanAheadStatus> = { none: 'not_started', progress: 'in_progress', ready: 'ready', done: 'completed' };
 
 /** Opens a step of planning ahead: Stock, Plan or Shop. Guided: Back and Next lead through them in order (agreed, milestone 17). */
 function goToPlan(step: PlanStep, guided: boolean) {
@@ -69,9 +63,10 @@ export function HomeScreen() {
     void useCurrent.getState().load(true);
     void usePlan.getState().load(true);
   });
-  const { days } = useUpcoming(COMING_WITHIN);
+  const { days } = useUpcoming(ALL_DAYS);
+  const toPlan = daysToPlan(days)[0];
   const toBuy = useToBuy(p);
-  const next = nextDinners(days, todayIn(), recipeBook(v.recipes));
+  const next = nextDinners(days.slice(0, COMING_WITHIN), todayIn(), recipeBook(v.recipes));
   const handover = useHandoverCard(p);
 
   return (
@@ -85,9 +80,9 @@ export function HomeScreen() {
             {p && toBuy.length && handover?.key !== 'ready' ? <ShopNeededCard p={p} keys={toBuy} /> : null}
           </Section>
         ) : null}
-        {p ? (
+        {p && toPlan ? (
           <Section title="Plan ahead">
-            <PlanAheadCard p={p} days={days.slice(0, PLAN_AHEAD_DAYS)} toBuy={toBuy.length > 0} />
+            <PlanAheadCard p={p} next={toPlan} />
           </Section>
         ) : null}
         <Section title="Coming up">
@@ -299,31 +294,21 @@ function useHandoverCard(p: PlanView | null) {
   );
 }
 
-/** Plan ahead (agreed: was "Next shop"): the days still to plan, cleared ones too, and the next step. */
-function PlanAheadCard({ p, days, toBuy }: { p: PlanView; days: UpcomingDay[]; toBuy: boolean }) {
-  const toPlan = dayLabels(daysToPlan(days), todayIn());
-  const next = planAhead({ ...p.view.progress, toPlan, toBuy });
+/** Plan ahead (agreed): the next date with nothing planned, and the way into the steps. */
+function PlanAheadCard({ p, next }: { p: PlanView; next: UpcomingDay }) {
+  const { state, button, goTo } = planAhead(p.view.progress);
   const go = () => {
-    track('plan_ahead_tapped', { status: NEXT_EVENT[next.state], days: toPlan.length });
-    useCalendar.getState().show(null);
-    goToPlan(next.goTo, true);
+    track('plan_ahead_tapped', { status: state === 'none' ? 'not_started' : 'in_progress', starts_in: daysBetween(todayIn(), next.date) });
+    useCalendar.getState().show(next.iso);
+    goToPlan(goTo, true);
   };
   return (
-    <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, padding: 14, gap: 12 }}>
+    <View style={{ backgroundColor: colour.surface, borderRadius: radius.card, padding: 16, gap: 14 }}>
       <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 16, lineHeight: 22, fontFamily: font.semibold }}>{next.sub}</Text>
+        <Text style={{ fontSize: 14, color: colour.muted }}>Next date to plan</Text>
+        <Text style={{ fontFamily: font.display, fontSize: 22, lineHeight: 28 }}>{formatShort(next.date)}</Text>
       </View>
-      {next.button ? (
-        <View role="list" aria-label="Progress" style={{ flexDirection: 'row', gap: 4 }}>
-          {stepSegments(next).map((sg) => (
-            <View role="listitem" key={sg.label} aria-label={`${sg.label}: ${sg.state === 'done' ? 'done' : sg.state === 'current' ? 'in progress' : 'not started'}`} style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <View style={{ height: 4, borderRadius: 2, backgroundColor: sg.state === 'done' ? colour.success : sg.state === 'current' ? colour.ink : colour.outline }} />
-              <Text style={{ fontSize: 13, fontFamily: sg.state === 'current' ? font.bold : font.semibold, color: sg.state === 'current' ? colour.ink : colour.muted }}>{sg.label}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {next.button ? <SheetButton label={next.button} onPress={go} /> : null}
+      <SheetButton label={button} onPress={go} />
     </View>
   );
 }

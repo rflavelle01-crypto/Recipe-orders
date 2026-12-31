@@ -23,7 +23,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `coming_up_opened` | `days_ahead` (a Coming up dinner, opened in Plan) |
 | | `shop_needed_opened` | `items` to buy ("Shop needed for planned dinners") |
 | | `topup_item_ticked` | `ticked` |
-| | `plan_ahead_tapped` | `status`: not_started, in_progress, ready, completed; `days` still to plan (was `next_shop_cta_tapped`) |
+| | `plan_ahead_tapped` | `status`: not_started, in_progress; `starts_in`: days until the next date to plan (was `next_shop_cta_tapped`) |
 | Stock take | `stock_take_started` | |
 | | `stock_item_marked` | `value`: have, gone |
 | | `stock_item_added` | |

@@ -25,7 +25,6 @@ import {
   shortName,
   startingQty,
   stepFor,
-  stepSegments,
   stepQty,
   stepServes,
   stockSummary,
@@ -241,26 +240,10 @@ test('Plan’s button counts dinners in finished plans too', () => {
 });
 
 describe('Plan ahead', () => {
-  const base = { stepMax: 0 as const, anyAnswered: false, dinners: 0, toPlan: ['Thu', 'Sat', 'Sun'], toBuy: false };
-  const TO_PLAN = '3 days to plan: Thu, Sat, Sun';
-  test.each([
-    [{}, TO_PLAN, 'Check stock', 0],
-    [{ anyAnswered: true }, TO_PLAN, 'Check stock', 0],
-    [{ stepMax: 1 }, TO_PLAN, 'Plan 3 days', 1],
-    // Days cleared after the shop started come back; what's to buy is the shopping message's job.
-    [{ stepMax: 2, toPlan: ['today'], toBuy: true }, '1 day to plan: today', 'Plan 1 day', 1],
-    [{ stepMax: 1, toPlan: [], toBuy: true }, 'Next 7 days planned', null, 2],
-    [{ stepMax: 2, toPlan: [], dinners: 2 }, 'Everything’s in', 'Finish shop', 2],
-    [{ toPlan: [] }, 'Next 7 days planned', null, 2],
-  ] as const)('%j → %s', (over, sub, button, goTo) => {
-    const n = planAhead({ ...base, ...over });
-    expect([n.sub, n.button, n.goTo]).toEqual([sub, button, goTo]);
-  });
-
-  test('the bars: done, where you are, still to do', () => {
-    expect(stepSegments({ state: 'progress', goTo: 1 }).map((x) => x.state)).toEqual(['done', 'current', 'todo']);
-    expect(stepSegments({ state: 'none', goTo: 0 }).map((x) => x.state)).toEqual(['todo', 'todo', 'todo']);
-    expect(stepSegments({ state: 'done', goTo: 2 }).map((x) => x.state)).toEqual(['done', 'done', 'done']);
+  test('starts at Stock, and picks up where you were', () => {
+    expect(planAhead({ stepMax: 0, anyAnswered: false })).toEqual({ state: 'none', button: 'Start planning', goTo: 0 });
+    expect(planAhead({ stepMax: 0, anyAnswered: true })).toEqual({ state: 'progress', button: 'Continue planning', goTo: 0 });
+    expect(planAhead({ stepMax: 2, anyAnswered: true })).toEqual({ state: 'progress', button: 'Continue planning', goTo: 1 });
   });
 
   test('a shop can be finished once something is ticked', () => {

@@ -36,6 +36,8 @@ import {
   type Rating,
   type RawRecipe,
   type Recipe,
+  slugOf,
+  type CatalogueItem,
 } from '@/domain';
 import { showToast } from '@/ui/toast';
 
@@ -108,6 +110,8 @@ type Actions = {
   removeIngredient(index: number): void;
   openIngredients(): void;
   addIngredient(k: string): void;
+  /** Adds one of your own to the list. Its key, or null if it didn't save. */
+  createIngredient(item: CatalogueItem): Promise<string | null>;
   addStep(): void;
   editStep(index: number, text: string): void;
   moveStep(index: number, direction: 1 | -1): void;
@@ -315,6 +319,16 @@ export const useRecipes = create<State & Actions>((set, get) => {
     addIngredient: (k) => {
       edit((d) => addIngredient(d, k, get().cat));
       set({ sheet: null });
+    },
+    async createIngredient(item) {
+      try {
+        const added = await backend().addIngredient(item);
+        set((s) => ({ cat: { ...s.cat, [added.k]: added.item } }));
+        track('ingredient_created', { aisle: slugOf(item.aisle).replace(/-/g, '_'), unit: item.unit || 'each' });
+        return added.k;
+      } catch {
+        return null;
+      }
     },
     addStep: () => edit(addStep),
     editStep: (i, text) => edit((d) => editStep(d, i, text)),

@@ -1,5 +1,5 @@
 import type { IdeasFailure } from '@/analytics/events';
-import type { Catalogue, CurrentWeek, DayChange, ImportFailure, RawRecipe, Day, Draft, PlanWeek, Rating, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
+import type { Catalogue, CatalogueItem, CurrentWeek, DayChange, ImportFailure, RawRecipe, Day, Draft, PlanWeek, Rating, Recipe, Regular, StockAnswer, StockSeed } from '@/domain';
 
 export type KitchenData = { cat: Catalogue; recipes: Recipe[] };
 
@@ -56,13 +56,15 @@ export class IdeasError extends Error {
 }
 
 /** Coming soon, and can be asked for. */
-export type Feature = 'online_ideas';
+export type Feature = 'online_ideas' | 'cookbook_photo';
 
 /** Where the household's data lives: Supabase, or local sample data in preview mode. */
 export interface Backend {
   loadKitchen(): Promise<KitchenData>;
   /** Saves a draft (new or existing) and returns the saved recipe. */
   saveRecipe(draft: Draft): Promise<Recipe>;
+  /** An ingredient of your household's own, for its list. One added before comes back as it was. */
+  addIngredient(item: CatalogueItem): Promise<{ k: string; item: CatalogueItem }>;
   /** Favourite, Not again, or neither. */
   setRating(id: string, rating: Rating | null): Promise<void>;
 

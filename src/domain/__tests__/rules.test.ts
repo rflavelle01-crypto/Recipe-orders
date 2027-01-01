@@ -91,7 +91,7 @@ describe('formatting', () => {
     expect(stepFor('jars')).toBe(0.5);
     expect(stepFor('tins')).toBe(1);
     expect(stepQty(100, 'g', -1)).toBe(50);
-    expect(stepQty(50, 'g', -1)).toBe(50);
+    expect(stepQty(50, 'g', -1)).toBe(45); // 5 at a time below 50 (agreed)
     expect(stepQty(0.5, 'jars', 1)).toBe(1);
     expect(startingQty('g', 500)).toBe(200);
     expect(startingQty('g', 60)).toBe(60);

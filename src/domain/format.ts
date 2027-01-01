@@ -10,30 +10,39 @@ export function nice(n: number): string {
 }
 
 /**
- * A quantity with its unit: "350g", "1.1kg", "½ jar", "1 tin", "2 tins", "3".
+ * A quantity with its unit: "350g", "1.1kg", "300ml", "1½ litres", "½ jar", "1 tin", "2 tins", "3".
  * Units are singular at 1 or less.
  */
 export function formatQty(q: number, unit: Unit): string {
   if (unit === 'g') return q >= 1000 ? `${nice(q / 1000)}kg` : `${Math.round(q)}g`;
+  if (unit === 'ml') return q >= 1000 ? `${nice(q / 1000)} ${q > 1000 ? 'litres' : 'litre'}` : `${Math.round(q)}ml`;
   const s = nice(q);
   if (!unit) return s;
   return `${s} ${q <= 1 ? unit.replace(/s$/, '') : unit}`;
 }
 
+/** Weighed or poured, rather than counted. */
+export const measured = (unit: Unit) => unit === 'g' || unit === 'ml';
+
 /** How much one tap on a quantity stepper changes an amount. */
 export function stepFor(unit: Unit): number {
-  return unit === 'g' ? 50 : unit === 'jars' ? 0.5 : 1;
+  return measured(unit) ? 50 : unit === 'jars' ? 0.5 : 1;
 }
+
+/** Small weights, such as spices, go 5 at a time up to 50 (agreed). */
+const SMALL_STEP = 5;
 
 /** A stepped quantity. Never goes below one step. */
 export function stepQty(q: number, unit: Unit, direction: 1 | -1): number {
   const st = stepFor(unit);
+  if (measured(unit) && (direction < 0 ? q <= st : q < st)) return Math.max(SMALL_STEP, Math.min(st, q + direction * SMALL_STEP));
   return Math.max(st, q + direction * st);
 }
 
-/** Starting amount for an ingredient added in the editor: `min(pack, 200)` for weights, otherwise 1. */
+/** Starting amount for an ingredient added in the editor: `min(pack, 200)` for weights, 10 from a small jar or bunch, otherwise 1. */
 export function startingQty(unit: Unit, pack: number): number {
-  return unit === 'g' ? Math.min(pack, 200) : 1;
+  if (!measured(unit)) return 1;
+  return pack <= 50 ? Math.min(pack, 10) : Math.min(pack, 200);
 }
 
 /** "1 item", "3 items". */

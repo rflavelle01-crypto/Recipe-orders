@@ -18,6 +18,8 @@ import {
   type PlanStep,
   type Rating, Recipe,
   type RecipeSource,
+  type CatalogueItem,
+  slugOf,
   type StockSeed,
   type Ticks,
   type Unit,
@@ -137,12 +139,15 @@ function must<T>(r: { data: T | null; error: unknown }): T {
 const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
 
 /** Recipes and ingredients are keyed by their database ids. */
+const INGREDIENT = 'id,name,unit,aisle,pack_size,pack_label';
+const toItem = (i: IngredientRow): CatalogueItem => ({ label: i.name, unit: i.unit, aisle: i.aisle, pack: Number(i.pack_size), packLabel: i.pack_label });
+
 export const supabaseBackend: Backend = {
   async loadKitchen() {
     const householdId = useSession.getState().householdId;
     if (!householdId) throw new Error('No household');
     const [ings, recipes] = await Promise.all([
-      supabase.from('ingredients').select('id,name,unit,aisle,pack_size,pack_label').returns<IngredientRow[]>(),
+      supabase.from('ingredients').select(INGREDIENT).returns<IngredientRow[]>(),
       supabase
         .from('recipes')
         .select('id,name,time_label,base_servings,source,rating,recipe_ingredients(ingredient_id,qty,position),recipe_steps(position,text)')
@@ -153,7 +158,7 @@ export const supabaseBackend: Backend = {
     if (ings.error) throw ings.error;
     if (recipes.error) throw recipes.error;
     const cat: Catalogue = {};
-    for (const i of ings.data) cat[i.id] = { label: i.name, unit: i.unit, aisle: i.aisle, pack: Number(i.pack_size), packLabel: i.pack_label };
+    for (const i of ings.data) cat[i.id] = toItem(i);
     return {
       cat,
       recipes: recipes.data.map((r) => ({
@@ -185,6 +190,19 @@ export const supabaseBackend: Backend = {
     });
     if (error) throw error;
     return { ...draft, id: data as string, name: draft.name.trim(), steps };
+  },
+
+  async addIngredient(item) {
+    const household_id = useSession.getState().householdId;
+    if (!household_id) throw new Error('No household');
+    const slug = slugOf(item.label);
+    const added = await supabase.from('ingredients').insert({ household_id, slug, name: item.label, unit: item.unit, aisle: item.aisle, pack_size: item.pack, pack_label: item.packLabel }).select(INGREDIENT).single<IngredientRow>();
+    if (!added.error) return { k: added.data.id, item };
+    // 23505: someone in the household added it already.
+    if (added.error.code !== '23505') throw added.error;
+    const { data, error } = await supabase.from('ingredients').select(INGREDIENT).eq('household_id', household_id).eq('slug', slug).single<IngredientRow>();
+    if (error) throw error;
+    return { k: data.id, item: toItem(data) };
   },
 
   async setRating(id, rating) {

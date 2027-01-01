@@ -1,4 +1,4 @@
-export const UNITS = ['g', 'fillets', 'cloves', 'tins', 'jars', 'sheets', 'pots', ''] as const;
+export const UNITS = ['g', 'ml', 'fillets', 'cloves', 'tins', 'jars', 'sheets', 'pots', ''] as const;
 export type Unit = (typeof UNITS)[number];
 
 /** Aisle order on the shop list. Regulars always come last. */

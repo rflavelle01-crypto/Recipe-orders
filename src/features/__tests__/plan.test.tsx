@@ -104,6 +104,7 @@ describe('step 1: stock take', () => {
     expect(screen.getByRole('heading', { name: 'Add to stock' })).toBeTruthy();
     // Already listed: only its own row (milestone 13: tap it to change how much) is a Chorizo ring button.
     expect(screen.getAllByRole('button', { name: /Chorizo ring/ })).toHaveLength(1);
+    await fireEvent.changeText(screen.getByLabelText('Search ingredients'), 'halloumi');
     await press(/Halloumi/);
     expect(screen.getByText('225g · Added by you')).toBeTruthy();
     expect(screen.getByText('1 of 6 there')).toBeTruthy(); // added items start as there

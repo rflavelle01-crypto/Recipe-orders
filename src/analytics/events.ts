@@ -65,8 +65,9 @@ export type EventMap = {
   suggestion_explored: { kind: SuggestionKind; from: 'home' | 'plan' };
   suggestion_added: { kind: SuggestionKind; from: 'home' | 'plan' };
   ideas_opened: None;
+  ingredient_created: { aisle: string; unit: string };
   ideas_site_opened: { site: 'google' | 'bbc_good_food' };
-  feature_requested: { feature: 'online_ideas' };
+  feature_requested: { feature: 'online_ideas' | 'cookbook_photo' };
   recipe_rated: { rating: 'favourite' | 'not_again' | 'none'; from: 'tonight' | 'recipe' };
   use_by_prompt_shown: { items: number };
   use_by_prompt_closed: { items: number; dated: number };

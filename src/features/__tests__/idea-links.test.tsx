@@ -10,6 +10,7 @@ import { IdeasSheet } from '@/features/shared/IdeasSheet';
 import { useIdeas } from '@/ideas/store';
 import { usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';
+import { useSoon } from '@/soon/store';
 import { PlanFlow } from '@/test/PlanFlow';
 import { useToast } from '@/ui/toast';
 
@@ -41,6 +42,7 @@ beforeEach(async () => {
   useRecipes.getState().reset();
   usePlan.getState().reset();
   useIdeas.getState().reset();
+  useSoon.getState().reset();
   useToast.getState().clear();
   mockNavigate.mockClear();
   events = [];

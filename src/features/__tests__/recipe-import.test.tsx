@@ -12,6 +12,8 @@ import { draftFromImport, type RawRecipe } from '@/domain';
 import { LINK_RECIPE, PHOTO_RECIPE } from '@/domain/seed/prototype';
 import { RecipesScreen } from '@/features/recipes/RecipesScreen';
 import { useRecipes } from '@/recipes/store';
+import { cookbookPhotos } from '@/soon/ready';
+import { useSoon } from '@/soon/store';
 import { useToast } from '@/ui/toast';
 
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }));
@@ -29,8 +31,10 @@ let importPhoto: jest.Mock<Promise<RawRecipe>, [Photo]>;
 const PHOTO: Photo = { uri: 'file:///page.jpg', mimeType: 'image/jpeg' };
 
 beforeEach(async () => {
+  cookbookPhotos.ready = true; // off in the app for now: see "coming soon"
   await AsyncStorage.clear();
   resetDemoBackend();
+  useSoon.getState().reset();
   importLink = jest.fn(async (_url: string) => DEMO_LINK_IMPORT);
   importPhoto = jest.fn(async (_p: Photo) => DEMO_PHOTO_IMPORT);
   setBackend({ ...demoBackend, importLink, importPhoto } as Backend);
@@ -65,6 +69,18 @@ test('Add a recipe offers three ways in, in the prototype’s order', async () =
   expect(screen.getByRole('button', { name: /Paste a link.*From any recipe website/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /Photo of a cookbook page.*We read the ingredients and method/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /Write your own.*Family recipes and favourites/ })).toBeTruthy();
+});
+
+test('a cookbook photo is coming soon, and can be asked for', async () => {
+  cookbookPhotos.ready = false;
+  await openAdd();
+  expect(screen.queryByRole('button', { name: /We read the ingredients and method/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /Write your own/ })).toBeTruthy();
+  await press('Request photo of a cookbook page');
+  expect(await screen.findByText('Coming soon. You’ve asked for this.')).toBeTruthy();
+  expect(await demoBackend.requestedFeatures()).toEqual(['cookbook_photo']);
+  expect(events).toContainEqual(['feature_requested', { feature: 'cookbook_photo' }]);
+  expect(pick).not.toHaveBeenCalled();
 });
 
 test('link: empty and bad links are caught before anything is fetched', async () => {
@@ -104,12 +120,12 @@ test('link: a good import opens an unsaved draft with the review note', async ()
 });
 
 test('link: unmatched lines are listed for review', async () => {
-  importLink.mockResolvedValue({ ...DEMO_LINK_IMPORT, ingredients: [...DEMO_LINK_IMPORT.ingredients, { text: '2 tbsp mirin' }, { text: '1 star anise' }] });
+  importLink.mockResolvedValue({ ...DEMO_LINK_IMPORT, ingredients: [...DEMO_LINK_IMPORT.ingredients, { text: '2 tbsp truffle oil' }, { text: '1 sheet kombu' }] });
   await openAdd();
   await press(/Paste a link/);
   await fireEvent.changeText(screen.getByLabelText('Recipe link'), 'https://example.com/katsu');
   await press('Import recipe');
-  expect(await screen.findByText('Not matched: 2 tbsp mirin and 1 star anise. Add them with + Add ingredient if you need them.')).toBeTruthy();
+  expect(await screen.findByText('Not matched: 2 tbsp truffle oil and 1 sheet kombu. Add them with + Add ingredient if you need them.')).toBeTruthy();
   expect(events.at(-1)).toEqual(['recipe_import_succeeded', { method: 'link', ingredients: 6, unmatched: 2 }]);
 });
 

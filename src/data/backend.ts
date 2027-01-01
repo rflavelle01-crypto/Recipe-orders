@@ -56,7 +56,7 @@ export class IdeasError extends Error {
 }
 
 /** Coming soon, and can be asked for. */
-export type Feature = 'online_ideas';
+export type Feature = 'online_ideas' | 'cookbook_photo';
 
 /** Where the household's data lives: Supabase, or local sample data in preview mode. */
 export interface Backend {

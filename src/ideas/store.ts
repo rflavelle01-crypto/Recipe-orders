@@ -14,7 +14,7 @@ import { ideaTerm, ideaUrl, type IdeaSite } from '@/domain';
 import { useRecipes, type ReturnTo } from '@/recipes/store';
 import { showToast } from '@/ui/toast';
 
-import { onlineIdeas } from './ready';
+import { onlineIdeas } from '@/soon/ready';
 
 export const IDEAS_FAILED: Record<IdeasFailure, string> = {
   nothing_found: 'No ideas found this time. Try again, or type what you fancy first.',
@@ -44,11 +44,6 @@ type State = {
   asked: boolean;
   /** What to search other sites for. */
   term: string;
-  /** Whether you've asked for online ideas, and whether that's being sent. */
-  requested: boolean;
-  requesting: boolean;
-  /** It didn't send. */
-  requestFailed: boolean;
 };
 
 type Actions = {
@@ -66,8 +61,6 @@ type Actions = {
   visit(site: IdeaSite): void;
   /** On to "Import from a link", for the same day. */
   pasteLink(): Promise<void>;
-  /** Asks for online ideas, which are coming soon. */
-  request(): Promise<void>;
   choose(idea: Idea): void;
   close(): void;
   reset(): void;
@@ -76,7 +69,7 @@ type Actions = {
 /** Asked for when nothing's typed and nothing at home is spare: a search needs something to go on. */
 export const ANYTHING = 'popular weeknight dinners';
 
-const initial: State = { visible: false, status: 'searching', ideas: [], error: '', rt: null, dayName: '', have: [], wish: '', about: '', asked: false, term: '', requested: false, requesting: false, requestFailed: false };
+const initial: State = { visible: false, status: 'searching', ideas: [], error: '', rt: null, dayName: '', have: [], wish: '', about: '', asked: false, term: '' };
 let run = 0;
 
 export const useIdeas = create<State & Actions>((set, get) => {
@@ -101,14 +94,9 @@ export const useIdeas = create<State & Actions>((set, get) => {
 
   /** Other sites to look on, while online ideas are coming soon (agreed). */
   const links = (rt: ReturnTo, dayName: string, have: string[], wish: string) => {
-    const mine = ++run;
+    run++;
     set({ ...initial, visible: true, status: 'links', rt, dayName, have, wish, term: ideaTerm(wish, have) });
     track('ideas_opened');
-    backend()
-      .requestedFeatures()
-      .then((f) => mine === run && f.includes('online_ideas') && set({ requested: true }))
-      // Not knowing only means it can be asked for again.
-      .catch(() => undefined);
   };
 
   return {
@@ -145,19 +133,6 @@ export const useIdeas = create<State & Actions>((set, get) => {
       set({ ...initial });
       router.navigate('/recipes');
       await useRecipes.getState().openLinkFor(rt);
-    },
-    async request() {
-      if (get().requesting || get().requested) return;
-      const mine = run;
-      set({ requesting: true, requestFailed: false });
-      try {
-        await backend().requestFeature('online_ideas');
-        track('feature_requested', { feature: 'online_ideas' });
-        if (mine === run) set({ requested: true });
-      } catch {
-        if (mine === run) set({ requestFailed: true });
-      }
-      if (mine === run) set({ requesting: false });
     },
     choose(idea) {
       const rt = get().rt;

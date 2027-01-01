@@ -33,7 +33,7 @@ select is((select count(*) from public.usual_week)::int, 7, 'A gets a 7-day usua
 select is((select count(*) from public.usual_week where kind = 'no_meal')::int, 1, 'usual week has one No meal needed day (Friday)');
 select ok((select bool_and(r.household_id = (select id from ha)) from public.usual_week u join public.recipes r on r.id = u.recipe_id), 'usual week points at A''s copies');
 select is((select count(*) from public.regulars where default_on)::int, 3, 'three regulars on by default');
-select is((select count(*) from public.ingredients where household_id is null)::int, 31, 'shared catalogue readable');
+select is((select count(*) from public.ingredients where household_id is null)::int, 488, 'shared catalogue readable');
 
 insert into public.weeks (household_id, week_start, status) values ((select id from ha), '2026-11-16', 'plan');
 select lives_ok($$insert into public.week_days (week_id, weekday, kind, recipe_id, serves)

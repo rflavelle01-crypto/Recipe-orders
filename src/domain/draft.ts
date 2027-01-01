@@ -1,5 +1,6 @@
 /** The recipe editor: drafts, validation and the editor's copy (prototype `renderVals`, recipes part). */
 import { plural, startingQty, stepQty } from './format';
+import { searchRank } from './ingredient';
 import type { Catalogue, Recipe } from './types';
 
 export const MIN_BASE = 1;
@@ -84,13 +85,17 @@ export function addIngredient(draft: Draft, k: string, cat: Catalogue): Draft {
 
 export type IngredientOption = { k: string; name: string; aisle: string };
 
-/** The ingredient sheet: catalogue items not already taken, matching the search, A to Z. */
+/** The ingredient sheet: catalogue items not already taken, matching the search: names with a word starting that way first, then A to Z. */
 export function ingredientOptions(cat: Catalogue, taken: Iterable<string>, query = ''): IngredientOption[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   const skip = new Set(taken);
-  return Object.keys(cat)
-    .filter((k) => !skip.has(k) && (!q || cat[k]!.label.toLowerCase().includes(q)))
-    .sort((a, b) => (cat[a]!.label < cat[b]!.label ? -1 : 1))
+  const rank: Record<string, number> = {};
+  for (const k of Object.keys(cat)) {
+    const r = skip.has(k) ? null : q ? searchRank(cat[k]!.label, q) : 0;
+    if (r !== null) rank[k] = r;
+  }
+  return Object.keys(rank)
+    .sort((a, b) => rank[a]! - rank[b]! || cat[a]!.label.localeCompare(cat[b]!.label, 'en-GB'))
     .map((k) => ({ k, name: cat[k]!.label, aisle: cat[k]!.aisle }));
 }
 

@@ -275,7 +275,7 @@ Restyled in milestone 17; `src/ui/tokens.ts` is the source. The prototype's own 
 
 ### Ingredient catalogue
 
-Each item has a name, a unit (`g`, `fillets`, `cloves`, `tins`, `jars`, `sheets`, `pots` or none), an aisle, a pack size and a pack label. The prototype's `CAT` constant is the seed list.
+Each item has a name, a unit (`g`, `fillets`, `cloves`, `tins`, `jars`, `sheets`, `pots`, `ml` or none), an aisle, a pack size and a pack label. The prototype's `CAT` constant is the seed list; see "More ingredients, and your own".
 
 ### Scaling
 
@@ -529,6 +529,15 @@ The app's own online search is switched off (`src/soon/ready.ts`) because each s
 - **Google** and **BBC Good Food** open their results in a new tab. Nothing is sent until one is tapped, and only the words in the box go.
 - "Found one? Copy its link and come back." **Paste a recipe link** opens Import from a link; once saved, the recipe goes on that day.
 - **Ideas picked for you: Coming soon**, with **Request**. A request is kept once per person in `feature_requests`; then it says "You’ve asked for this."
+
+### More ingredients, and your own (asked for; details to confirm)
+
+- The list grows from the prototype's 31 to over 400 everyday UK ingredients (`src/domain/seed/groceries.ts` and its migration). Frozen food is under Fruit & veg or Meat & fish: there's no Frozen aisle.
+- **Search** finds every word typed in any order, ignores accents and words such as "fresh", and knows other names ("aubergine" for "eggplant"). Thirty show at a time, with "Type to search all" when nothing's typed.
+- **Add “Smoked tofu”** is under the results unless that's already in the list. It asks for the name, the aisle, **Each / Grams / Millilitres** and how much is in a pack. The ingredient is the household's own, for recipes and stock.
+- **Millilitres** are a unit ("300ml", "1½ litres").
+- **Small amounts** step by 5 up to 50, and a small jar or bunch (50 or less) starts at 10. Before, weights never went below 50.
+- **Recipe links** match against the whole list. Tablespoons count as 15, teaspoons as 5. A plain word takes the usual kind ("1 onion" is Brown onions), and a different kind is left unmatched ("hazelnut milk" isn't Semi-skimmed milk).
 
 ### Cookbook photos are coming soon (agreed)
 

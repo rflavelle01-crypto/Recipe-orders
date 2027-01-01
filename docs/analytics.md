@@ -56,6 +56,7 @@ PostHog project settings to set once: data region EU; "Discard client IP data" o
 | | `suggestion_added` | `kind`, `from` (put on a day) |
 | | `ideas_opened` | (the ideas sheet, from the dinner picker or Use it up) |
 | | `use_by_set` | `set`: a date, or cleared |
+| | `ingredient_created` | `aisle`: fruit_veg, meat_fish, bakery, dairy_eggs, cupboard, `unit`: each, g, ml (one of your own; never its name) |
 | | `ideas_site_opened` | `site`: google, bbc_good_food |
 | | `feature_requested` | `feature`: online_ideas, cookbook_photo (coming soon) |
 | Dinner ideas online (milestone 14, off for now) | `ideas_searched` | `have`: count of ingredient names, `wish`: asked for something or not, `kind`: like, new, typed, stock, again |

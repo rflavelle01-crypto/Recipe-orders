@@ -120,12 +120,12 @@ test('link: a good import opens an unsaved draft with the review note', async ()
 });
 
 test('link: unmatched lines are listed for review', async () => {
-  importLink.mockResolvedValue({ ...DEMO_LINK_IMPORT, ingredients: [...DEMO_LINK_IMPORT.ingredients, { text: '2 tbsp mirin' }, { text: '1 star anise' }] });
+  importLink.mockResolvedValue({ ...DEMO_LINK_IMPORT, ingredients: [...DEMO_LINK_IMPORT.ingredients, { text: '2 tbsp truffle oil' }, { text: '1 sheet kombu' }] });
   await openAdd();
   await press(/Paste a link/);
   await fireEvent.changeText(screen.getByLabelText('Recipe link'), 'https://example.com/katsu');
   await press('Import recipe');
-  expect(await screen.findByText('Not matched: 2 tbsp mirin and 1 star anise. Add them with + Add ingredient if you need them.')).toBeTruthy();
+  expect(await screen.findByText('Not matched: 2 tbsp truffle oil and 1 sheet kombu. Add them with + Add ingredient if you need them.')).toBeTruthy();
   expect(events.at(-1)).toEqual(['recipe_import_succeeded', { method: 'link', ingredients: 6, unmatched: 2 }]);
 });
 

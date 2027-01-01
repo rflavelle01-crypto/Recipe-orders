@@ -19,8 +19,11 @@ import {
   setMissing,
   setStockQty,
   setStockUseBy,
+  slugOf,
   swapDay,
+  type Catalogue,
 } from '@/domain';
+import { GROCERIES } from '@/domain/seed/groceries';
 import { CAT, LEFTOVERS, MEALS, REGULARS, USUAL } from '@/domain/seed/prototype';
 
 import type { Backend, ConfirmedDay, CurrentData, Feature, PlanData } from './backend';
@@ -31,7 +34,17 @@ const KEY = 'preview-recipes-v1';
 const PLAN_KEY = 'preview-plan-v1';
 const WEEKS_KEY = 'preview-weeks-v1';
 
+const OWN_KEY = 'preview-ingredients-v1';
 const requests = new Set<Feature>();
+let own: Catalogue | null = null;
+
+async function readOwn(): Promise<Catalogue> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(OWN_KEY)) ?? '{}') as Catalogue;
+  } catch {
+    return {};
+  }
+}
 
 async function read(): Promise<Recipe[]> {
   try {
@@ -199,7 +212,8 @@ const toCurrent = (w: StoredWeek, n: number): CurrentData => ({
 export const demoBackend: Backend = {
   async loadKitchen() {
     cache ??= await read();
-    return { cat: CAT, recipes: cache };
+    own ??= await readOwn();
+    return { cat: { ...CAT, ...GROCERIES, ...own }, recipes: cache };
   },
   async saveRecipe(draft: Draft) {
     cache ??= await read();
@@ -208,6 +222,14 @@ export const demoBackend: Backend = {
     cache = draft.id ? cache.map((r) => (r.id === id ? saved : r)) : [...cache, saved];
     await write(cache);
     return saved;
+  },
+
+  async addIngredient(item) {
+    own ??= await readOwn();
+    const k = `own-${slugOf(item.label)}`;
+    own = { ...own, [k]: own[k] ?? item };
+    await AsyncStorage.setItem(OWN_KEY, JSON.stringify(own)).catch(() => undefined);
+    return { k, item: own[k]! };
   },
 
   async setRating(id, rating) {
@@ -372,4 +394,5 @@ export function resetDemoBackend() {
   weeks = null;
   setup = null;
   requests.clear();
+  own = null;
 }

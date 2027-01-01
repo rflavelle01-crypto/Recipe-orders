@@ -2,10 +2,11 @@
  * Seeding the stock take (agreed rule, spec section 9): anything bought or at home that the
  * week's dinners don't fully use. The first week has nothing to seed from, so it starts empty.
  */
+import { measured } from './format';
 import { weekDemand, type ListItem } from './list';
 import type { Ticks } from './gaps';
 import { AISLES } from './types';
-import type { Catalogue, Day, Pantry, RecipeBook, StockSeed } from './types';
+import type { Catalogue, Day, Pantry, RecipeBook, StockSeed, Unit } from './types';
 import { dinnerOf } from './week';
 
 /** Leftovers smaller than this share of a pack aren't worth checking. */
@@ -30,8 +31,8 @@ export function boughtAmounts(list: readonly ListItem[], ticked: Ticks, topped: 
 }
 
 /** Leftovers are rounded down: whole grams, or halves of other units. */
-function roundDown(q: number, unit: string): number {
-  return unit === 'g' ? Math.floor(q + 1e-9) : Math.floor(q * 2 + 1e-9) / 2;
+function roundDown(q: number, unit: Unit): number {
+  return measured(unit) ? Math.floor(q + 1e-9) : Math.floor(q * 2 + 1e-9) / 2;
 }
 
 export type LeftoverInput = {

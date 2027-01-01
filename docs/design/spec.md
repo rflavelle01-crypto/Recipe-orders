@@ -523,12 +523,16 @@ Replaces the picker's three From your stock, its Dinner ideas and More ideas, an
 
 ### Ideas from other sites, while online ideas are coming soon (agreed)
 
-The app's own online search is switched off (`src/ideas/ready.ts`) because each search costs money. The two sections it comes from still describe how it works when it's on.
+The app's own online search is switched off (`src/soon/ready.ts`) because each search costs money. The two sections it comes from still describe how it works when it's on.
 
 - **Search for new ideas**, **Search for “halloumi” ideas** and **Explore other ideas** open one sheet with a search box. It starts with what was typed, or the two foods there's most of at home. **Something new** and **Like Chicken fajitas** (up to three dinners) fill it in.
 - **Google** and **BBC Good Food** open their results in a new tab. Nothing is sent until one is tapped, and only the words in the box go.
 - "Found one? Copy its link and come back." **Paste a recipe link** opens Import from a link; once saved, the recipe goes on that day.
 - **Ideas picked for you: Coming soon**, with **Request**. A request is kept once per person in `feature_requests`; then it says "You’ve asked for this."
+
+### Cookbook photos are coming soon (agreed)
+
+Reading a photo costs money each time too, so it's switched off (`src/soon/ready.ts`). Add a recipe has **Paste a link** and **Write your own**, then **Photo of a cookbook page: Coming soon** with **Request**, as for online ideas.
 
 ### Invite-only, with a daily limit (agreed)
 

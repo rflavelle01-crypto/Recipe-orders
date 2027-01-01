@@ -8,7 +8,7 @@ import { IdeasError } from '@/data/backend';
 import { demoBackend, resetDemoBackend } from '@/data/demoBackend';
 import { DEMO_LINK_IMPORT } from '@/data/demoImports';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
-import { onlineIdeas } from '@/ideas/ready';
+import { onlineIdeas } from '@/soon/ready';
 import { useIdeas } from '@/ideas/store';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';

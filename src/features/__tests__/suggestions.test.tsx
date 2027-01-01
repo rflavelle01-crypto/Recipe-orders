@@ -13,7 +13,7 @@ import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { PlanCalendar } from '@/features/plan/PlanCalendar';
 import { ShopScreen } from '@/features/shop/ShopScreen';
 import { StockScreen } from '@/features/stock/StockScreen';
-import { onlineIdeas } from '@/ideas/ready';
+import { onlineIdeas } from '@/soon/ready';
 import { useIdeas } from '@/ideas/store';
 import { planSaved, usePlan } from '@/plan/store';
 import { useRecipes } from '@/recipes/store';

@@ -1,18 +1,20 @@
 import { View } from 'react-native';
 
 import { useRecipes } from '@/recipes/store';
+import { ComingSoon } from '@/soon/ComingSoon';
+import { cookbookPhotos } from '@/soon/ready';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Tap } from '@/ui/Tap';
 import { Text } from '@/ui/Text';
 import { colour, font } from '@/ui/tokens';
 
-/** "Add a recipe": three ways in (prototype order). */
+/** "Add a recipe": three ways in (prototype order), the photo coming soon for now (agreed). */
 export function AddRecipeSheet() {
   const visible = useRecipes((s) => s.sheet === 'add');
   const { closeSheet, writeOwn, openLink, openPhoto } = useRecipes();
   const options = [
     { id: 'link', mark: 'URL', title: 'Paste a link', sub: 'From any recipe website', go: openLink },
-    { id: 'photo', mark: 'IMG', title: 'Photo of a cookbook page', sub: 'We read the ingredients and method', go: openPhoto },
+    ...(cookbookPhotos.ready ? [{ id: 'photo', mark: 'IMG', title: 'Photo of a cookbook page', sub: 'We read the ingredients and method', go: openPhoto }] : []),
     { id: 'own', mark: 'Aa', title: 'Write your own', sub: 'Family recipes and favourites', go: writeOwn },
   ];
   return (
@@ -29,6 +31,7 @@ export function AddRecipeSheet() {
             </View>
           </Tap>
         ))}
+        {cookbookPhotos.ready ? null : <ComingSoon feature="cookbook_photo" title="Photo of a cookbook page" />}
       </View>
     </BottomSheet>
   );

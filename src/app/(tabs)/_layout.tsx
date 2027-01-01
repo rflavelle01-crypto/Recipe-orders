@@ -14,6 +14,7 @@ import { MoveSheet } from '@/features/shared/MoveSheet';
 import { SuggestSheet } from '@/features/shared/SuggestSheet';
 import { IdeasSheet } from '@/features/shared/IdeasSheet';
 import { useIdeas } from '@/ideas/store';
+import { useSoon } from '@/soon/store';
 import { useCalendar } from '@/plan/calendar';
 import { useMove } from '@/plan/move';
 import { usePlan } from '@/plan/store';
@@ -52,6 +53,7 @@ export default function TabsLayout() {
       useCurrent.getState().reset();
       useCalendar.getState().reset();
       useIdeas.getState().reset();
+      useSoon.getState().reset();
       useSuggest.getState().close();
       useMove.getState().close();
     }
